@@ -1,0 +1,10 @@
+# Einheitliche Zeilenenden (LF) unabhängig von core.autocrlf
+* text=auto eol=lf
+
+# Binärdateien nicht anfassen
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.mo  binary
+*.pdf binary
