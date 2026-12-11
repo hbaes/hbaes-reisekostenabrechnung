@@ -20,6 +20,38 @@ final class Hbaes_Reisekosten_Log {
 	public const FEHLER  = 'fehler';
 
 	/**
+	 * Einträge, die älter sind, werden von der Wartung gelöscht.
+	 */
+	public const AUFBEWAHRUNG_TAGE = 90;
+
+	/**
+	 * Löscht Einträge, die älter als AUFBEWAHRUNG_TAGE sind.
+	 *
+	 * @param int|null $jetzt Zeitpunkt für den Vergleich (für Tests), Standard: time().
+	 * @return int Anzahl gelöschter Einträge.
+	 */
+	public static function aufraeumen( ?int $jetzt = null ): int {
+		global $wpdb;
+
+		$grenze = gmdate( 'Y-m-d H:i:s', ( $jetzt ?? time() ) - self::AUFBEWAHRUNG_TAGE * DAY_IN_SECONDS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$anzahl = (int) $wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE zeitpunkt < %s',
+				Hbaes_Reisekosten_Db::tabelle( Hbaes_Reisekosten_Db::TABELLE_LOG ),
+				$grenze
+			)
+		);
+
+		if ( $anzahl > 0 ) {
+			self::info( 'wartung', sprintf( '%d Protokolleinträge gelöscht (älter als %d Tage).', $anzahl, self::AUFBEWAHRUNG_TAGE ) );
+		}
+
+		return $anzahl;
+	}
+
+	/**
 	 * Schreibt einen Eintrag. Zeitpunkt in UTC.
 	 *
 	 * @param string               $stufe     INFO, WARNUNG oder FEHLER.

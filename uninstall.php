@@ -20,8 +20,16 @@ require_once __DIR__ . '/includes/class-hbaes-reisekosten-rollen.php';
 require_once __DIR__ . '/includes/class-hbaes-reisekosten-log.php';
 require_once __DIR__ . '/includes/class-hbaes-reisekosten-installer.php';
 require_once __DIR__ . '/includes/class-hbaes-reisekosten-backup.php';
+require_once __DIR__ . '/includes/class-hbaes-reisekosten-wartung.php';
+require_once __DIR__ . '/includes/class-hbaes-reisekosten-speicherort.php';
 
-Hbaes_Reisekosten_Backup::planung_entfernen();
+Hbaes_Reisekosten_Wartung::planung_entfernen();
+
+// Belege ggf. erst an den aktuellen Speicherort holen, damit das Backup sie vollständig erfasst.
+Hbaes_Reisekosten_Speicherort::pruefen();
+
+// Landet noch im Backup und ist nach einer Wiederherstellung im Protokoll sichtbar.
+Hbaes_Reisekosten_Log::info( 'plugin', 'Deinstallation: Backup wird erstellt, danach werden alle Daten entfernt.' );
 
 // Ohne erfolgreiches Backup keine Daten löschen.
 if ( ! Hbaes_Reisekosten_Backup::erstellen() ) {
@@ -42,4 +50,5 @@ foreach ( Hbaes_Reisekosten_Db::alle_tabellen() as $kurzname ) {
 delete_option( Hbaes_Reisekosten_Installer::OPTION_SCHEMA );
 delete_option( Hbaes_Reisekosten_Installer::OPTION_SAETZE );
 delete_option( Hbaes_Reisekosten_Backup::OPTION_WARNUNGEN );
+delete_option( Hbaes_Reisekosten_Speicherort::OPTION );
 Hbaes_Reisekosten_Rollen::entfernen();

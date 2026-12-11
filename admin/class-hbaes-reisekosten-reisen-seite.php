@@ -1,0 +1,1145 @@
+<?php
+/**
+ * Admin-Seiten zur Erfassung von Reisen und Positionen.
+ *
+ * @package HbaesReisekosten
+ */
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Liste „Meine Reisen“, Reiseformular, Detailseite mit Positionen und alle Formular-Handler (admin-post.php).
+ */
+final class Hbaes_Reisekosten_Reisen_Seite {
+
+	/**
+	 * Slug der Hauptseite (Liste/Detail).
+	 */
+	public const SLUG = 'hbaes-reisekosten';
+
+	/**
+	 * Slug der Seite „Neue Reise“.
+	 */
+	public const SLUG_NEU = 'hbaes-reisekosten-neu';
+
+	/**
+	 * admin-post-Aktionen => Handler-Methode.
+	 */
+	private const AKTIONEN = array(
+		'hbaes_rk_reise_speichern'      => 'reise_speichern',
+		'hbaes_rk_reise_loeschen'       => 'reise_loeschen',
+		'hbaes_rk_status'               => 'status_aendern',
+		'hbaes_rk_position_speichern'   => 'position_speichern',
+		'hbaes_rk_position_loeschen'    => 'position_loeschen',
+		'hbaes_rk_mahlzeiten_speichern' => 'mahlzeiten_speichern',
+		'hbaes_rk_beleg_hochladen'      => 'beleg_hochladen',
+		'hbaes_rk_beleg_loeschen'       => 'beleg_loeschen',
+		'hbaes_rk_beleg_herunterladen'  => 'beleg_herunterladen',
+	);
+
+	/**
+	 * Eingaben aus einem fehlgeschlagenen Formular (zum erneuten Befüllen).
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $alte_eingabe = array();
+
+	/**
+	 * Hooks registrieren.
+	 */
+	public function registrieren(): void {
+		foreach ( self::AKTIONEN as $aktion => $methode ) {
+			add_action( 'admin_post_' . $aktion, array( $this, $methode ) );
+		}
+		add_action( 'admin_enqueue_scripts', array( $this, 'skripte_laden' ) );
+	}
+
+	/**
+	 * Lädt das Skript für die Betragsberechnung nur auf der Hauptseite (Detail/Position bearbeiten).
+	 *
+	 * @param string $hook_suffix Kennung der Admin-Seite.
+	 */
+	public function skripte_laden( string $hook_suffix ): void {
+		if ( 'toplevel_page_' . self::SLUG !== $hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'hbaes-rk-reisen',
+			HBAES_REISEKOSTEN_URL . 'admin/js/reisen.js',
+			array(),
+			HBAES_REISEKOSTEN_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+	}
+
+	/* =====================================================================
+	 * Seiten
+	 * ================================================================== */
+
+	/**
+	 * Hauptseite: Liste, Detail, Bearbeiten oder Position bearbeiten.
+	 */
+	public function seite_ausgeben(): void {
+		$this->darf_erfassen_oder_sterben();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Nur Anzeige, keine Änderung.
+		$aktion   = isset( $_GET['aktion'] ) ? sanitize_key( wp_unslash( $_GET['aktion'] ) ) : '';
+		$reise_id = isset( $_GET['reise'] ) ? absint( $_GET['reise'] ) : 0;
+		$typ      = isset( $_GET['typ'] ) ? sanitize_key( wp_unslash( $_GET['typ'] ) ) : '';
+		$pos_id   = isset( $_GET['pos'] ) ? absint( $_GET['pos'] ) : 0;
+		// phpcs:enable
+
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+
+		if ( '' === $aktion ) {
+			$this->liste();
+			echo '</div>';
+			return;
+		}
+
+		$reise = $this->reise_fuer_anzeige( $reise_id );
+		if ( null !== $reise ) {
+			$uid = get_current_user_id();
+
+			if ( 'ansehen' === $aktion ) {
+				$this->detail( $reise );
+			} elseif ( 'bearbeiten' === $aktion && Hbaes_Reisekosten_Status::darf_bearbeiten( $reise, $uid ) ) {
+				$this->formular( $reise );
+			} elseif ( 'position' === $aktion && in_array( $typ, Hbaes_Reisekosten_Reisen::POSITIONEN, true ) && Hbaes_Reisekosten_Status::darf_bearbeiten( $reise, $uid ) ) {
+				$this->position_seite( $typ, $reise, $pos_id );
+			} else {
+				$this->hinweis( 'error', __( 'Diese Reise kann nicht mehr bearbeitet werden.', 'hbaes-reisekostenabrechnung' ) );
+				$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) );
+			}
+		}
+
+		echo '</div>';
+	}
+
+	/**
+	 * Seite „Neue Reise“.
+	 */
+	public function seite_neu(): void {
+		$this->darf_erfassen_oder_sterben();
+
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->formular( null );
+		echo '</div>';
+	}
+
+	/**
+	 * Liste der eigenen Reisen.
+	 */
+	private function liste(): void {
+		$reisen = Hbaes_Reisekosten_Reisen::fuer_benutzer( get_current_user_id() );
+		$status = Hbaes_Reisekosten_Status::bezeichnungen();
+		?>
+		<h1 class="wp-heading-inline"><?php esc_html_e( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ); ?></h1>
+		<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG_NEU ) ); ?>" class="page-title-action"><?php esc_html_e( 'Neue Reise', 'hbaes-reisekostenabrechnung' ); ?></a>
+		<hr class="wp-header-end">
+
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $reisen ) ) : ?>
+				<tr><td colspan="5"><?php esc_html_e( 'Noch keine Reisen erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $reisen as $reise ) : ?>
+				<tr>
+					<td><strong><a href="<?php echo esc_url( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+					<td><?php echo esc_html( $reise->reiseziel ); ?></td>
+					<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
+					<td><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></td>
+					<td style="text-align:right"><?php echo esc_html( $this->geld( Hbaes_Reisekosten_Reisen::summen( (int) $reise->id )['gesamt'] ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	/**
+	 * Formular für neue bzw. bestehende Reise.
+	 *
+	 * @param object|null $reise Reise oder null für neu.
+	 */
+	private function formular( ?object $reise ): void {
+		$werte = ! empty( $this->alte_eingabe ) ? $this->alte_eingabe : array(
+			'zweck'     => $reise->zweck ?? '',
+			'reiseziel' => $reise->reiseziel ?? '',
+			'beginn'    => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->beginn ) : '',
+			'ende'      => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->ende ) : '',
+			'bemerkung' => $reise->bemerkung ?? '',
+		);
+		?>
+		<h1><?php echo esc_html( $reise ? __( 'Reise bearbeiten', 'hbaes-reisekostenabrechnung' ) : __( 'Neue Reise', 'hbaes-reisekostenabrechnung' ) ); ?></h1>
+		<p><?php esc_html_e( 'Die Verpflegungstage werden aus Beginn und Ende automatisch erzeugt. Fahrten, Übernachtungen und Belege erfasst du nach dem Speichern.', 'hbaes-reisekostenabrechnung' ); ?></p>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="hbaes_rk_reise_speichern">
+			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) ( $reise->id ?? 0 ) ); ?>">
+			<?php wp_nonce_field( 'hbaes_rk_reise_speichern' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="rk-zweck"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><input type="text" id="rk-zweck" name="zweck" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) $werte['zweck'] ); ?>"></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="rk-reiseziel"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><input type="text" id="rk-reiseziel" name="reiseziel" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) $werte['reiseziel'] ); ?>"></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="rk-beginn"><?php esc_html_e( 'Beginn', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><input type="datetime-local" id="rk-beginn" name="beginn" required value="<?php echo esc_attr( (string) $werte['beginn'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Abfahrt von Wohnung oder erster Tätigkeitsstätte.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="rk-ende"><?php esc_html_e( 'Ende', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><input type="datetime-local" id="rk-ende" name="ende" required value="<?php echo esc_attr( (string) $werte['ende'] ); ?>"></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="rk-bemerkung"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><textarea id="rk-bemerkung" name="bemerkung" rows="4" class="large-text"><?php echo esc_textarea( (string) $werte['bemerkung'] ); ?></textarea></td>
+				</tr>
+			</table>
+			<?php submit_button( $reise ? __( 'Änderungen speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Reise anlegen', 'hbaes-reisekostenabrechnung' ) ); ?>
+		</form>
+		<?php
+		$this->zurueck_link( $reise ? $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) : $this->url() );
+	}
+
+	/**
+	 * Detailseite einer Reise mit allen Positionen.
+	 *
+	 * @param object $reise Reise.
+	 */
+	private function detail( object $reise ): void {
+		$uid         = get_current_user_id();
+		$id          = (int) $reise->id;
+		$bearbeitbar = Hbaes_Reisekosten_Status::darf_bearbeiten( $reise, $uid );
+		$status      = Hbaes_Reisekosten_Status::bezeichnungen();
+		$belege      = Hbaes_Reisekosten_Belege::fuer_reise( $id );
+		$summen      = Hbaes_Reisekosten_Reisen::summen( $id );
+		?>
+		<h1><?php echo esc_html( $reise->zweck ); ?></h1>
+
+		<table class="form-table" role="presentation">
+			<tr><th scope="row"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->reiseziel ); ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th><td><strong><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></strong></td></tr>
+			<?php if ( (int) $reise->benutzer_id !== $uid ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Erfasst von', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( ! empty( $reise->eingereicht_am ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( mysql2date( 'd.m.Y H:i', $reise->eingereicht_am ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( ! empty( $reise->entschieden_am ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Entschieden', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->entschieden_am ), $this->benutzername( (int) $reise->entschieden_von ) ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( ! empty( $reise->ablehnungsgrund ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Ablehnungsgrund', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo nl2br( esc_html( $reise->ablehnungsgrund ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( ! empty( $reise->erstattet_am ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Erstattet', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->erstattet_am ), $this->benutzername( (int) $reise->erstattet_von ) ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( '' !== (string) $reise->bemerkung ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo nl2br( esc_html( $reise->bemerkung ) ); ?></td></tr>
+			<?php endif; ?>
+		</table>
+
+		<p>
+			<?php if ( $bearbeitbar ) : ?>
+				<a class="button" href="<?php echo esc_url( $this->url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ); ?>"><?php esc_html_e( 'Kopfdaten bearbeiten', 'hbaes-reisekostenabrechnung' ); ?></a>
+			<?php endif; ?>
+			<?php
+			if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::EINGEREICHT, $uid ) ) {
+				$this->status_button( $id, Hbaes_Reisekosten_Status::EINGEREICHT, __( 'Einreichen', 'hbaes-reisekostenabrechnung' ), true, __( 'Reise jetzt einreichen? Danach ist keine Bearbeitung mehr möglich, bis du sie zurückziehst.', 'hbaes-reisekostenabrechnung' ) );
+			}
+			if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::ENTWURF, $uid ) ) {
+				$this->status_button( $id, Hbaes_Reisekosten_Status::ENTWURF, __( 'Zurückziehen', 'hbaes-reisekostenabrechnung' ), false, __( 'Reise zurückziehen und wieder als Entwurf bearbeiten?', 'hbaes-reisekostenabrechnung' ) );
+			}
+			if ( $bearbeitbar ) {
+				$this->loesch_button( 'hbaes_rk_reise_loeschen', 'hbaes_rk_reise_loeschen_' . $id, array( 'reise_id' => $id ), __( 'Reise löschen', 'hbaes-reisekostenabrechnung' ), __( 'Reise samt allen Positionen und Belegen endgültig löschen?', 'hbaes-reisekostenabrechnung' ) );
+			}
+			?>
+		</p>
+
+		<?php if ( ! $bearbeitbar && (int) $reise->benutzer_id === $uid && Hbaes_Reisekosten_Status::EINGEREICHT === $reise->status ) : ?>
+			<?php $this->hinweis( 'info', __( 'Die Reise ist eingereicht und gesperrt. Zum Ändern zuerst zurückziehen.', 'hbaes-reisekostenabrechnung' ) ); ?>
+		<?php endif; ?>
+
+		<?php
+		$this->abschnitt_fahrtkosten( $reise, $bearbeitbar, $belege );
+		$this->abschnitt_verpflegung( $reise, $bearbeitbar );
+		$this->abschnitt_uebernachtungen( $reise, $bearbeitbar, $belege );
+		$this->abschnitt_belege( $reise, $bearbeitbar, $belege );
+		?>
+
+		<h2 id="rk-summe"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="widefat" style="max-width:420px">
+			<tbody>
+				<tr><td><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['fahrtkosten'] ) ); ?></td></tr>
+				<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
+				<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
+				<tr><th><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th><th style="text-align:right"><?php echo esc_html( $this->geld( $summen['gesamt'] ) ); ?></th></tr>
+			</tbody>
+		</table>
+		<?php
+		$this->zurueck_link( $this->url() );
+	}
+
+	/**
+	 * Abschnitt Fahrtkosten.
+	 *
+	 * @param object   $reise       Reise.
+	 * @param bool     $bearbeitbar Bearbeitung erlaubt.
+	 * @param object[] $belege      Belege der Reise.
+	 */
+	private function abschnitt_fahrtkosten( object $reise, bool $bearbeitbar, array $belege ): void {
+		$fahrten        = Hbaes_Reisekosten_Reisen::positionen( 'fahrtkosten', (int) $reise->id );
+		$verkehrsmittel = Hbaes_Reisekosten_Berechnung::verkehrsmittel();
+		?>
+		<h2 id="rk-fahrtkosten"><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Datum', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Verkehrsmittel', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Strecke', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'km', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Satz', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Betrag', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php if ( $bearbeitbar ) : ?><th></th><?php endif; ?>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $fahrten ) ) : ?>
+				<tr><td colspan="<?php echo $bearbeitbar ? 8 : 7; ?>"><?php esc_html_e( 'Keine Fahrten erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $fahrten as $fahrt ) : ?>
+				<tr>
+					<td><?php echo esc_html( mysql2date( 'd.m.Y', $fahrt->datum ) ); ?></td>
+					<td><?php echo esc_html( $verkehrsmittel[ $fahrt->verkehrsmittel ] ?? $fahrt->verkehrsmittel ); ?></td>
+					<td><?php echo esc_html( $fahrt->strecke ); ?></td>
+					<td style="text-align:right"><?php echo null !== $fahrt->kilometer ? esc_html( number_format_i18n( (float) $fahrt->kilometer, 1 ) ) : '–'; ?></td>
+					<td style="text-align:right"><?php echo null !== $fahrt->km_satz ? esc_html( number_format_i18n( (float) $fahrt->km_satz, 2 ) . ' €/km' ) : '–'; ?></td>
+					<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $fahrt->betrag ) ); ?></td>
+					<td><?php $this->beleg_verweis( $fahrt->beleg_id, $belege ); ?></td>
+					<?php if ( $bearbeitbar ) : ?>
+						<td style="text-align:right"><?php $this->positions_aktionen( 'fahrtkosten', $reise, $fahrt ); ?></td>
+					<?php endif; ?>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+		if ( $bearbeitbar ) {
+			$this->positions_formular( 'fahrtkosten', $reise, null, $belege );
+		}
+	}
+
+	/**
+	 * Abschnitt Verpflegungsmehraufwand.
+	 *
+	 * @param object $reise       Reise.
+	 * @param bool   $bearbeitbar Bearbeitung erlaubt.
+	 */
+	private function abschnitt_verpflegung( object $reise, bool $bearbeitbar ): void {
+		$tage       = Hbaes_Reisekosten_Reisen::positionen( 'verpflegung', (int) $reise->id );
+		$tagesarten = Hbaes_Reisekosten_Berechnung::tagesarten();
+		$mahlzeiten = array(
+			'fruehstueck' => __( 'Frühstück', 'hbaes-reisekostenabrechnung' ),
+			'mittagessen' => __( 'Mittagessen', 'hbaes-reisekostenabrechnung' ),
+			'abendessen'  => __( 'Abendessen', 'hbaes-reisekostenabrechnung' ),
+		);
+		?>
+		<h2 id="rk-verpflegung"><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Die Tage ergeben sich aus dem Reisezeitraum. Bitte markieren, welche Mahlzeiten gestellt wurden (z. B. Frühstück im Hotelpreis, Essen beim Kunden).', 'hbaes-reisekostenabrechnung' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="hbaes_rk_mahlzeiten_speichern">
+			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
+			<?php wp_nonce_field( 'hbaes_rk_mahlzeiten_' . $reise->id ); ?>
+			<table class="widefat striped">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Datum', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<th><?php esc_html_e( 'Tagesart', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<th style="text-align:right"><?php esc_html_e( 'Pauschale', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<?php foreach ( $mahlzeiten as $name ) : ?>
+							<th style="text-align:center"><?php echo esc_html( $name ); ?></th>
+						<?php endforeach; ?>
+						<th style="text-align:right"><?php esc_html_e( 'Kürzung', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<th style="text-align:right"><?php esc_html_e( 'Betrag', 'hbaes-reisekostenabrechnung' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+				<?php foreach ( $tage as $tag ) : ?>
+					<tr>
+						<td><?php echo esc_html( mysql2date( 'D, d.m.Y', $tag->datum ) ); ?></td>
+						<td>
+							<?php echo esc_html( $tagesarten[ $tag->tagesart ] ?? $tag->tagesart ); ?>
+							<?php if ( (float) $tag->pauschale <= 0 ) : ?>
+								<br><span class="description"><?php esc_html_e( 'nicht mehr als 8 Stunden – keine Pauschale', 'hbaes-reisekostenabrechnung' ); ?></span>
+							<?php endif; ?>
+						</td>
+						<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $tag->pauschale ) ); ?></td>
+						<?php foreach ( array_keys( $mahlzeiten ) as $mahlzeit ) : ?>
+							<td style="text-align:center">
+								<input type="checkbox" value="1"
+									name="mahlzeiten[<?php echo esc_attr( $tag->datum ); ?>][<?php echo esc_attr( $mahlzeit ); ?>]"
+									aria-label="<?php echo esc_attr( $mahlzeiten[ $mahlzeit ] . ' ' . mysql2date( 'd.m.Y', $tag->datum ) ); ?>"
+									<?php checked( (bool) $tag->$mahlzeit ); ?>
+									<?php disabled( ! $bearbeitbar || (float) $tag->pauschale <= 0 ); ?>>
+							</td>
+						<?php endforeach; ?>
+						<td style="text-align:right"><?php echo (float) $tag->kuerzung > 0 ? esc_html( '− ' . $this->geld( (float) $tag->kuerzung ) ) : '–'; ?></td>
+						<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $tag->betrag ) ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+			<?php if ( $bearbeitbar ) : ?>
+				<?php submit_button( __( 'Mahlzeiten speichern', 'hbaes-reisekostenabrechnung' ), 'secondary' ); ?>
+			<?php endif; ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Abschnitt Übernachtungen.
+	 *
+	 * @param object   $reise       Reise.
+	 * @param bool     $bearbeitbar Bearbeitung erlaubt.
+	 * @param object[] $belege      Belege der Reise.
+	 */
+	private function abschnitt_uebernachtungen( object $reise, bool $bearbeitbar, array $belege ): void {
+		$naechte = Hbaes_Reisekosten_Reisen::positionen( 'uebernachtungen', (int) $reise->id );
+		?>
+		<h2 id="rk-uebernachtungen"><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Anreise', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Nächte', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Unterkunft', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Frühstück inkl.', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Betrag', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php if ( $bearbeitbar ) : ?><th></th><?php endif; ?>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $naechte ) ) : ?>
+				<tr><td colspan="<?php echo $bearbeitbar ? 7 : 6; ?>"><?php esc_html_e( 'Keine Übernachtungen erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $naechte as $nacht ) : ?>
+				<tr>
+					<td><?php echo esc_html( mysql2date( 'd.m.Y', $nacht->datum ) ); ?></td>
+					<td style="text-align:right"><?php echo esc_html( (string) $nacht->naechte ); ?></td>
+					<td><?php echo esc_html( $nacht->unterkunft ); ?></td>
+					<td><?php echo $nacht->fruehstueck_inklusive ? esc_html__( 'ja', 'hbaes-reisekostenabrechnung' ) : esc_html__( 'nein', 'hbaes-reisekostenabrechnung' ); ?></td>
+					<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $nacht->betrag ) ); ?></td>
+					<td><?php $this->beleg_verweis( $nacht->beleg_id, $belege ); ?></td>
+					<?php if ( $bearbeitbar ) : ?>
+						<td style="text-align:right"><?php $this->positions_aktionen( 'uebernachtungen', $reise, $nacht ); ?></td>
+					<?php endif; ?>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+		if ( $bearbeitbar ) {
+			$this->positions_formular( 'uebernachtungen', $reise, null, $belege );
+		}
+	}
+
+	/**
+	 * Abschnitt Belege.
+	 *
+	 * @param object   $reise       Reise.
+	 * @param bool     $bearbeitbar Bearbeitung erlaubt.
+	 * @param object[] $belege      Belege der Reise.
+	 */
+	private function abschnitt_belege( object $reise, bool $bearbeitbar, array $belege ): void {
+		?>
+		<h2 id="rk-belege"><?php esc_html_e( 'Belege', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Datei', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Beschreibung', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Größe', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Hochgeladen', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php if ( $bearbeitbar ) : ?><th></th><?php endif; ?>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $belege ) ) : ?>
+				<tr><td colspan="<?php echo $bearbeitbar ? 5 : 4; ?>"><?php esc_html_e( 'Keine Belege hochgeladen.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $belege as $beleg ) : ?>
+				<tr>
+					<td><a href="<?php echo esc_url( $this->download_url( (int) $beleg->id ) ); ?>"><?php echo esc_html( $beleg->dateiname_original ); ?></a></td>
+					<td><?php echo esc_html( $beleg->beschreibung ); ?></td>
+					<td style="text-align:right"><?php echo esc_html( size_format( (int) $beleg->groesse ) ); ?></td>
+					<td><?php echo esc_html( mysql2date( 'd.m.Y H:i', $beleg->hochgeladen_am ) ); ?></td>
+					<?php if ( $bearbeitbar ) : ?>
+						<td style="text-align:right">
+							<?php
+							$this->loesch_button(
+								'hbaes_rk_beleg_loeschen',
+								'hbaes_rk_beleg_loeschen_' . $beleg->id,
+								array(
+									'reise_id' => $reise->id,
+									'beleg_id' => $beleg->id,
+								),
+								__( 'Löschen', 'hbaes-reisekostenabrechnung' ),
+								__( 'Beleg löschen? Verweise in Positionen werden entfernt.', 'hbaes-reisekostenabrechnung' )
+							);
+							?>
+						</td>
+					<?php endif; ?>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+
+		<?php if ( $bearbeitbar ) : ?>
+			<h3><?php esc_html_e( 'Beleg hochladen', 'hbaes-reisekostenabrechnung' ); ?></h3>
+			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="hbaes_rk_beleg_hochladen">
+				<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
+				<?php wp_nonce_field( 'hbaes_rk_beleg_hochladen_' . $reise->id ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="rk-beleg"><?php esc_html_e( 'Datei', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="file" id="rk-beleg" name="beleg" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+							<p class="description"><?php esc_html_e( 'PDF, JPG oder PNG, höchstens 10 MB.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="rk-beleg-beschreibung"><?php esc_html_e( 'Beschreibung', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="text" id="rk-beleg-beschreibung" name="beschreibung" class="regular-text" maxlength="255" placeholder="<?php esc_attr_e( 'z. B. Hotelrechnung, Bahnticket', 'hbaes-reisekostenabrechnung' ); ?>"></td>
+					</tr>
+				</table>
+				<?php submit_button( __( 'Hochladen', 'hbaes-reisekostenabrechnung' ), 'secondary' ); ?>
+			</form>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Eigene Seite zum Bearbeiten einer Position.
+	 *
+	 * @param string $typ    Positionstyp.
+	 * @param object $reise  Reise.
+	 * @param int    $pos_id Positions-ID.
+	 */
+	private function position_seite( string $typ, object $reise, int $pos_id ): void {
+		$position = Hbaes_Reisekosten_Reisen::position_holen( $typ, $pos_id );
+		if ( null === $position || (int) $position->reise_id !== (int) $reise->id ) {
+			$this->hinweis( 'error', __( 'Die Position wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
+			$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) );
+			return;
+		}
+
+		/* translators: %s: Positionstyp. */
+		echo '<h1>' . esc_html( sprintf( __( '%s bearbeiten', 'hbaes-reisekostenabrechnung' ), Hbaes_Reisekosten_Reisen::positionsname( $typ ) ) ) . '</h1>';
+		echo '<p>' . esc_html( $reise->zweck . ' · ' . $this->zeitraum( $reise ) ) . '</p>';
+
+		$this->positions_formular( $typ, $reise, $position, Hbaes_Reisekosten_Belege::fuer_reise( (int) $reise->id ) );
+		$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) . '#rk-' . $typ );
+	}
+
+	/**
+	 * Formular für eine Fahrt- oder Übernachtungsposition (neu oder bearbeiten).
+	 *
+	 * @param string      $typ      Positionstyp.
+	 * @param object      $reise    Reise.
+	 * @param object|null $position Bestehende Position oder null.
+	 * @param object[]    $belege   Belege der Reise.
+	 */
+	private function positions_formular( string $typ, object $reise, ?object $position, array $belege ): void {
+		$von   = substr( $reise->beginn, 0, 10 );
+		$bis   = substr( $reise->ende, 0, 10 );
+		$werte = (array) ( $position ?? array() );
+
+		// Nach einem Fehler die eingegebenen Werte wieder anzeigen – nur im betroffenen Formular.
+		if ( ! empty( $this->alte_eingabe ) && ( $this->alte_eingabe['_typ'] ?? '' ) === $typ && (int) ( $this->alte_eingabe['_pos'] ?? 0 ) === (int) ( $position->id ?? 0 ) ) {
+			$werte = $this->alte_eingabe;
+		}
+
+		$feld_id = static fn( string $name ): string => 'rk-' . $typ . '-' . $name . ( $position ? '-' . $position->id : '' );
+		$saetze  = Hbaes_Reisekosten_Berechnung::saetze();
+
+		if ( null === $position ) {
+			echo '<h3>' . esc_html( 'fahrtkosten' === $typ ? __( 'Fahrt hinzufügen', 'hbaes-reisekostenabrechnung' ) : __( 'Übernachtung hinzufügen', 'hbaes-reisekostenabrechnung' ) ) . '</h3>';
+		}
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo 'fahrtkosten' === $typ ? ' class="hbaes-rk-fahrt"' : ''; ?>>
+			<input type="hidden" name="action" value="hbaes_rk_position_speichern">
+			<input type="hidden" name="typ" value="<?php echo esc_attr( $typ ); ?>">
+			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
+			<input type="hidden" name="pos_id" value="<?php echo esc_attr( (string) ( $position->id ?? 0 ) ); ?>">
+			<?php wp_nonce_field( 'hbaes_rk_position_speichern_' . $reise->id ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'fahrtkosten' === $typ ? __( 'Datum', 'hbaes-reisekostenabrechnung' ) : __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
+					<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( (string) ( $werte['datum'] ?? $von ) ); ?>"></td>
+				</tr>
+				<?php if ( 'fahrtkosten' === $typ ) : ?>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'verkehrsmittel' ) ); ?>"><?php esc_html_e( 'Verkehrsmittel', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td>
+							<select id="<?php echo esc_attr( $feld_id( 'verkehrsmittel' ) ); ?>" name="verkehrsmittel">
+								<?php foreach ( Hbaes_Reisekosten_Berechnung::verkehrsmittel() as $schluessel => $name ) : ?>
+									<?php $km_satz = Hbaes_Reisekosten_Berechnung::ist_km_abrechnung( $schluessel ) ? Hbaes_Reisekosten_Berechnung::kilometergeld( $schluessel, 1 )['km_satz'] : null; ?>
+									<option value="<?php echo esc_attr( $schluessel ); ?>"<?php echo null !== $km_satz ? ' data-km-satz="' . esc_attr( number_format( $km_satz, 2, '.', '' ) ) . '"' : ''; ?> <?php selected( (string) ( $werte['verkehrsmittel'] ?? 'pkw_privat' ), $schluessel ); ?>><?php echo esc_html( $name ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'strecke' ) ); ?>"><?php esc_html_e( 'Strecke', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="text" id="<?php echo esc_attr( $feld_id( 'strecke' ) ); ?>" name="strecke" class="regular-text" maxlength="255" required placeholder="<?php esc_attr_e( 'z. B. Linz – München', 'hbaes-reisekostenabrechnung' ); ?>" value="<?php echo esc_attr( (string) ( $werte['strecke'] ?? '' ) ); ?>"></td>
+					</tr>
+					<tr class="hbaes-rk-km-zeile">
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>"><?php esc_html_e( 'Kilometer', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="number" id="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>" name="kilometer" min="0" step="0.1" class="small-text" value="<?php echo esc_attr( (string) ( $werte['kilometer'] ?? '' ) ); ?>">
+							<button type="button" class="button hbaes-rk-berechnen" hidden
+								data-vorlage="<?php /* translators: Platzhalter %km, %satz, %betrag – bitte unverändert lassen. */ esc_attr_e( '%km km × %satz €/km = %betrag €', 'hbaes-reisekostenabrechnung' ); ?>"><?php esc_html_e( 'Betrag berechnen', 'hbaes-reisekostenabrechnung' ); ?></button>
+							<span class="hbaes-rk-berechnung" aria-live="polite" style="margin-left:.5em;font-weight:600"></span>
+							<p class="description">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: 1: Satz Pkw, 2: Satz Motorrad. */
+										__( 'Nur bei Privatfahrzeug: Betrag = Kilometer × Satz (Pkw %1$s €/km, Motorrad %2$s €/km).', 'hbaes-reisekostenabrechnung' ),
+										number_format_i18n( $saetze['km_pkw'], 2 ),
+										number_format_i18n( $saetze['km_motorrad'], 2 )
+									)
+								);
+								?>
+							</p></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0" step="0.01" class="small-text" value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>">
+							<p class="description"><?php esc_html_e( 'Bei Bahn, Flug, Taxi usw.: Betrag laut Beleg. Bei Privatfahrzeug wird der Betrag beim Speichern immer aus Kilometern × Satz berechnet.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+					</tr>
+				<?php else : ?>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'naechte' ) ); ?>"><?php esc_html_e( 'Nächte', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="number" id="<?php echo esc_attr( $feld_id( 'naechte' ) ); ?>" name="naechte" min="1" step="1" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['naechte'] ?? 1 ) ); ?>"></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'unterkunft' ) ); ?>"><?php esc_html_e( 'Unterkunft', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="text" id="<?php echo esc_attr( $feld_id( 'unterkunft' ) ); ?>" name="unterkunft" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) ( $werte['unterkunft'] ?? '' ) ); ?>"></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0" step="0.01" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>"></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Frühstück', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<td><label><input type="checkbox" name="fruehstueck_inklusive" value="1" <?php checked( ! empty( $werte['fruehstueck_inklusive'] ) ); ?>> <?php esc_html_e( 'im Preis enthalten', 'hbaes-reisekostenabrechnung' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Dann bitte das Frühstück zusätzlich im Abschnitt Verpflegung als gestellt markieren.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+					</tr>
+				<?php endif; ?>
+				<tr>
+					<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'beleg' ) ); ?>"><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td>
+						<select id="<?php echo esc_attr( $feld_id( 'beleg' ) ); ?>" name="beleg_id">
+							<option value="0"><?php esc_html_e( '– kein Beleg –', 'hbaes-reisekostenabrechnung' ); ?></option>
+							<?php foreach ( $belege as $beleg ) : ?>
+								<option value="<?php echo esc_attr( (string) $beleg->id ); ?>" <?php selected( (int) ( $werte['beleg_id'] ?? 0 ), (int) $beleg->id ); ?>>
+									<?php echo esc_html( $beleg->dateiname_original . ( '' !== $beleg->beschreibung ? ' – ' . $beleg->beschreibung : '' ) ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<?php if ( empty( $belege ) ) : ?>
+							<p class="description"><?php esc_html_e( 'Belege zuerst unten im Abschnitt „Belege“ hochladen.', 'hbaes-reisekostenabrechnung' ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( $position ? __( 'Position speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Hinzufügen', 'hbaes-reisekostenabrechnung' ), $position ? 'primary' : 'secondary' ); ?>
+		</form>
+		<?php
+	}
+
+	/* =====================================================================
+	 * Handler (admin-post.php)
+	 * ================================================================== */
+
+	/**
+	 * Reise anlegen oder Kopfdaten speichern.
+	 */
+	public function reise_speichern(): void {
+		$this->anfrage_pruefen( 'hbaes_rk_reise_speichern' );
+
+		$id      = $this->post_int( 'reise_id' );
+		$uid     = get_current_user_id();
+		$eingabe = array(
+			'zweck'     => $this->post_text( 'zweck' ),
+			'reiseziel' => $this->post_text( 'reiseziel' ),
+			'beginn'    => $this->post_text( 'beginn' ),
+			'ende'      => $this->post_text( 'ende' ),
+			'bemerkung' => isset( $_POST['bemerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bemerkung'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- In anfrage_pruefen() geprüft.
+		);
+
+		$ergebnis = $id > 0
+			? Hbaes_Reisekosten_Reisen::aktualisieren( $id, $eingabe, $uid )
+			: Hbaes_Reisekosten_Reisen::anlegen( $eingabe, $uid );
+
+		if ( is_wp_error( $ergebnis ) ) {
+			$this->merken( 'error', $ergebnis->get_error_message(), $eingabe );
+			$this->weiter( $id > 0 ? $this->url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) : admin_url( 'admin.php?page=' . self::SLUG_NEU ) );
+		}
+
+		$this->merken( 'success', $id > 0 ? __( 'Reise gespeichert.', 'hbaes-reisekostenabrechnung' ) : __( 'Reise angelegt. Jetzt Fahrten, Übernachtungen und Belege erfassen.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $id > 0 ? $id : (int) $ergebnis ) ) );
+	}
+
+	/**
+	 * Reise löschen.
+	 */
+	public function reise_loeschen(): void {
+		$id = $this->post_int( 'reise_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_reise_loeschen_' . $id );
+
+		$ergebnis = Hbaes_Reisekosten_Reisen::loeschen( $id, get_current_user_id() );
+		if ( is_wp_error( $ergebnis ) ) {
+			$this->merken( 'error', $ergebnis->get_error_message() );
+			$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $id ) ) );
+		}
+
+		$this->merken( 'success', __( 'Reise gelöscht.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url() );
+	}
+
+	/**
+	 * Status ändern (Einreichen, Zurückziehen).
+	 */
+	public function status_aendern(): void {
+		$id = $this->post_int( 'reise_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_status_' . $id );
+
+		$neu      = sanitize_key( $this->post_text( 'neu' ) );
+		$ergebnis = Hbaes_Reisekosten_Reisen::status_wechseln( $id, $neu, get_current_user_id(), $this->post_text( 'grund' ) );
+
+		if ( is_wp_error( $ergebnis ) ) {
+			$this->merken( 'error', $ergebnis->get_error_message() );
+		} else {
+			$this->merken(
+				'success',
+				array(
+					Hbaes_Reisekosten_Status::EINGEREICHT => __( 'Reise eingereicht.', 'hbaes-reisekostenabrechnung' ),
+					Hbaes_Reisekosten_Status::ENTWURF     => __( 'Reise zurückgezogen – sie kann wieder bearbeitet werden.', 'hbaes-reisekostenabrechnung' ),
+				)[ $neu ] ?? __( 'Status geändert.', 'hbaes-reisekostenabrechnung' )
+			);
+		}
+
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $id ) ) );
+	}
+
+	/**
+	 * Fahrt- oder Übernachtungsposition speichern.
+	 */
+	public function position_speichern(): void {
+		$reise_id = $this->post_int( 'reise_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_position_speichern_' . $reise_id );
+
+		$typ     = sanitize_key( $this->post_text( 'typ' ) );
+		$pos_id  = $this->post_int( 'pos_id' );
+		$eingabe = array(
+			'datum'                 => $this->post_text( 'datum' ),
+			'verkehrsmittel'        => $this->post_text( 'verkehrsmittel' ),
+			'strecke'               => $this->post_text( 'strecke' ),
+			'kilometer'             => $this->post_text( 'kilometer' ),
+			'betrag'                => $this->post_text( 'betrag' ),
+			'naechte'               => $this->post_text( 'naechte' ),
+			'unterkunft'            => $this->post_text( 'unterkunft' ),
+			'fruehstueck_inklusive' => $this->post_text( 'fruehstueck_inklusive' ),
+			'beleg_id'              => $this->post_text( 'beleg_id' ),
+		);
+
+		$ergebnis = Hbaes_Reisekosten_Reisen::position_speichern( $typ, $reise_id, $eingabe, get_current_user_id(), $pos_id );
+
+		if ( is_wp_error( $ergebnis ) ) {
+			$this->merken( 'error', $ergebnis->get_error_message(), $eingabe + array( '_typ' => $typ, '_pos' => $pos_id ) );
+			$this->weiter(
+				$pos_id > 0
+					? $this->url( array( 'aktion' => 'position', 'reise' => $reise_id, 'typ' => $typ, 'pos' => $pos_id ) )
+					: $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ
+			);
+		}
+
+		$this->merken( 'success', __( 'Position gespeichert.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ );
+	}
+
+	/**
+	 * Fahrt- oder Übernachtungsposition löschen.
+	 */
+	public function position_loeschen(): void {
+		$reise_id = $this->post_int( 'reise_id' );
+		$typ      = sanitize_key( $this->post_text( 'typ' ) );
+		$pos_id   = $this->post_int( 'pos_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_position_loeschen_' . $typ . '_' . $pos_id );
+
+		$ergebnis = Hbaes_Reisekosten_Reisen::position_loeschen( $typ, $reise_id, $pos_id, get_current_user_id() );
+		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Position gelöscht.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ );
+	}
+
+	/**
+	 * Gestellte Mahlzeiten speichern.
+	 */
+	public function mahlzeiten_speichern(): void {
+		$reise_id = $this->post_int( 'reise_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_mahlzeiten_' . $reise_id );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce oben geprüft; es wird nur das Vorhandensein der Schlüssel ausgewertet.
+		$roh     = isset( $_POST['mahlzeiten'] ) && is_array( $_POST['mahlzeiten'] ) ? wp_unslash( $_POST['mahlzeiten'] ) : array();
+		$auswahl = array();
+		foreach ( Hbaes_Reisekosten_Reisen::positionen( 'verpflegung', $reise_id ) as $tag ) {
+			foreach ( array( 'fruehstueck', 'mittagessen', 'abendessen' ) as $mahlzeit ) {
+				$auswahl[ $tag->datum ][ $mahlzeit ] = ! empty( $roh[ $tag->datum ][ $mahlzeit ] );
+			}
+		}
+
+		$ergebnis = Hbaes_Reisekosten_Reisen::mahlzeiten_speichern( $reise_id, $auswahl, get_current_user_id() );
+		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Mahlzeiten gespeichert, Verpflegung neu berechnet.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-verpflegung' );
+	}
+
+	/**
+	 * Beleg hochladen.
+	 */
+	public function beleg_hochladen(): void {
+		$reise_id = $this->post_int( 'reise_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_beleg_hochladen_' . $reise_id );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce geprüft; Datei wird in Belege::ablegen() validiert.
+		$datei = isset( $_FILES['beleg'] ) && is_array( $_FILES['beleg'] ) ? $_FILES['beleg'] : array();
+
+		$ergebnis = Hbaes_Reisekosten_Belege::hochladen( $reise_id, $datei, $this->post_text( 'beschreibung' ), get_current_user_id() );
+		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Beleg hochgeladen.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-belege' );
+	}
+
+	/**
+	 * Beleg löschen.
+	 */
+	public function beleg_loeschen(): void {
+		$reise_id = $this->post_int( 'reise_id' );
+		$beleg_id = $this->post_int( 'beleg_id' );
+		$this->anfrage_pruefen( 'hbaes_rk_beleg_loeschen_' . $beleg_id );
+
+		$ergebnis = Hbaes_Reisekosten_Belege::loeschen( $reise_id, $beleg_id, get_current_user_id() );
+		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Beleg gelöscht.', 'hbaes-reisekostenabrechnung' ) );
+		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-belege' );
+	}
+
+	/**
+	 * Beleg herunterladen (GET mit Nonce).
+	 */
+	public function beleg_herunterladen(): void {
+		$beleg_id = isset( $_GET['beleg'] ) ? absint( $_GET['beleg'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce folgt.
+		$this->anfrage_pruefen( 'hbaes_rk_beleg_' . $beleg_id );
+
+		Hbaes_Reisekosten_Belege::ausliefern( $beleg_id, get_current_user_id() );
+	}
+
+	/* =====================================================================
+	 * Bausteine und Hilfen
+	 * ================================================================== */
+
+	/**
+	 * Lädt eine Reise für die Anzeige und prüft das Leserecht (mit Hinweis bei Fehler).
+	 *
+	 * @param int $reise_id Reise-ID.
+	 * @return object|null
+	 */
+	private function reise_fuer_anzeige( int $reise_id ): ?object {
+		$reise = Hbaes_Reisekosten_Reisen::holen( $reise_id );
+		$uid   = get_current_user_id();
+
+		if ( null === $reise ) {
+			$this->hinweis( 'error', __( 'Die Reise wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
+			$this->zurueck_link( $this->url() );
+			return null;
+		}
+
+		if ( ! Hbaes_Reisekosten_Status::darf_ansehen( $reise, $uid ) ) {
+			Hbaes_Reisekosten_Reisen::zugriff_verweigert( 'Reise ansehen', $reise_id, $uid );
+			$this->hinweis( 'error', __( 'Du hast keine Berechtigung, diese Reise anzusehen.', 'hbaes-reisekostenabrechnung' ) );
+			$this->zurueck_link( $this->url() );
+			return null;
+		}
+
+		return $reise;
+	}
+
+	/**
+	 * Button für einen Statuswechsel.
+	 *
+	 * @param int    $reise_id  Reise-ID.
+	 * @param string $neu       Ziel-Status.
+	 * @param string $text      Beschriftung.
+	 * @param bool   $primaer   Primärer Button.
+	 * @param string $rueckfrage Bestätigungstext.
+	 */
+	private function status_button( int $reise_id, string $neu, string $text, bool $primaer, string $rueckfrage ): void {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
+			<input type="hidden" name="action" value="hbaes_rk_status">
+			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise_id ); ?>">
+			<input type="hidden" name="neu" value="<?php echo esc_attr( $neu ); ?>">
+			<?php wp_nonce_field( 'hbaes_rk_status_' . $reise_id ); ?>
+			<button type="submit" class="button <?php echo $primaer ? 'button-primary' : ''; ?>"><?php echo esc_html( $text ); ?></button>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Lösch-Button mit Rückfrage.
+	 *
+	 * @param string               $aktion       admin-post-Aktion.
+	 * @param string               $nonce_aktion Nonce-Aktion.
+	 * @param array<string, mixed> $felder       Versteckte Felder.
+	 * @param string               $text         Beschriftung.
+	 * @param string               $rueckfrage   Bestätigungstext.
+	 */
+	private function loesch_button( string $aktion, string $nonce_aktion, array $felder, string $text, string $rueckfrage ): void {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
+			<input type="hidden" name="action" value="<?php echo esc_attr( $aktion ); ?>">
+			<?php foreach ( $felder as $name => $wert ) : ?>
+				<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $wert ); ?>">
+			<?php endforeach; ?>
+			<?php wp_nonce_field( $nonce_aktion ); ?>
+			<button type="submit" class="button-link button-link-delete"><?php echo esc_html( $text ); ?></button>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Bearbeiten/Löschen einer Position.
+	 *
+	 * @param string $typ      Positionstyp.
+	 * @param object $reise    Reise.
+	 * @param object $position Position.
+	 */
+	private function positions_aktionen( string $typ, object $reise, object $position ): void {
+		printf(
+			'<a href="%s">%s</a> | ',
+			esc_url( $this->url( array( 'aktion' => 'position', 'reise' => $reise->id, 'typ' => $typ, 'pos' => $position->id ) ) ),
+			esc_html__( 'Bearbeiten', 'hbaes-reisekostenabrechnung' )
+		);
+		$this->loesch_button(
+			'hbaes_rk_position_loeschen',
+			'hbaes_rk_position_loeschen_' . $typ . '_' . $position->id,
+			array(
+				'reise_id' => $reise->id,
+				'typ'      => $typ,
+				'pos_id'   => $position->id,
+			),
+			__( 'Löschen', 'hbaes-reisekostenabrechnung' ),
+			__( 'Position löschen?', 'hbaes-reisekostenabrechnung' )
+		);
+	}
+
+	/**
+	 * Verweis auf einen Beleg in einer Positionszeile.
+	 *
+	 * @param mixed    $beleg_id Beleg-ID oder null.
+	 * @param object[] $belege   Belege der Reise.
+	 */
+	private function beleg_verweis( $beleg_id, array $belege ): void {
+		foreach ( $belege as $beleg ) {
+			if ( (int) $beleg->id === (int) $beleg_id ) {
+				printf( '<a href="%s">%s</a>', esc_url( $this->download_url( (int) $beleg->id ) ), esc_html( $beleg->dateiname_original ) );
+				return;
+			}
+		}
+		echo '–';
+	}
+
+	/**
+	 * Download-URL eines Belegs (mit Nonce).
+	 *
+	 * @param int $beleg_id Beleg-ID.
+	 * @return string
+	 */
+	private function download_url( int $beleg_id ): string {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=hbaes_rk_beleg_herunterladen&beleg=' . $beleg_id ), 'hbaes_rk_beleg_' . $beleg_id );
+	}
+
+	/**
+	 * Prüft Nonce und Grundrecht einer schreibenden Anfrage.
+	 *
+	 * @param string $nonce_aktion Nonce-Aktion.
+	 */
+	private function anfrage_pruefen( string $nonce_aktion ): void {
+		check_admin_referer( $nonce_aktion );
+		$this->darf_erfassen_oder_sterben();
+	}
+
+	/**
+	 * Bricht ab, wenn der Benutzer keine Reisekosten erfassen darf.
+	 */
+	private function darf_erfassen_oder_sterben(): void {
+		if ( ! current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERFASSEN ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
+	 * Merkt eine Meldung (und ggf. Eingaben) für die nächste Seite.
+	 *
+	 * @param string               $typ     success, error oder info.
+	 * @param string               $text    Meldung.
+	 * @param array<string, mixed> $eingabe Formularwerte zum erneuten Befüllen.
+	 */
+	private function merken( string $typ, string $text, array $eingabe = array() ): void {
+		set_transient(
+			'hbaes_rk_meldung_' . get_current_user_id(),
+			array(
+				'typ'     => $typ,
+				'text'    => $text,
+				'eingabe' => $eingabe,
+			),
+			5 * MINUTE_IN_SECONDS
+		);
+	}
+
+	/**
+	 * Gibt eine gemerkte Meldung aus und übernimmt gemerkte Eingaben.
+	 */
+	private function meldungen_ausgeben(): void {
+		$schluessel = 'hbaes_rk_meldung_' . get_current_user_id();
+		$meldung    = get_transient( $schluessel );
+
+		if ( ! is_array( $meldung ) ) {
+			return;
+		}
+
+		delete_transient( $schluessel );
+		$this->alte_eingabe = is_array( $meldung['eingabe'] ?? null ) ? $meldung['eingabe'] : array();
+		$this->hinweis( (string) $meldung['typ'], (string) $meldung['text'] );
+	}
+
+	/**
+	 * Admin-Hinweis.
+	 *
+	 * @param string $typ  success, error, warning oder info.
+	 * @param string $text Meldung.
+	 */
+	private function hinweis( string $typ, string $text ): void {
+		$typ = in_array( $typ, array( 'success', 'error', 'warning', 'info' ), true ) ? $typ : 'info';
+		printf( '<div class="notice notice-%s"><p>%s</p></div>', esc_attr( $typ ), esc_html( $text ) );
+	}
+
+	/**
+	 * Link „Zurück“.
+	 *
+	 * @param string $url Ziel.
+	 */
+	private function zurueck_link( string $url ): void {
+		printf( '<p><a href="%s">&larr; %s</a></p>', esc_url( $url ), esc_html__( 'Zurück', 'hbaes-reisekostenabrechnung' ) );
+	}
+
+	/**
+	 * URL zur Hauptseite mit Parametern.
+	 *
+	 * @param array<string, mixed> $parameter Query-Parameter.
+	 * @return string
+	 */
+	private function url( array $parameter = array() ): string {
+		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $parameter ), admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * Weiterleiten und beenden.
+	 *
+	 * @param string $url Ziel.
+	 * @return never
+	 */
+	private function weiter( string $url ): never {
+		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/**
+	 * Textfeld aus $_POST (Nonce wird vorher in anfrage_pruefen() geprüft).
+	 *
+	 * @param string $name Feldname.
+	 * @return string
+	 */
+	private function post_text( string $name ): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		return isset( $_POST[ $name ] ) && is_scalar( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $name ] ) ) : '';
+	}
+
+	/**
+	 * Ganzzahl aus $_POST.
+	 *
+	 * @param string $name Feldname.
+	 * @return int
+	 */
+	private function post_int( string $name ): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		return isset( $_POST[ $name ] ) && is_scalar( $_POST[ $name ] ) ? absint( $_POST[ $name ] ) : 0;
+	}
+
+	/**
+	 * Betrag formatieren.
+	 *
+	 * @param float $betrag Betrag.
+	 * @return string
+	 */
+	private function geld( float $betrag ): string {
+		return number_format_i18n( $betrag, 2 ) . ' €';
+	}
+
+	/**
+	 * Zeitraum einer Reise.
+	 *
+	 * @param object $reise Reise.
+	 * @return string
+	 */
+	private function zeitraum( object $reise ): string {
+		return mysql2date( 'd.m.Y H:i', $reise->beginn ) . ' – ' . mysql2date( 'd.m.Y H:i', $reise->ende );
+	}
+
+	/**
+	 * Anzeigename eines Benutzers.
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return string
+	 */
+	private function benutzername( int $benutzer_id ): string {
+		$benutzer = get_userdata( $benutzer_id );
+
+		return $benutzer ? $benutzer->display_name : sprintf( '#%d', $benutzer_id );
+	}
+}

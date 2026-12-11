@@ -46,11 +46,6 @@ final class Hbaes_Reisekosten_Backup {
 	private const MUSTER_ORDNER = '/^(\d{8}-\d{6})(' . self::SUFFIX_WIEDERHERGESTELLT . ')?$/';
 
 	/**
-	 * Cron-Hook für das tägliche Aufräumen.
-	 */
-	public const CRON_HOOK = 'hbaes_reisekosten_backups_aufraeumen';
-
-	/**
 	 * Backups, die älter sind, werden gelöscht (außer dem neuesten).
 	 */
 	public const AUFBEWAHRUNG = 30 * DAY_IN_SECONDS;
@@ -63,10 +58,18 @@ final class Hbaes_Reisekosten_Backup {
 	/**
 	 * Absoluter Pfad zum Backup-Basisordner (mit abschließendem Slash).
 	 *
+	 * Konstante HBAES_REISEKOSTEN_BACKUP_DIR, sonst neben dem Belegordner – damit Backups
+	 * nicht im Webroot landen, wenn die Belege außerhalb liegen.
+	 *
 	 * @return string
 	 */
 	public static function basis_verzeichnis(): string {
-		return trailingslashit( wp_upload_dir( null, false )['basedir'] ) . self::ORDNER . '/';
+		$konstante = Hbaes_Reisekosten_Installer::pfad_aus_konstante( 'HBAES_REISEKOSTEN_BACKUP_DIR' );
+		if ( null !== $konstante ) {
+			return $konstante;
+		}
+
+		return trailingslashit( dirname( untrailingslashit( Hbaes_Reisekosten_Installer::belege_verzeichnis() ) ) ) . self::ORDNER . '/';
 	}
 
 	/* ---------------------------------------------------------------------
@@ -198,6 +201,11 @@ final class Hbaes_Reisekosten_Backup {
 
 			foreach ( $zeilen as $zeile ) {
 				$zeile = array_intersect_key( (array) $zeile, $spalten );
+
+				// Log-Einträge neu nummerieren: Die neue Installation hat evtl. schon eigene Einträge.
+				if ( Hbaes_Reisekosten_Db::TABELLE_LOG === $kurzname ) {
+					unset( $zeile['id'] );
+				}
 
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				if ( empty( $zeile ) || false === $wpdb->insert( $tabelle, $zeile ) ) {
@@ -394,24 +402,8 @@ final class Hbaes_Reisekosten_Backup {
 	}
 
 	/* ---------------------------------------------------------------------
-	 * Aufräumen (WP-Cron)
+	 * Aufräumen (über Hbaes_Reisekosten_Wartung)
 	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Plant das tägliche Aufräumen ein, falls noch nicht geschehen.
-	 */
-	public static function planen(): void {
-		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK );
-		}
-	}
-
-	/**
-	 * Entfernt den geplanten Termin (Deaktivierung/Deinstallation).
-	 */
-	public static function planung_entfernen(): void {
-		wp_clear_scheduled_hook( self::CRON_HOOK );
-	}
 
 	/**
 	 * Löscht Backups, die älter als AUFBEWAHRUNG sind. Das neueste bleibt immer erhalten.

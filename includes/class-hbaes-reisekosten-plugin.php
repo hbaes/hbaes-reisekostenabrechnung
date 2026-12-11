@@ -49,9 +49,15 @@ final class Hbaes_Reisekosten_Plugin {
 		// Schema nach Plugin-Updates nachziehen (Aktivierungs-Hook läuft bei Updates nicht).
 		add_action( 'plugins_loaded', array( 'Hbaes_Reisekosten_Installer', 'schema_pruefen' ) );
 
-		// Tägliches Aufräumen alter Backups (wird bei Bedarf neu eingeplant).
-		add_action( Hbaes_Reisekosten_Backup::CRON_HOOK, array( 'Hbaes_Reisekosten_Backup', 'aufraeumen' ) );
-		add_action( 'init', array( 'Hbaes_Reisekosten_Backup', 'planen' ) );
+		// Tägliche Wartung: alte Backups und alte Protokolleinträge löschen.
+		add_action( Hbaes_Reisekosten_Wartung::CRON_HOOK, array( 'Hbaes_Reisekosten_Wartung', 'ausfuehren' ) );
+		add_action( 'init', array( 'Hbaes_Reisekosten_Wartung', 'planen' ) );
+
+		// Ereignisse außerhalb der Datenschicht protokollieren (Einstellungen, Rollen, Benutzer).
+		Hbaes_Reisekosten_Ereignisse::registrieren();
+
+		// Speicherorte überwachen (Umzug bei geänderter Konstante, Hinweise).
+		Hbaes_Reisekosten_Speicherort::registrieren();
 
 		if ( is_admin() ) {
 			require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-admin.php';

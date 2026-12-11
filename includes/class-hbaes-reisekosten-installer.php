@@ -41,17 +41,23 @@ final class Hbaes_Reisekosten_Installer {
 	public static function aktivieren(): void {
 		self::schema_installieren();
 
+		// Belege/Backups an einen geänderten Speicherort umziehen, bevor ein Backup gesucht wird.
+		Hbaes_Reisekosten_Speicherort::pruefen();
+
 		// Backup aus einer früheren Deinstallation einspielen (nur bei leerer Installation).
 		if ( Hbaes_Reisekosten_Backup::wiederherstellen() ) {
 			self::verzeichnis_schuetzen( self::belege_verzeichnis() );
 		}
+
+		Hbaes_Reisekosten_Log::info( 'plugin', sprintf( 'Plugin aktiviert (Version %s).', HBAES_REISEKOSTEN_VERSION ) );
 	}
 
 	/**
 	 * Deaktivierungs-Hook. Daten bleiben erhalten (Löschen erst in uninstall.php).
 	 */
 	public static function deaktivieren(): void {
-		Hbaes_Reisekosten_Backup::planung_entfernen();
+		Hbaes_Reisekosten_Wartung::planung_entfernen();
+		Hbaes_Reisekosten_Log::info( 'plugin', 'Plugin deaktiviert.' );
 	}
 
 	/**
@@ -81,12 +87,36 @@ final class Hbaes_Reisekosten_Installer {
 	}
 
 	/**
-	 * Absoluter Pfad zum geschützten Belegordner (mit abschließendem Slash).
+	 * Absoluter Pfad zum Belegordner (mit abschließendem Slash).
+	 *
+	 * Empfohlen: Konstante HBAES_REISEKOSTEN_BELEGE_DIR in wp-config.php auf einen Ordner
+	 * außerhalb des Webroots setzen. Ohne Konstante: uploads/hbaes-reisekosten-belege/.
 	 *
 	 * @return string
 	 */
 	public static function belege_verzeichnis(): string {
-		return trailingslashit( wp_upload_dir( null, false )['basedir'] ) . self::BELEGE_ORDNER . '/';
+		$konstante = self::pfad_aus_konstante( 'HBAES_REISEKOSTEN_BELEGE_DIR' );
+
+		return $konstante ?? trailingslashit( wp_upload_dir( null, false )['basedir'] ) . self::BELEGE_ORDNER . '/';
+	}
+
+	/**
+	 * Liest einen Ordner aus einer Konstante (relative Angaben gelten ab ABSPATH).
+	 *
+	 * @param string $name Name der Konstante.
+	 * @return string|null Pfad mit abschließendem Slash oder null, wenn nicht gesetzt.
+	 */
+	public static function pfad_aus_konstante( string $name ): ?string {
+		if ( ! defined( $name ) || '' === trim( (string) constant( $name ) ) ) {
+			return null;
+		}
+
+		$pfad = trim( (string) constant( $name ) );
+		if ( ! path_is_absolute( $pfad ) ) {
+			$pfad = ABSPATH . ltrim( $pfad, '/\\' );
+		}
+
+		return trailingslashit( wp_normalize_path( $pfad ) );
 	}
 
 	/**

@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-reisen-seite.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-einstellungen.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-protokoll.php';
 
@@ -21,12 +22,19 @@ final class Hbaes_Reisekosten_Admin {
 	/**
 	 * Slug der Hauptseite.
 	 */
-	public const MENU_SLUG = 'hbaes-reisekosten';
+	public const MENU_SLUG = Hbaes_Reisekosten_Reisen_Seite::SLUG;
 
 	/**
 	 * Benötigte Berechtigung für das Menü (alle Rechtegruppen haben sie).
 	 */
 	public const CAPABILITY = Hbaes_Reisekosten_Rollen::CAP_ERFASSEN;
+
+	/**
+	 * Erfassung von Reisen.
+	 *
+	 * @var Hbaes_Reisekosten_Reisen_Seite
+	 */
+	private Hbaes_Reisekosten_Reisen_Seite $reisen;
 
 	/**
 	 * Einstellungsseite.
@@ -46,6 +54,7 @@ final class Hbaes_Reisekosten_Admin {
 	 * Konstruktor.
 	 */
 	public function __construct() {
+		$this->reisen        = new Hbaes_Reisekosten_Reisen_Seite();
 		$this->einstellungen = new Hbaes_Reisekosten_Einstellungen();
 		$this->protokoll     = new Hbaes_Reisekosten_Protokoll();
 	}
@@ -55,6 +64,7 @@ final class Hbaes_Reisekosten_Admin {
 	 */
 	public function registrieren(): void {
 		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
+		$this->reisen->registrieren();
 		$this->einstellungen->registrieren();
 		$this->protokoll->registrieren();
 	}
@@ -68,7 +78,7 @@ final class Hbaes_Reisekosten_Admin {
 			__( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			self::MENU_SLUG,
-			array( $this, 'seite_uebersicht' ),
+			array( $this->reisen, 'seite_ausgeben' ),
 			'dashicons-car',
 			30
 		);
@@ -76,11 +86,20 @@ final class Hbaes_Reisekosten_Admin {
 		// Erster Unterpunkt mit gleichem Slug benennt den automatischen Eintrag um.
 		add_submenu_page(
 			self::MENU_SLUG,
-			__( 'Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' ),
-			__( 'Übersicht', 'hbaes-reisekostenabrechnung' ),
+			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
+			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			self::MENU_SLUG,
-			array( $this, 'seite_uebersicht' )
+			array( $this->reisen, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Neue Reise', 'hbaes-reisekostenabrechnung' ),
+			__( 'Neue Reise', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			Hbaes_Reisekosten_Reisen_Seite::SLUG_NEU,
+			array( $this->reisen, 'seite_neu' )
 		);
 
 		add_submenu_page(
@@ -100,20 +119,5 @@ final class Hbaes_Reisekosten_Admin {
 			Hbaes_Reisekosten_Protokoll::SEITEN_SLUG,
 			array( $this->protokoll, 'seite_ausgeben' )
 		);
-	}
-
-	/**
-	 * Rendert die Übersichtsseite.
-	 */
-	public function seite_uebersicht(): void {
-		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ) );
-		}
-		?>
-		<div class="wrap">
-			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<p><?php esc_html_e( 'Hier entsteht die Reisekostenabrechnung.', 'hbaes-reisekostenabrechnung' ); ?></p>
-		</div>
-		<?php
 	}
 }

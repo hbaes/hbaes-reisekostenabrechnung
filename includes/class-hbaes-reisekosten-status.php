@@ -96,6 +96,30 @@ final class Hbaes_Reisekosten_Status {
 	}
 
 	/**
+	 * Darf der Benutzer die Reise (inkl. Belege) ansehen?
+	 *
+	 * Ersteller: immer. Genehmiger: alles außer Entwürfen. Abrechnung: genehmigt und erstattet.
+	 *
+	 * @param object $reise       Datensatz mit benutzer_id und status.
+	 * @param int    $benutzer_id Handelnder Benutzer.
+	 * @return bool
+	 */
+	public static function darf_ansehen( object $reise, int $benutzer_id ): bool {
+		$status = (string) $reise->status;
+
+		if ( (int) $reise->benutzer_id === $benutzer_id ) {
+			return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERFASSEN );
+		}
+
+		if ( self::ENTWURF !== $status && user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) ) {
+			return true;
+		}
+
+		return in_array( $status, array( self::GENEHMIGT, self::ERSTATTET ), true )
+			&& user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN );
+	}
+
+	/**
 	 * Darf der Benutzer die Reise in den neuen Status versetzen?
 	 *
 	 * @param object $reise       Datensatz mit benutzer_id und status.

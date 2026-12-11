@@ -37,8 +37,18 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   `abgelehnt` ist endgültig
 - Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in
   `Installer::standard_saetze()`). Mahlzeitenkürzung in Prozent der 24-Std.-Pauschale
-- Belege: geschützter Ordner `uploads/hbaes-reisekosten-belege/` (.htaccess-Sperre). `rk_belege.dateipfad`
-  speichert den Pfad **relativ** zu diesem Ordner. Auslieferung nur über das Plugin mit Rechteprüfung
+- Belege: Ordner aus der Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php, gedacht für **außerhalb des Webroots**),
+  sonst Fallback `uploads/hbaes-reisekosten-belege/` (dort schützt nur die .htaccess, die unter nginx und auf dem Studio-Server
+  nicht wirkt). Backups liegen in `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst **neben** dem Belegordner (`…/hbaes-reisekosten-backup/`).
+  Pfade immer über `Installer::belege_verzeichnis()` bzw. `Backup::basis_verzeichnis()` holen. `rk_belege.dateipfad` speichert den
+  Pfad **relativ** zum Belegordner, deshalb ist ein Umzug ohne DB-Änderung möglich. Lokal zeigt die Konstante auf
+  `../haralds-blog-2-private/reisekosten-belege`
+- `includes/class-hbaes-reisekosten-speicherort.php`: merkt sich die zuletzt genutzten Ordner in der Option
+  `hbaes_reisekosten_speicherorte` und verschiebt bei `admin_init`, bei der Aktivierung und vor dem Uninstall-Backup die Dateien,
+  wenn sich ein Ordner geändert hat. Vorhandene Dateien am Ziel werden nie überschrieben: Bei einem Konflikt bleibt der alte
+  Ordner bestehen und es gibt einen Fehler im Log. Admin-Hinweis, wenn die Belege im Webroot liegen
+- Fahrtkosten-Formular: `admin/js/reisen.js` (ohne Abhängigkeiten, nur auf `toplevel_page_hbaes-reisekosten` geladen). Der Button
+  „Betrag berechnen“ nutzt `data-km-satz` an den `<option>`s. Das ist nur eine Vorschau, der Server rechnet beim Speichern selbst
 - `includes/class-hbaes-reisekosten-backup.php`: `uninstall.php` sichert zuerst alle `rk_`-Tabellen und die
   Sätze nach `uploads/hbaes-reisekosten-backup/<Zeitstempel>/daten.json` und verschiebt den Belegordner nach
   `…/belege/`. **Schlägt das Backup fehl, wird nichts gelöscht.** `aktivieren()` spielt das neueste Backup ein,
@@ -47,9 +57,31 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   `Hbaes_Reisekosten_Db::BENUTZER_SPALTEN`. Beides wird gesichert bzw. beim Restore gegen die Benutzernamen geprüft
   (die Zuordnung ID → Login steht in `daten.json` unter `benutzer`). Abweichungen werden nur als Warnung
   protokolliert, die IDs werden **nicht** umgeschrieben
-- WP-Cron `hbaes_reisekosten_backups_aufraeumen` (täglich, wird bei `init` eingeplant und beim Deaktivieren
-  entfernt) löscht Backups, die älter als 30 Tage sind. Das neueste bleibt immer erhalten. Nur Ordner nach dem
-  Muster `JJJJMMTT-HHMMSS[-wiederhergestellt]` werden angefasst. Testen mit `Hbaes_Reisekosten_Backup::aufraeumen( $jetzt )`
+- `includes/class-hbaes-reisekosten-wartung.php`: WP-Cron `hbaes_reisekosten_wartung` (täglich, wird bei `init`
+  eingeplant und beim Deaktivieren entfernt). Ruft `Backup::aufraeumen()` auf (älter als 30 Tage, das neueste
+  bleibt, nur Ordner `JJJJMMTT-HHMMSS[-wiederhergestellt]`) und `Log::aufraeumen()` (älter als 90 Tage). Beide
+  nehmen zum Testen ein `$jetzt` entgegen
+- `includes/class-hbaes-reisekosten-reisen.php`: **einzige Schreibstelle** für Reisen und Positionen (`anlegen`,
+  `aktualisieren`, `loeschen`, `status_wechseln`, `position_speichern`, `position_loeschen`, `mahlzeiten_speichern`).
+  Jede Methode prüft die Rechte über `Hbaes_Reisekosten_Status`, protokolliert die Änderung (bei Änderungen mit Alt/Neu)
+  und liefert bei Fehlern ein `WP_Error`. Verweigerte Zugriffe laufen über `zugriff_verweigert()` (schreibt eine Warnung ins Log).
+  Statuswechsel arbeiten mit `WHERE status = <alt>` gegen parallele Änderungen
+- Verpflegungstage werden **nicht** frei erfasst: `verpflegung_synchronisieren()` erzeugt sie aus Beginn und Ende
+  (`Hbaes_Reisekosten_Berechnung::verpflegungstage()`). Gestellte Mahlzeiten bleiben bei Zeitraumänderungen erhalten.
+  Eine Zeitraumänderung wird abgelehnt, wenn Fahrten oder Übernachtungen danach außerhalb lägen
+- `includes/class-hbaes-reisekosten-berechnung.php`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine,
+  Zwischentage große Pauschale; Kürzung in Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für
+  `pkw_privat` und `motorrad_privat`). Sätze werden beim Speichern in die Position übernommen
+- `includes/class-hbaes-reisekosten-belege.php`: Upload über `hochladen()` (prüft `is_uploaded_file`), Ablage über
+  `ablegen()`. Geprüft wird der echte Dateityp per `wp_check_filetype_and_ext` (PDF, JPG, PNG, max. 10 MB). Auf der Platte
+  liegt die Datei als `<Jahr>/<32 Zufallszeichen>.<ext>`. Ausgeliefert wird nur über `ausliefern()` mit `darf_ansehen()`,
+  `pfad()` verhindert Path-Traversal per `realpath`
+- `includes/class-hbaes-reisekosten-ereignisse.php`: protokolliert Satzänderungen, Rollenvergabe und -entzug
+  (`add_user_role`/`remove_user_role`, **nicht** `set_user_role`, sonst doppelt) und das Löschen von Benutzern mit Reisen
+- `admin/class-hbaes-reisekosten-reisen-seite.php`: Seiten (`?page=hbaes-reisekosten&aktion=ansehen|bearbeiten|position`,
+  `?page=hbaes-reisekosten-neu`) und alle `admin-post.php`-Handler (`hbaes_rk_*`). Die Nonces sind pro Objekt
+  (z. B. `hbaes_rk_status_<id>`). Nach dem POST folgt immer ein Redirect, Meldung und Eingaben kommen über das Transient
+  `hbaes_rk_meldung_<uid>`. Die Handler enthalten keine Fachlogik, sie rufen nur `Hbaes_Reisekosten_Reisen` bzw. `Hbaes_Reisekosten_Belege` auf
 - `includes/class-hbaes-reisekosten-log.php`: internes Log in `rk_log`, Zeitpunkt in UTC. Schreiben mit
   `Hbaes_Reisekosten_Log::info()`, `warnung()` und `fehler()`. Das Log zählt nicht als Fachtabelle (`TABELLE_LOG`), wird aber
   gesichert. Anzeige unter *Reisekosten → Protokoll* (`admin/class-hbaes-reisekosten-protokoll.php`). Gab es beim
@@ -97,3 +129,7 @@ studio wp eval-file <pfad\zu\skript.php>                                        
   Tests lieber ein Skript schreiben und `studio wp eval-file` nutzen. Die Ausgabe
   „Parameterformat falsch - 65001“ kommt vom `chcp` im Studio-Wrapper und ist harmlos.
 - Es gibt (noch) keine Build-, Lint- oder Test-Konfiguration.
+- Oberfläche per HTTP testen: Auf der Site-URL (`studio wp option get siteurl`) mit `wp_remote_get`/`wp_remote_post`
+  aus einem `eval-file`-Skript. Die Auth-Cookies dafür erzeugt man mit `WP_Session_Tokens::create()` und
+  `wp_generate_auth_cookie()`, die Nonces liest man aus dem HTML der Formulare. Testdaten mit Präfix (`RKTEST`) anlegen
+  und danach wieder entfernen
