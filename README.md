@@ -1,0 +1,78 @@
+# Reisekostenabrechnung
+
+Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Reisekostenrecht.
+
+Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
+
+| | |
+|---|---|
+| Version | 0.2.0 |
+| WordPress | ab 6.7, getestet bis 7.0 |
+| PHP | ab 8.2 |
+| Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
+| Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
+
+## Funktionen
+
+- **Reisen erfassen:** Zweck, Ziel, Beginn und Ende. Dazu Fahrtkosten, Verpflegung, Übernachtungen und Belege
+- **Verpflegung:** Die Tage werden aus dem Reisezeitraum erzeugt (eintägig über 8 Std. sowie An- und Abreisetag 14 €,
+  volle Tage 28 €). Gestellte Mahlzeiten werden gekürzt (Frühstück 20 %, Mittag- und Abendessen je 40 % der 24-Std.-Pauschale, höchstens bis 0 €)
+- **Fahrtkosten:** km-Geld für Privat-Pkw (0,30 €/km) und Privat-Motorrad (0,20 €/km) mit dem Button
+  „Betrag berechnen“. Andere Verkehrsmittel werden nach Beleg abgerechnet
+- **Belege:** PDF, JPG und PNG bis 10 MB. Der echte Dateityp wird geprüft, die Datei wird unter einem Zufallsnamen
+  gespeichert und lässt sich nur über das Plugin mit Rechteprüfung herunterladen
+- **Einstellungen:** Pauschalen und km-Sätze unter *Reisekosten → Einstellungen*
+- **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
+  automatisch gelöscht
+- **Backup:** Beim Deinstallieren werden Daten und Belege gesichert und bei einer Neuinstallation wiederhergestellt.
+  Backups älter als 30 Tage werden gelöscht, das neueste bleibt
+
+## Rollen und Workflow
+
+| Rolle | Darf |
+|---|---|
+| Reisekosten: Nutzer | eigene Reisen erfassen, einreichen und zurückziehen |
+| Reisekosten: Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen |
+| Reisekosten: Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren |
+| Reisekosten: Admin | erfassen sowie Einstellungen und Protokoll verwalten |
+
+```
+entwurf → eingereicht → genehmigt → erstattet
+              ↓    ↘
+           entwurf   abgelehnt
+       (zurückziehen)
+```
+
+Bearbeiten ist nur im Entwurf möglich. Eine eingereichte Reise ist gesperrt, bis sie zurückgezogen wird. Niemand
+genehmigt die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung ist endgültig.
+
+## Installation
+
+1. Den Plugin-Ordner nach `wp-content/plugins/hbaes-reisekostenabrechnung/` kopieren und das Plugin aktivieren
+2. Den Benutzern die passenden Rollen zuweisen
+3. **Empfohlen:** Den Belegordner außerhalb des Webroots festlegen, in der `wp-config.php`:
+
+   ```php
+   define( 'HBAES_REISEKOSTEN_BELEGE_DIR', '/pfad/ausserhalb/des/webroots/reisekosten-belege' );
+   // Optional, sonst neben dem Belegordner:
+   define( 'HBAES_REISEKOSTEN_BACKUP_DIR', '/pfad/ausserhalb/des/webroots/reisekosten-backup' );
+   ```
+
+   Ohne die Konstante liegen die Belege unter `wp-content/uploads/hbaes-reisekosten-belege/`. Dort schützt nur
+   eine `.htaccess`, und die wirkt unter nginx nicht. Wird der Ordner geändert, verschiebt das Plugin vorhandene Belege
+   und Backups beim nächsten Aufruf des Backends. Den Status zeigt *Reisekosten → Einstellungen*.
+
+## Changelog
+
+### 0.2.0
+- Erfassung von Reisen: Liste „Meine Reisen“, Formular, Detailseite mit Fahrtkosten, Verpflegung, Übernachtungen und Belegen
+- Verpflegungstage werden aus dem Reisezeitraum erzeugt, Kürzung bei gestellten Mahlzeiten
+- Belege (PDF/JPG/PNG, max. 10 MB) mit Download über das Plugin
+- Belegordner außerhalb des Webroots über die Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (optional `HBAES_REISEKOSTEN_BACKUP_DIR`),
+  automatischer Umzug vorhandener Dateien
+- Button „Betrag berechnen“ für Fahrten mit Privat-Pkw/-Motorrad
+- Einreichen und Zurückziehen
+- Alle Aktivitäten im Protokoll, Protokolleinträge werden nach 90 Tagen gelöscht
+
+### 0.1.0
+- Grundgerüst: Plugin-Header, Installer mit Schema-Version, Admin-Menü „Reisekosten“
