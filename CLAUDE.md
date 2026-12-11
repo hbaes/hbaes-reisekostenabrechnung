@@ -7,8 +7,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Eigenes Plugin „Reisekostenabrechnung“ innerhalb der WordPress-Studio-Seite „Blog Harald“.
 Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` → `STUDIO.md`.
 
-> Stand bei Erstellung: Das Plugin-Verzeichnis war noch leer. Architektur-Abschnitt ergänzen,
-> sobald Code existiert (oder `/init` erneut ausführen).
+## Architektur
+
+- `hbaes-reisekostenabrechnung.php`: Header, Konstanten `HBAES_REISEKOSTEN_*` (VERSION, FILE, DIR, URL),
+  Aktivierungs-/Deaktivierungs-Hooks, startet `Hbaes_Reisekosten_Plugin::instanz()->starten()`
+- `includes/class-hbaes-reisekosten-plugin.php`: Singleton, registriert alle Hooks. Admin-Code wird
+  nur bei `is_admin()` geladen
+- `includes/class-hbaes-reisekosten-installer.php`: Schema über `dbDelta()`. `SCHEMA_VERSION` wird mit
+  der Option `hbaes_reisekosten_schema_version` verglichen und bei `plugins_loaded` nachgezogen,
+  weil der Aktivierungs-Hook bei Updates nicht läuft. **Bei jeder Schemaänderung `SCHEMA_VERSION` erhöhen**,
+  neue Tabellen in `tabellen_sql()` eintragen und in `uninstall.php` wieder entfernen
+- `admin/class-hbaes-reisekosten-admin.php`: Menü „Reisekosten“ (Slug `hbaes-reisekosten`,
+  Capability derzeit `manage_options`)
+- Methodennamen auf Deutsch (`aktivieren`, `schema_pruefen`, `menue_anlegen` …)
 
 ## Versionierung
 
@@ -41,7 +52,11 @@ Eigene Tabellen (deutsche Spaltennamen) müssen auf **beiden** Engines laufen:
 studio wp plugin activate hbaes-reisekostenabrechnung
 studio wp plugin deactivate hbaes-reisekostenabrechnung && studio wp plugin activate hbaes-reisekostenabrechnung  # Aktivierungs-Hook / dbDelta erneut ausführen
 studio wp db query "SHOW TABLES LIKE '%reisekosten%';"                                        # Eigene Tabellen prüfen (läuft über die MySQL-Emulation)
-php -l hbaes-reisekostenabrechnung.php                                                       # Syntax-Check
+studio wp eval-file <pfad\zu\skript.php>                                                    # PHP im WP-Kontext testen
 ```
 
-Es gibt (noch) keine Build-, Lint- oder Test-Konfiguration.
+- `studio` ist nur in **PowerShell** verfügbar, nicht in Git Bash. Ein eigenständiges `php` gibt es nicht im PATH.
+- `studio wp eval '…'` scheitert in PowerShell an der Weitergabe der Anführungszeichen, deshalb für
+  Tests lieber ein Skript schreiben und `studio wp eval-file` nutzen. Die Ausgabe
+  „Parameterformat falsch - 65001“ kommt vom `chcp` im Studio-Wrapper und ist harmlos.
+- Es gibt (noch) keine Build-, Lint- oder Test-Konfiguration.
