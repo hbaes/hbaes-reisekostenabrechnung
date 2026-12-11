@@ -11,14 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Verwaltet Installation und Schema-Version.
+ * Verwaltet Installation, Schema-Version, Rollen, Standard-Sätze und Belegordner.
  */
 final class Hbaes_Reisekosten_Installer {
 
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '1';
+	public const SCHEMA_VERSION = '4';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -26,17 +26,32 @@ final class Hbaes_Reisekosten_Installer {
 	public const OPTION_SCHEMA = 'hbaes_reisekosten_schema_version';
 
 	/**
+	 * Option mit den Pauschalen und Kilometersätzen.
+	 */
+	public const OPTION_SAETZE = 'hbaes_reisekosten_saetze';
+
+	/**
+	 * Name des geschützten Belegordners unterhalb von uploads.
+	 */
+	public const BELEGE_ORDNER = 'hbaes-reisekosten-belege';
+
+	/**
 	 * Aktivierungs-Hook.
 	 */
 	public static function aktivieren(): void {
 		self::schema_installieren();
+
+		// Backup aus einer früheren Deinstallation einspielen (nur bei leerer Installation).
+		if ( Hbaes_Reisekosten_Backup::wiederherstellen() ) {
+			self::verzeichnis_schuetzen( self::belege_verzeichnis() );
+		}
 	}
 
 	/**
 	 * Deaktivierungs-Hook. Daten bleiben erhalten (Löschen erst in uninstall.php).
 	 */
 	public static function deaktivieren(): void {
-		// Derzeit nichts zu tun.
+		Hbaes_Reisekosten_Backup::planung_entfernen();
 	}
 
 	/**
@@ -49,28 +64,197 @@ final class Hbaes_Reisekosten_Installer {
 	}
 
 	/**
-	 * Legt Tabellen per dbDelta() an bzw. aktualisiert sie.
+	 * Standard-Sätze nach deutschem Steuerrecht (Inland). Werte vor Produktivbetrieb prüfen.
+	 *
+	 * @return array<string, float>
+	 */
+	public static function standard_saetze(): array {
+		return array(
+			'verpflegung_ab_8h'        => 14.00, // Eintägig > 8 Std. sowie An- und Abreisetag.
+			'verpflegung_24h'          => 28.00, // Volle Kalendertage.
+			'kuerzung_fruehstueck_pct' => 20.0,  // Prozent der 24-Std.-Pauschale.
+			'kuerzung_mittagessen_pct' => 40.0,
+			'kuerzung_abendessen_pct'  => 40.0,
+			'km_pkw'                   => 0.30,
+			'km_motorrad'              => 0.20,
+		);
+	}
+
+	/**
+	 * Absoluter Pfad zum geschützten Belegordner (mit abschließendem Slash).
+	 *
+	 * @return string
+	 */
+	public static function belege_verzeichnis(): string {
+		return trailingslashit( wp_upload_dir( null, false )['basedir'] ) . self::BELEGE_ORDNER . '/';
+	}
+
+	/**
+	 * Tabellen, Rollen, Standard-Sätze und Belegordner einrichten.
 	 *
 	 * Hinweis: Lokal läuft SQLite (Studio), live MariaDB – nur portables SQL verwenden.
 	 */
 	private static function schema_installieren(): void {
-		$tabellen = self::tabellen_sql();
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( self::tabellen_sql() );
 
-		if ( ! empty( $tabellen ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-			dbDelta( $tabellen );
-		}
+		Hbaes_Reisekosten_Rollen::einrichten();
+
+		// add_option überschreibt keine bereits angepassten Sätze.
+		add_option( self::OPTION_SAETZE, self::standard_saetze(), '', false );
+
+		self::belege_ordner_anlegen();
 
 		update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
 	}
 
 	/**
+	 * Legt den Belegordner an und sperrt den direkten Zugriff.
+	 */
+	private static function belege_ordner_anlegen(): void {
+		$verzeichnis = self::belege_verzeichnis();
+
+		if ( wp_mkdir_p( $verzeichnis ) ) {
+			self::verzeichnis_schuetzen( $verzeichnis );
+		}
+	}
+
+	/**
+	 * Legt .htaccess (Zugriff verboten) und index.php in einem Verzeichnis an, falls sie fehlen.
+	 *
+	 * .htaccess wirkt nur unter Apache/LiteSpeed. Unter nginx muss der Ordner
+	 * zusätzlich in der Serverkonfiguration gesperrt werden.
+	 *
+	 * @param string $verzeichnis Absoluter Pfad mit abschließendem Slash.
+	 */
+	public static function verzeichnis_schuetzen( string $verzeichnis ): void {
+		$verzeichnis = trailingslashit( $verzeichnis );
+
+		$dateien = array(
+			'.htaccess' => "# Direkter Zugriff verboten – Download nur über das Plugin.\n"
+				. "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
+				. "<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n",
+			'index.php' => "<?php\n// Silence is golden.\n",
+		);
+
+		foreach ( $dateien as $name => $inhalt ) {
+			if ( ! file_exists( $verzeichnis . $name ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Einmalige Schutzdatei bei der Installation.
+				file_put_contents( $verzeichnis . $name, $inhalt );
+			}
+		}
+	}
+
+	/**
 	 * Liefert die CREATE-TABLE-Anweisungen für dbDelta().
+	 *
+	 * dbDelta-Regeln: jedes Feld in eigener Zeile, zwei Leerzeichen nach PRIMARY KEY,
+	 * KEY statt INDEX. Beträge als DECIMAL.
 	 *
 	 * @return string[]
 	 */
 	private static function tabellen_sql(): array {
-		// Tabellen folgen, sobald das Datenmodell feststeht.
-		return array();
+		global $wpdb;
+
+		$collate         = $wpdb->get_charset_collate();
+		$reisen          = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+		$fahrtkosten     = Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' );
+		$verpflegung     = Hbaes_Reisekosten_Db::tabelle( 'verpflegung' );
+		$uebernachtungen = Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' );
+		$belege          = Hbaes_Reisekosten_Db::tabelle( 'belege' );
+		$log             = Hbaes_Reisekosten_Db::tabelle( Hbaes_Reisekosten_Db::TABELLE_LOG );
+
+		return array(
+			"CREATE TABLE {$reisen} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				benutzer_id bigint(20) unsigned NOT NULL,
+				zweck varchar(255) NOT NULL DEFAULT '',
+				reiseziel varchar(255) NOT NULL DEFAULT '',
+				beginn datetime NOT NULL,
+				ende datetime NOT NULL,
+				status varchar(20) NOT NULL DEFAULT 'entwurf',
+				bemerkung text,
+				eingereicht_am datetime DEFAULT NULL,
+				entschieden_von bigint(20) unsigned DEFAULT NULL,
+				entschieden_am datetime DEFAULT NULL,
+				ablehnungsgrund text,
+				erstattet_von bigint(20) unsigned DEFAULT NULL,
+				erstattet_am datetime DEFAULT NULL,
+				erstellt_am datetime NOT NULL,
+				geaendert_am datetime NOT NULL,
+				PRIMARY KEY  (id),
+				KEY benutzer_id (benutzer_id),
+				KEY status (status)
+			) {$collate};",
+
+			"CREATE TABLE {$fahrtkosten} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				reise_id bigint(20) unsigned NOT NULL,
+				datum date NOT NULL,
+				verkehrsmittel varchar(20) NOT NULL DEFAULT 'pkw_privat',
+				strecke varchar(255) NOT NULL DEFAULT '',
+				kilometer decimal(8,1) DEFAULT NULL,
+				km_satz decimal(5,2) DEFAULT NULL,
+				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
+				beleg_id bigint(20) unsigned DEFAULT NULL,
+				PRIMARY KEY  (id),
+				KEY reise_id (reise_id)
+			) {$collate};",
+
+			"CREATE TABLE {$verpflegung} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				reise_id bigint(20) unsigned NOT NULL,
+				datum date NOT NULL,
+				tagesart varchar(20) NOT NULL DEFAULT 'voller_tag',
+				fruehstueck tinyint(1) NOT NULL DEFAULT 0,
+				mittagessen tinyint(1) NOT NULL DEFAULT 0,
+				abendessen tinyint(1) NOT NULL DEFAULT 0,
+				pauschale decimal(10,2) NOT NULL DEFAULT 0.00,
+				kuerzung decimal(10,2) NOT NULL DEFAULT 0.00,
+				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
+				PRIMARY KEY  (id),
+				UNIQUE KEY reise_datum (reise_id,datum)
+			) {$collate};",
+
+			"CREATE TABLE {$uebernachtungen} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				reise_id bigint(20) unsigned NOT NULL,
+				datum date NOT NULL,
+				naechte smallint(5) unsigned NOT NULL DEFAULT 1,
+				unterkunft varchar(255) NOT NULL DEFAULT '',
+				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
+				fruehstueck_inklusive tinyint(1) NOT NULL DEFAULT 0,
+				beleg_id bigint(20) unsigned DEFAULT NULL,
+				PRIMARY KEY  (id),
+				KEY reise_id (reise_id)
+			) {$collate};",
+
+			"CREATE TABLE {$belege} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				reise_id bigint(20) unsigned NOT NULL,
+				benutzer_id bigint(20) unsigned NOT NULL,
+				dateiname_original varchar(255) NOT NULL DEFAULT '',
+				dateipfad varchar(255) NOT NULL DEFAULT '',
+				mime_typ varchar(100) NOT NULL DEFAULT '',
+				groesse bigint(20) unsigned NOT NULL DEFAULT 0,
+				beschreibung varchar(255) NOT NULL DEFAULT '',
+				hochgeladen_am datetime NOT NULL,
+				PRIMARY KEY  (id),
+				KEY reise_id (reise_id)
+			) {$collate};",
+
+			"CREATE TABLE {$log} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				zeitpunkt datetime NOT NULL,
+				stufe varchar(10) NOT NULL DEFAULT 'info',
+				bereich varchar(50) NOT NULL DEFAULT '',
+				nachricht text NOT NULL,
+				kontext longtext,
+				benutzer_id bigint(20) unsigned NOT NULL DEFAULT 0,
+				PRIMARY KEY  (id),
+				KEY zeitpunkt (zeitpunkt),
+				KEY stufe (stufe)
+			) {$collate};",
+		);
 	}
 }

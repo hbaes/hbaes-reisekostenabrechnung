@@ -26,7 +26,12 @@ define( 'HBAES_REISEKOSTEN_FILE', __FILE__ );
 define( 'HBAES_REISEKOSTEN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HBAES_REISEKOSTEN_URL', plugin_dir_url( __FILE__ ) );
 
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-db.php';
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-rollen.php';
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-status.php';
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-log.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-installer.php';
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-backup.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-plugin.php';
 
 register_activation_hook( __FILE__, array( 'Hbaes_Reisekosten_Installer', 'aktivieren' ) );

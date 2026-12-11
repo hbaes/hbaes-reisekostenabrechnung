@@ -19,6 +19,43 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   neue Tabellen in `tabellen_sql()` eintragen und in `uninstall.php` wieder entfernen
 - `admin/class-hbaes-reisekosten-admin.php`: Menü „Reisekosten“ (Slug `hbaes-reisekosten`,
   Capability derzeit `manage_options`)
+- `includes/class-hbaes-reisekosten-db.php`: Tabellennamen immer über `Hbaes_Reisekosten_Db::tabelle( 'reisen' )`
+  (→ `{prefix}rk_reisen`). Kopf-Tabelle `rk_reisen`, Positionen `rk_fahrtkosten`, `rk_verpflegung`,
+  `rk_uebernachtungen` und `rk_belege` hängen über `reise_id` daran
+- `includes/class-hbaes-reisekosten-rollen.php`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`),
+  Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung (+`hbaes_rk_erstatten`) und Reisekosten-Admin
+  (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten). WP-Administratoren haben alle Rechte.
+  Rechte nur über die `CAP_*`-Konstanten prüfen. Neue Rollen/Caps brauchen eine höhere `SCHEMA_VERSION`,
+  sonst werden sie auf bestehenden Installationen nicht angelegt
+- `admin/class-hbaes-reisekosten-einstellungen.php`: Settings-API-Seite *Reisekosten → Einstellungen*
+  für die Option `hbaes_reisekosten_saetze`. Der Filter `option_page_capability_hbaes_reisekosten_einstellungen`
+  ist nötig, weil `options.php` sonst `manage_options` verlangt
+- `includes/class-hbaes-reisekosten-status.php`: Workflow `entwurf → eingereicht → genehmigt|abgelehnt`,
+  danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf` (nur der Ersteller).
+  **Jede Statusänderung und jede Bearbeitung muss über `darf_wechseln()` bzw. `darf_bearbeiten()` laufen.**
+  Bearbeiten geht nur im Entwurf. Niemand genehmigt die eigene Reise (Vier-Augen-Prinzip).
+  `abgelehnt` ist endgültig
+- Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in
+  `Installer::standard_saetze()`). Mahlzeitenkürzung in Prozent der 24-Std.-Pauschale
+- Belege: geschützter Ordner `uploads/hbaes-reisekosten-belege/` (.htaccess-Sperre). `rk_belege.dateipfad`
+  speichert den Pfad **relativ** zu diesem Ordner. Auslieferung nur über das Plugin mit Rechteprüfung
+- `includes/class-hbaes-reisekosten-backup.php`: `uninstall.php` sichert zuerst alle `rk_`-Tabellen und die
+  Sätze nach `uploads/hbaes-reisekosten-backup/<Zeitstempel>/daten.json` und verschiebt den Belegordner nach
+  `…/belege/`. **Schlägt das Backup fehl, wird nichts gelöscht.** `aktivieren()` spielt das neueste Backup ein,
+  aber nur bei leeren Fachtabellen und leerem Belegordner. Danach heißt das Backup `…-wiederhergestellt`.
+  Neue Fachtabellen gehören in `Hbaes_Reisekosten_Db::TABELLEN`, neue Spalten mit Benutzer-IDs in
+  `Hbaes_Reisekosten_Db::BENUTZER_SPALTEN`. Beides wird gesichert bzw. beim Restore gegen die Benutzernamen geprüft
+  (die Zuordnung ID → Login steht in `daten.json` unter `benutzer`). Abweichungen werden nur als Warnung
+  protokolliert, die IDs werden **nicht** umgeschrieben
+- WP-Cron `hbaes_reisekosten_backups_aufraeumen` (täglich, wird bei `init` eingeplant und beim Deaktivieren
+  entfernt) löscht Backups, die älter als 30 Tage sind. Das neueste bleibt immer erhalten. Nur Ordner nach dem
+  Muster `JJJJMMTT-HHMMSS[-wiederhergestellt]` werden angefasst. Testen mit `Hbaes_Reisekosten_Backup::aufraeumen( $jetzt )`
+- `includes/class-hbaes-reisekosten-log.php`: internes Log in `rk_log`, Zeitpunkt in UTC. Schreiben mit
+  `Hbaes_Reisekosten_Log::info()`, `warnung()` und `fehler()`. Das Log zählt nicht als Fachtabelle (`TABELLE_LOG`), wird aber
+  gesichert. Anzeige unter *Reisekosten → Protokoll* (`admin/class-hbaes-reisekosten-protokoll.php`). Gab es beim
+  Restore Warnungen, setzt das die Option `hbaes_reisekosten_restore_warnungen` und blendet einen Admin-Hinweis ein
+- Uninstall lokal testen **nur mit** `studio wp plugin uninstall hbaes-reisekostenabrechnung --skip-delete`,
+  sonst löscht WP-CLI den Plugin-Ordner samt `.git`
 - Methodennamen auf Deutsch (`aktivieren`, `schema_pruefen`, `menue_anlegen` …)
 
 ## Versionierung
