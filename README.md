@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.3.0 |
+| Version | 0.4.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -25,6 +25,10 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
   Auf der Detailseite wird genehmigt oder mit Pflicht-Begründung abgelehnt. Der Reiter *Erledigt* zeigt die entschiedenen Reisen
 - **Erstatten:** *Reisekosten → Zu erstatten* listet die genehmigten Reisen mit Gesamtsumme. Nach der Auszahlung markiert
   man sie als erstattet. Der Reiter *Erstattet* zeigt die abgeschlossenen Reisen
+- **PDF-Ausgabe:** Button „PDF herunterladen“ auf der Detailseite (für alle, die die Reise sehen dürfen). Das PDF enthält
+  Kopfdaten, alle Positionen mit Belegnummern, Summen und den Verlauf. Danach folgen die Belege als Anlage: Bilder und klassische
+  PDFs als Seiten. PDFs, die sich nicht übernehmen lassen (z. B. mit komprimierter Querverweistabelle ab PDF 1.5 oder
+  verschlüsselt), werden als Dateianhang eingebettet, und eine Hinweisseite verweist darauf. Entwürfe und abgelehnte Reisen tragen ein Wasserzeichen
 - **Einstellungen:** Pauschalen und km-Sätze unter *Reisekosten → Einstellungen*
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
@@ -66,7 +70,19 @@ genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung i
    eine `.htaccess`, und die wirkt unter nginx nicht. Wird der Ordner geändert, verschiebt das Plugin vorhandene Belege
    und Backups beim nächsten Aufruf des Backends. Den Status zeigt *Reisekosten → Einstellungen*.
 
+## Bibliotheken
+
+Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Dateien:
+
+- [FPDF](http://www.fpdf.org) 1.9 von Olivier Plathey (freie Lizenz, `lib/fpdf/license.txt`)
+- [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
+
 ## Changelog
+
+### 0.4.0
+- PDF-Ausgabe der Reisekostenabrechnung mit Belegen als Anlage (FPDF/FPDI)
+- Nicht übernehmbare PDF-Belege werden als Dateianhang eingebettet, mit Hinweisseite
+- Wasserzeichen „ENTWURF“ bzw. „ABGELEHNT“, Downloads und verweigerte Zugriffe im Protokoll
 
 ### 0.3.0
 - Ansicht „Zu genehmigen“ für Genehmiger: Reiter Offen/Erledigt, Genehmigen und Ablehnen mit Begründung

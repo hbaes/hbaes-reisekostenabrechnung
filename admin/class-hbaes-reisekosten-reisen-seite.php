@@ -48,6 +48,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		'hbaes_rk_beleg_hochladen'      => 'beleg_hochladen',
 		'hbaes_rk_beleg_loeschen'       => 'beleg_loeschen',
 		'hbaes_rk_beleg_herunterladen'  => 'beleg_herunterladen',
+		'hbaes_rk_pdf'                  => 'pdf_herunterladen',
 	);
 
 	/**
@@ -438,6 +439,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		</table>
 
 		<p>
+			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=hbaes_rk_pdf&reise=' . $id ), 'hbaes_rk_pdf_' . $id ) ); ?>"><?php esc_html_e( 'PDF herunterladen', 'hbaes-reisekostenabrechnung' ); ?></a>
 			<?php if ( $bearbeitbar ) : ?>
 				<a class="button" href="<?php echo esc_url( $this->url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ); ?>"><?php esc_html_e( 'Kopfdaten bearbeiten', 'hbaes-reisekostenabrechnung' ); ?></a>
 			<?php endif; ?>
@@ -1123,6 +1125,16 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		$this->anfrage_pruefen( 'hbaes_rk_beleg_' . $beleg_id );
 
 		Hbaes_Reisekosten_Belege::ausliefern( $beleg_id, get_current_user_id() );
+	}
+
+	/**
+	 * Abrechnung als PDF herunterladen (GET mit Nonce).
+	 */
+	public function pdf_herunterladen(): void {
+		$reise_id = isset( $_GET['reise'] ) ? absint( $_GET['reise'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce folgt.
+		$this->anfrage_pruefen( 'hbaes_rk_pdf_' . $reise_id );
+
+		Hbaes_Reisekosten_Pdf::ausliefern( $reise_id, get_current_user_id() );
 	}
 
 	/* =====================================================================

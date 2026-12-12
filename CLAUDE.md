@@ -76,6 +76,15 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   `ablegen()`. Geprüft wird der echte Dateityp per `wp_check_filetype_and_ext` (PDF, JPG, PNG, max. 10 MB). Auf der Platte
   liegt die Datei als `<Jahr>/<32 Zufallszeichen>.<ext>`. Ausgeliefert wird nur über `ausliefern()` mit `darf_ansehen()`,
   `pfad()` verhindert Path-Traversal per `realpath`
+- `includes/class-hbaes-reisekosten-pdf.php`: PDF-Ausgabe (`ausliefern()` mit `darf_ansehen()`, `erzeugen()` ohne Rechteprüfung).
+  Lädt `lib/fpdf` und `lib/fpdi` erst beim Erzeugen (nicht bei jedem Seitenaufruf). Layout, Tabellen, Kopf-/Fußzeile, Wasserzeichen und
+  Dateianhänge stehen in `class-hbaes-reisekosten-pdf-dokument.php` (erweitert `\setasign\Fpdi\Fpdi`). **Texte immer über
+  `Hbaes_Reisekosten_Pdf_Dokument::kodieren()`** (UTF-8 → Windows-1252 für die Standardschriften). Eigene Methoden dort nicht wie FPDF-Methoden
+  nennen: PHP unterscheidet bei Methodennamen nicht zwischen Groß- und Kleinschreibung (`text()` kollidiert mit `FPDF::Text()`).
+  Für Seiten ohne Kopf-/Fußzeile `naechste_ohne_rahmen` **vor** `AddPage()` setzen, weil FPDF die Fußzeile erst beim nächsten `AddPage()` zeichnet.
+  Das freie FPDI liest keine PDFs mit komprimierter Querverweistabelle (PDF 1.5+) und keine verschlüsselten. Solche Belege werden als Dateianhang
+  (`EmbeddedFiles`) eingebettet, und eine Hinweisseite verweist darauf. `lib/` enthält die Bibliotheken unverändert (Versionen in der README), dort nichts anpassen.
+  Gerenderte Seiten lassen sich lokal mit Ghostscript prüfen (`C:\Program Files\gs\gs10.03.0\bin\gswin64c.exe -sDEVICE=png16m`)
 - `includes/class-hbaes-reisekosten-ereignisse.php`: protokolliert Satzänderungen, Rollenvergabe und -entzug
   (`add_user_role`/`remove_user_role`, **nicht** `set_user_role`, sonst doppelt) und das Löschen von Benutzern mit Reisen
 - `admin/class-hbaes-reisekosten-reisen-seite.php`: Seiten (`?page=hbaes-reisekosten&aktion=ansehen|bearbeiten|position`,
@@ -86,7 +95,8 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   Welche Buttons erscheinen, entscheidet allein `darf_wechseln()`. Die Listen holen die Daten über `Reisen::nach_status()`, eigene Reisen
   sind dort ausgeschlossen. Die Menüpunkte werden nur bei passender Capability registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
 - Testskripte löschen nur die eigenen Testdaten und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
-  nie das ganze Protokoll
+  nie das ganze Protokoll. Das Aufräumen per `register_shutdown_function()` registrieren, damit es auch nach einem Abbruch läuft.
+  Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen
 - `includes/class-hbaes-reisekosten-log.php`: internes Log in `rk_log`, Zeitpunkt in UTC. Schreiben mit
   `Hbaes_Reisekosten_Log::info()`, `warnung()` und `fehler()`. Das Log zählt nicht als Fachtabelle (`TABELLE_LOG`), wird aber
   gesichert. Anzeige unter *Reisekosten → Protokoll* (`admin/class-hbaes-reisekosten-protokoll.php`). Gab es beim

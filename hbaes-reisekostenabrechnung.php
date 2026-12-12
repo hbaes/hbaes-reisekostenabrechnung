@@ -3,7 +3,7 @@
  * Plugin Name:       Reisekostenabrechnung
  * Plugin URI:        https://github.com/hbaes/hbaes_reisekostenabrechnung
  * Description:       Erfassung und Abrechnung von Reisekosten im WordPress-Backend.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
  * Author:            Harald Bäs-Fischlmair
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HBAES_REISEKOSTEN_VERSION', '0.3.0' );
+define( 'HBAES_REISEKOSTEN_VERSION', '0.4.0' );
 define( 'HBAES_REISEKOSTEN_FILE', __FILE__ );
 define( 'HBAES_REISEKOSTEN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HBAES_REISEKOSTEN_URL', plugin_dir_url( __FILE__ ) );
@@ -37,6 +37,7 @@ require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-speichero
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-berechnung.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-reisen.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-belege.php';
+require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-pdf.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-ereignisse.php';
 require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-plugin.php';
 
