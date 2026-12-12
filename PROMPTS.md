@@ -1,6 +1,6 @@
 # Prompts
 
-Alle Prompts, mit denen dieses Plugin und die übergeordnete Website mit Claude Code entwickelt wurden, im Wortlaut
+Alle Prompts, mit denen dieses Plugin mit Claude Code entwickelt wurden, im Wortlaut
 und in zeitlicher Reihenfolge (Daten in UTC). Grundlage sind die Gesprächsprotokolle unter `~/.claude/projects/`.
 
 Nicht enthalten sind die Antworten auf Rückfragen per Auswahldialog (z. B. „Bisherige Leserechte“, „FPDF mitliefern“),
@@ -52,42 +52,4 @@ Zusammenfassungen nach einem Kontextüberlauf.
 34. make a list of all prompts used for this project, based on the project files in: ~/.claude/
 35. ja bitte als PROMPTS.md speichern
 
-## Website „haralds-blog-2“ (übergeordnetes Projekt)
 
-### 09.12.2026 (erste Sitzung)
-
-1. `/login`
-
-### 09./10.12.2026 (zweite Sitzung)
-
-1. fix typecheck errors
-2. erzeuge ein neues git repo für die seite
-3. schließe die drittanbieter-plugins und standard themes aus und mache danach einen commit und einen push
-4. füge https://github.com/hbaes/hbaes.cdata.de.git als origin ein und pushe
-5. erstelle ein neus plugin welches im Admin "Hallo Harald" ausgiebt
-6. ja, committe und pushe
-7. git pull
-8. befülle die README.md mit aktuellen standard inhalten
-9. ja, committe und pushe
-10. füge datenbank dump zu git hinzu
-11. 2
-12. ja, committe und pushe
-13. überprüfe die wordpress site auf fehler
-14. ka bitte entferne die nicht benötigten themes und plugins, sowie die zusätzlichen dateien in wp_includes
-15. analysiere datenbank auf verweiste einträge
-16. stelle die gelöschten plugins PhotoGallery, media library folders und realmedia library wieder her und aktiviere sie
-17. Photo Gallery bitte deaktivieren und löschen, aufräumen
-18. entferne die 10Web reste
-19. ja schau dir den easyfonts fehler genauer an bitte
-20. ja bitte lege das plugin an und aktiviere es
-21. ja bitte
-22. schau dir den NextGEN Fehler auch an
-23. ja bitte
-24. ja
-
-### 11.12.2026 (dritte Sitzung)
-
-1. `/login`
-2. git commit and push
-3. teste bitte das plugi wp Compress da es in der live umgebung zum absturz führt
-4. danke
