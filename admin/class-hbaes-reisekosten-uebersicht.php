@@ -43,6 +43,7 @@ final class Hbaes_Reisekosten_Uebersicht {
 	public function registrieren(): void {
 		add_action( 'admin_post_hbaes_rk_archivieren', array( $this, 'archivieren' ) );
 		add_action( 'admin_post_hbaes_rk_archiv_oeffnen', array( $this, 'archiv_oeffnen' ) );
+		add_action( 'admin_post_hbaes_rk_csv', array( $this, 'csv_export' ) );
 	}
 
 	/**
@@ -286,7 +287,15 @@ final class Hbaes_Reisekosten_Uebersicht {
 		$durchreichen  = array_filter( $filter );
 
 		/* translators: 1: Anzahl Reisen, 2: Gesamtsumme. */
-		echo '<p><strong>' . esc_html( sprintf( _n( '%1$s Reise, Summe %2$s', '%1$s Reisen, Summe %2$s', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ), $this->geld( $ergebnis['summe'] ) ) ) . '</strong></p>';
+		echo '<p><strong>' . esc_html( sprintf( _n( '%1$s Reise, Summe %2$s', '%1$s Reisen, Summe %2$s', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ), $this->geld( $ergebnis['summe'] ) ) ) . '</strong>';
+		if ( $ergebnis['anzahl'] > 0 ) {
+			$csv = wp_nonce_url(
+				add_query_arg( array_merge( array( 'action' => 'hbaes_rk_csv', 'bereich' => $von ), array_diff_key( $durchreichen, array( 'paged' => 1 ) ) ), admin_url( 'admin-post.php' ) ),
+				'hbaes_rk_csv'
+			);
+			echo ' <a class="button button-small" style="margin-left:1em" href="' . esc_url( $csv ) . '">' . esc_html__( 'CSV exportieren', 'hbaes-reisekostenabrechnung' ) . '</a>';
+		}
+		echo '</p>';
 		?>
 		<table class="widefat striped">
 			<thead>
@@ -370,9 +379,140 @@ final class Hbaes_Reisekosten_Uebersicht {
 		$this->weiter( add_query_arg( 'page', self::SLUG_ARCHIV, admin_url( 'admin.php' ) ) );
 	}
 
+	/**
+	 * CSV-Export aller Treffer der aktuellen Filter (Übersicht oder Archiv).
+	 *
+	 * Format für deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma.
+	 */
+	public function csv_export(): void {
+		check_admin_referer( 'hbaes_rk_csv' );
+		$this->darf_uebersicht_oder_sterben();
+
+		$bereich = isset( $_GET['bereich'] ) && 'archiv' === $_GET['bereich'] ? 'archiv' : 'uebersicht';
+		$filter  = $this->filter();
+		$uid     = get_current_user_id();
+
+		$dateiname = 'reisekosten-' . $bereich;
+		foreach ( array( 'jahr', 'status' ) as $feld ) {
+			if ( ! empty( $filter[ $feld ] ) ) {
+				$dateiname .= '-' . $filter[ $feld ];
+			}
+		}
+		$dateiname .= '-' . wp_date( 'Y-m-d' ) . '.csv';
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=UTF-8' );
+		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $dateiname ) . '"' );
+		header( 'X-Content-Type-Options: nosniff' );
+
+		$ausgabe = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Direkte Ausgabe an den Browser.
+		fwrite( $ausgabe, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- BOM, damit Excel UTF-8 erkennt.
+		$this->csv_zeile(
+			$ausgabe,
+			array(
+				__( 'Nr.', 'hbaes-reisekostenabrechnung' ),
+				__( 'Antragsteller', 'hbaes-reisekostenabrechnung' ),
+				__( 'Reisezweck', 'hbaes-reisekostenabrechnung' ),
+				__( 'Reiseziel', 'hbaes-reisekostenabrechnung' ),
+				__( 'Beginn', 'hbaes-reisekostenabrechnung' ),
+				__( 'Ende', 'hbaes-reisekostenabrechnung' ),
+				__( 'Status', 'hbaes-reisekostenabrechnung' ),
+				__( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ),
+				__( 'Entschieden am', 'hbaes-reisekostenabrechnung' ),
+				__( 'Entschieden von', 'hbaes-reisekostenabrechnung' ),
+				__( 'Erstattet am', 'hbaes-reisekostenabrechnung' ),
+				__( 'Erstattet von', 'hbaes-reisekostenabrechnung' ),
+				__( 'Archiviert am', 'hbaes-reisekostenabrechnung' ),
+				__( 'Fahrtkosten (EUR)', 'hbaes-reisekostenabrechnung' ),
+				__( 'Verpflegung (EUR)', 'hbaes-reisekostenabrechnung' ),
+				__( 'Übernachtung (EUR)', 'hbaes-reisekostenabrechnung' ),
+				__( 'Summe (EUR)', 'hbaes-reisekostenabrechnung' ),
+			)
+		);
+
+		$bezeichnungen = Hbaes_Reisekosten_Status::bezeichnungen();
+		$anzahl        = 0;
+		$summe         = 0.0;
+		foreach ( Hbaes_Reisekosten_Reisen::export_zeilen( $filter, $uid, 'archiv' === $bereich ) as $reise ) {
+			$this->csv_zeile(
+				$ausgabe,
+				array(
+					(int) $reise->id,
+					$this->csv_text( $this->benutzername( (int) $reise->benutzer_id ) ),
+					$this->csv_text( (string) $reise->zweck ),
+					$this->csv_text( (string) $reise->reiseziel ),
+					$this->csv_datum( $reise->beginn ),
+					$this->csv_datum( $reise->ende ),
+					$bezeichnungen[ $reise->status ] ?? $reise->status,
+					$this->csv_datum( $reise->eingereicht_am ),
+					$this->csv_datum( $reise->entschieden_am ),
+					$reise->entschieden_von ? $this->csv_text( $this->benutzername( (int) $reise->entschieden_von ) ) : '',
+					$this->csv_datum( $reise->erstattet_am ),
+					$reise->erstattet_von ? $this->csv_text( $this->benutzername( (int) $reise->erstattet_von ) ) : '',
+					$this->csv_datum( $reise->archiviert_am ),
+					$this->csv_betrag( (float) $reise->fahrtkosten ),
+					$this->csv_betrag( (float) $reise->verpflegung ),
+					$this->csv_betrag( (float) $reise->uebernachtungen ),
+					$this->csv_betrag( (float) $reise->summe ),
+				)
+			);
+			++$anzahl;
+			$summe += (float) $reise->summe;
+		}
+		fclose( $ausgabe ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+
+		// Die Datei enthält personenbezogene Daten, deshalb jeden Export protokollieren.
+		Hbaes_Reisekosten_Log::info(
+			'export',
+			sprintf( 'CSV-Export %s: %d Reise(n), Summe %s €.', 'archiv' === $bereich ? 'Archiv' : 'Übersicht', $anzahl, number_format( $summe, 2, ',', '.' ) ),
+			array_filter( array_diff_key( $filter, array( 'paged' => 1 ) ) )
+		);
+		exit;
+	}
+
 	/* =====================================================================
 	 * Hilfen
 	 * ================================================================== */
+
+	/**
+	 * Eine CSV-Zeile schreiben (Semikolon, ohne Escape-Zeichen, Anführungszeichen werden verdoppelt).
+	 *
+	 * @param resource              $ausgabe Ziel.
+	 * @param array<int, int|string> $felder  Werte.
+	 */
+	private function csv_zeile( $ausgabe, array $felder ): void {
+		fputcsv( $ausgabe, $felder, ';', '"', '' );
+	}
+
+	/**
+	 * Freitext für CSV: verhindert, dass Tabellenprogramme ihn als Formel ausführen (CSV-Injection).
+	 *
+	 * @param string $wert Text.
+	 * @return string
+	 */
+	private function csv_text( string $wert ): string {
+		return '' !== $wert && str_contains( "=+-@\t\r", $wert[0] ) ? "'" . $wert : $wert;
+	}
+
+	/**
+	 * Datum für CSV (leer, wenn nicht gesetzt).
+	 *
+	 * @param string|null $wert Datum aus der DB.
+	 * @return string
+	 */
+	private function csv_datum( ?string $wert ): string {
+		return empty( $wert ) ? '' : mysql2date( 'd.m.Y H:i', $wert );
+	}
+
+	/**
+	 * Betrag für CSV mit Dezimalkomma und ohne Tausenderpunkt (so liest Excel ihn als Zahl).
+	 *
+	 * @param float $betrag Betrag.
+	 * @return string
+	 */
+	private function csv_betrag( float $betrag ): string {
+		return number_format( $betrag, 2, ',', '' );
+	}
 
 	/**
 	 * Filter aus der URL.

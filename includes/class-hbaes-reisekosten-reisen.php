@@ -181,6 +181,49 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
+	 * Alle Treffer für den CSV-Export, blockweise geladen, mit den Summen je Kostenart.
+	 *
+	 * Dieselben Filter und dieselbe Sichtbarkeit wie suchen(), aber ohne Seitenbegrenzung.
+	 * Jede Reise hat zusätzlich fahrtkosten, verpflegung, uebernachtungen und summe.
+	 *
+	 * @param array<string, mixed> $filter      Filterwerte.
+	 * @param int                  $benutzer_id Handelnder Benutzer.
+	 * @param bool                 $archiv      True: nur archivierte, false: nur nicht archivierte.
+	 * @param int                  $block       Reisen je Abfrage.
+	 * @return Generator<int, object>
+	 */
+	public static function export_zeilen( array $filter, int $benutzer_id, bool $archiv, int $block = 500 ): Generator {
+		global $wpdb;
+
+		list( $bedingung, $werte ) = self::such_bedingung( $filter, $benutzer_id, $archiv );
+		$reisen_tabelle            = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+		$positionen                = array( Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' ), Hbaes_Reisekosten_Db::tabelle( 'verpflegung' ), Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' ) );
+		$block                     = max( 1, $block );
+		$versatz                   = 0;
+
+		do {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+			$reisen = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT r.*,
+						(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id) AS fahrtkosten,
+						(SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id) AS verpflegung,
+						(SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS uebernachtungen
+					FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
+					array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $block, $versatz ) )
+				)
+			);
+			// phpcs:enable
+
+			foreach ( (array) $reisen as $reise ) {
+				$reise->summe = round( (float) $reise->fahrtkosten + (float) $reise->verpflegung + (float) $reise->uebernachtungen, 2 );
+				yield $reise;
+			}
+			$versatz += $block;
+		} while ( is_array( $reisen ) && count( $reisen ) === $block );
+	}
+
+	/**
 	 * Werte für die Filter-Auswahl: vorhandene Jahre und Antragsteller unter den sichtbaren Reisen.
 	 *
 	 * @param int  $benutzer_id Handelnder Benutzer.

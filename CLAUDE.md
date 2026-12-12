@@ -99,7 +99,8 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged`. Daten über `Reisen::suchen()` und `filter_werte()`. Der Menüeintrag
   braucht genau eine Capability, deshalb `menue_capability()` (erste von genehmigen/erstatten/verwalten). Jahresabschluss über `Reisen::archivieren()`
   (Abrechnung oder Admin, nur `ARCHIV_STATUS` = erstattet/abgelehnt mit Reisebeginn im Jahr, kein zukünftiges Jahr), Wieder-Öffnen über `archiv_oeffnen()`
-  (nur verwalten). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten). Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im
+  (nur verwalten). CSV-Export über `admin-post.php?action=hbaes_rk_csv&bereich=uebersicht|archiv` (GET mit Nonce `hbaes_rk_csv`, dieselben Filter,
+  Daten blockweise über `Reisen::export_zeilen()`, Freitext immer über `csv_text()` gegen CSV-Injection, jeder Export ins Log). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten). Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im
   Trait `admin/trait-hbaes-reisekosten-seiten-hilfen.php`
 - Testskripte löschen nur die eigenen Testdaten und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
   nie das ganze Protokoll. Das Aufräumen per `register_shutdown_function()` registrieren, damit es auch nach einem Abbruch läuft.

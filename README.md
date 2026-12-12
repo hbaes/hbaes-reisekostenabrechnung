@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.5.0 |
+| Version | 0.6.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -27,6 +27,9 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
   man sie als erstattet. Der Reiter *Erstattet* zeigt die abgeschlossenen Reisen
 - **Übersicht:** *Reisekosten → Übersicht* zeigt alle Reisen, die man einsehen darf, mit Status und Summe. Filter nach Status,
   Jahr (Reisebeginn) und Antragsteller, Gesamtsumme der Treffer, 50 Einträge je Seite
+- **CSV-Export:** Der Button *CSV exportieren* in Übersicht und Archiv lädt alle Treffer der aktuellen Filter herunter
+  (für deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma; Beträge getrennt nach Fahrtkosten, Verpflegung und Übernachtung).
+  Freitext, der mit `= + - @` beginnt, bekommt ein `'` vorangestellt (Schutz vor CSV-Injection). Jeder Export wird protokolliert
 - **Archiv:** *Reisekosten → Archiv*. Am Jahresende löst die Abrechnung oder der Reisekosten-Admin den Jahresabschluss aus: Alle
   erstatteten und abgelehnten Reisen mit Reisebeginn im Jahr werden archiviert. Sie sind danach schreibgeschützt und
   erscheinen nur noch im Archiv (mit denselben Filtern). Offene Reisen bleiben und können später nachgeholt werden. Ein Archivjahr
@@ -84,6 +87,9 @@ Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Datei
 - [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
 
 ## Changelog
+
+### 0.6.0
+- CSV-Export für Übersicht und Archiv (alle Treffer der aktuellen Filter, mit Summen je Kostenart), Export im Protokoll
 
 ### 0.5.0
 - Übersicht aller Reisen mit Filtern nach Status, Jahr und Antragsteller, Gesamtsumme und Seitennavigation
