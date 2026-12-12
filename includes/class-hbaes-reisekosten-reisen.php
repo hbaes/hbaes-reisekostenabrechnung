@@ -181,6 +181,46 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
+	 * Dauer einer Reise in Minuten: der gespeicherte Wert, sonst berechnet (z. B. vor dem Nachtragen).
+	 *
+	 * @param object $reise Reise.
+	 * @return int
+	 */
+	public static function dauer( object $reise ): int {
+		$gespeichert = (int) ( $reise->dauer_minuten ?? 0 );
+
+		return $gespeichert > 0 ? $gespeichert : Hbaes_Reisekosten_Berechnung::dauer_minuten( (string) $reise->beginn, (string) $reise->ende );
+	}
+
+	/**
+	 * Trägt die Dauer bei Reisen ohne gespeicherten Wert nach (Schema-Update, Wiederherstellung älterer Backups).
+	 *
+	 * @return int Anzahl aktualisierter Reisen.
+	 */
+	public static function dauer_nachtragen(): int {
+		global $wpdb;
+
+		$tabelle = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$reisen = $wpdb->get_results( $wpdb->prepare( 'SELECT id, beginn, ende FROM %i WHERE dauer_minuten = 0 AND ende > beginn', $tabelle ) );
+		$anzahl = 0;
+
+		foreach ( (array) $reisen as $reise ) {
+			$minuten = Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			if ( $minuten > 0 && $wpdb->update( $tabelle, array( 'dauer_minuten' => $minuten ), array( 'id' => (int) $reise->id ), array( '%d' ), array( '%d' ) ) ) {
+				++$anzahl;
+			}
+		}
+
+		if ( $anzahl > 0 ) {
+			Hbaes_Reisekosten_Log::info( 'reise', sprintf( 'Dauer bei %d Reise(n) nachgetragen.', $anzahl ) );
+		}
+
+		return $anzahl;
+	}
+
+	/**
 	 * Alle Treffer für den CSV-Export, blockweise geladen, mit den Summen je Kostenart.
 	 *
 	 * Dieselben Filter und dieselbe Sichtbarkeit wie suchen(), aber ohne Seitenbegrenzung.
@@ -1200,6 +1240,9 @@ final class Hbaes_Reisekosten_Reisen {
 		if ( ! empty( $fehler ) ) {
 			return new WP_Error( 'rk_eingabe', implode( ' ', $fehler ) );
 		}
+
+		// Dauer wird mitgespeichert, damit sie in der Datenbank auswertbar ist.
+		$kopf['dauer_minuten'] = Hbaes_Reisekosten_Berechnung::dauer_minuten( $kopf['beginn'], $kopf['ende'] );
 
 		return $kopf;
 	}

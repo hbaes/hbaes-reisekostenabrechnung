@@ -227,6 +227,9 @@ final class Hbaes_Reisekosten_Backup {
 
 		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
+		// Backups vor Schema 7 haben keine gespeicherte Dauer.
+		Hbaes_Reisekosten_Reisen::dauer_nachtragen();
+
 		// 2. Sätze übernehmen.
 		if ( ! empty( $daten['saetze'] ) && is_array( $daten['saetze'] ) ) {
 			update_option(

@@ -446,7 +446,7 @@ final class Hbaes_Reisekosten_Uebersicht {
 					$this->csv_text( (string) $reise->mitreisende ),
 					$this->csv_datum( $reise->beginn ),
 					$this->csv_datum( $reise->ende ),
-					$this->csv_betrag( Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende ) / 60 ),
+					$this->csv_betrag( Hbaes_Reisekosten_Reisen::dauer( $reise ) / 60 ),
 					$bezeichnungen[ $reise->status ] ?? $reise->status,
 					$this->csv_datum( $reise->eingereicht_am ),
 					$this->csv_datum( $reise->entschieden_am ),

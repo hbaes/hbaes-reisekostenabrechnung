@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Installer {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '6';
+	public const SCHEMA_VERSION = '7';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -128,6 +128,9 @@ final class Hbaes_Reisekosten_Installer {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( self::tabellen_sql() );
 
+		// Gespeicherte Dauer für Reisen aus älteren Versionen nachtragen (ab Schema 7).
+		Hbaes_Reisekosten_Reisen::dauer_nachtragen();
+
 		Hbaes_Reisekosten_Rollen::einrichten();
 
 		// add_option überschreibt keine bereits angepassten Sätze.
@@ -203,6 +206,7 @@ final class Hbaes_Reisekosten_Installer {
 				mitreisende varchar(255) NOT NULL DEFAULT '',
 				beginn datetime NOT NULL,
 				ende datetime NOT NULL,
+				dauer_minuten int(10) unsigned NOT NULL DEFAULT 0,
 				status varchar(20) NOT NULL DEFAULT 'entwurf',
 				bemerkung text,
 				eingereicht_am datetime DEFAULT NULL,

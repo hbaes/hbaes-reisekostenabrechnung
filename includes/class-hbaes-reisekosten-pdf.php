@@ -218,7 +218,7 @@ final class Hbaes_Reisekosten_Pdf {
 			$felder,
 			array( 'Beginn', mysql2date( 'd.m.Y, H:i', $reise->beginn ) . ' Uhr' ),
 			array( 'Ende', mysql2date( 'd.m.Y, H:i', $reise->ende ) . ' Uhr' ),
-			array( 'Dauer', Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende ) ) ),
+			array( 'Dauer', Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Reisen::dauer( $reise ) ) ),
 			array( 'Reise-Nr.', '#' . (int) $reise->id )
 		);
 		if ( '' !== trim( (string) $reise->bemerkung ) ) {

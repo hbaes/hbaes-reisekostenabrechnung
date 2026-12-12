@@ -422,7 +422,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 				<tr><th scope="row"><?php esc_html_e( 'Mitreisende', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->mitreisende ); ?></td></tr>
 			<?php endif; ?>
 			<tr><th scope="row"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td></tr>
-			<tr><th scope="row"><?php esc_html_e( 'Dauer', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende ) ) ); ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Dauer', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Reisen::dauer( $reise ) ) ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th><td><strong><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></strong></td></tr>
 			<?php if ( (int) $reise->benutzer_id !== $uid ) : ?>
 				<tr><th scope="row"><?php esc_html_e( 'Erfasst von', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td></tr>
