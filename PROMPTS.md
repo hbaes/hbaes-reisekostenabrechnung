@@ -1,6 +1,6 @@
 # Prompts
 
-Alle Prompts, mit denen dieses Plugin mit Claude Code entwickelt wurden, im Wortlaut
+Alle Prompts, mit denen dieses Plugin mit Claude Code entwickelt wurde, im Wortlaut
 und in zeitlicher Reihenfolge (Daten in UTC). Grundlage sind die Gesprächsprotokolle unter `~/.claude/projects/`.
 
 Nicht enthalten sind die Antworten auf Rückfragen per Auswahldialog (z. B. „Bisherige Leserechte“, „FPDF mitliefern“),
@@ -51,5 +51,3 @@ Zusammenfassungen nach einem Kontextüberlauf.
 33. ja bitte als zwei Commits committen und pushen
 34. make a list of all prompts used for this project, based on the project files in: ~/.claude/
 35. ja bitte als PROMPTS.md speichern
-
-
