@@ -1,0 +1,105 @@
+# Roadmap
+
+Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
+Stand: Version 0.9.0.
+
+## Erledigt
+
+### 0.1.0 – Grundgerüst und Datenmodell
+
+- [x] Eigenes Git-Repository mit Remote auf GitHub
+- [x] Plugin-Grundgerüst (Header, Konstanten, Aktivierung/Deaktivierung, Singleton)
+- [x] `.gitattributes` für einheitliche LF-Zeilenenden
+- [x] Datenmodell: Reisen, Fahrtkosten, Verpflegung, Übernachtungen, Belege (Schema per `dbDelta()`)
+- [x] Workflow `entwurf → eingereicht → genehmigt | abgelehnt → erstattet`
+- [x] „Eingereicht“ sperrt die Reise, „Zurückziehen“ führt zurück zum Entwurf
+- [x] Rollen Nutzer, Genehmiger, Abrechnung und Reisekosten-Admin mit eigenen Capabilities
+- [x] Einstellungsseite für Pauschalen und km-Sätze
+- [x] Backup der Daten und Belege vor dem Uninstall, Wiederherstellung bei der Aktivierung
+- [x] Täglicher Cron: Backups älter als einen Monat löschen (das neueste bleibt)
+- [x] Beim Restore Benutzer-IDs gegen Benutzernamen prüfen, Warnungen ins interne Protokoll
+
+### 0.2.0 – Erfassung von Reisen
+
+- [x] Liste „Meine Reisen“, Formular „Neue Reise“, Detailseite mit allen Positionen
+- [x] Verpflegungstage automatisch aus dem Reisezeitraum, Kürzung bei gestellten Mahlzeiten
+- [x] Fahrten mit Button „Betrag berechnen“ für Privat-Pkw und -Motorrad
+- [x] Übernachtungen
+- [x] Belege (PDF, JPG, PNG bis 10 MB), Download nur über das Plugin
+- [x] Belegordner außerhalb des Webroots über die Konstante `HBAES_REISEKOSTEN_BELEGE_DIR`, automatischer Umzug
+- [x] Alle Aktivitäten im Protokoll, Einträge älter als 90 Tage werden gelöscht
+- [x] `readme.txt` durch `README.md` ersetzt
+
+### 0.3.0 – Genehmigen und Erstatten
+
+- [x] Ansicht „Zu genehmigen“ mit Reitern Offen/Erledigt, Ablehnen nur mit Begründung
+- [x] Ansicht „Zu erstatten“ mit Reitern Offen/Erstattet und Gesamtsumme
+- [x] Zähler offener Vorgänge im Menü
+- [x] Vier-Augen-Prinzip beim Genehmigen und Erstatten
+
+### 0.4.0 – PDF-Ausgabe
+
+- [x] PDF der Reisekostenabrechnung (FPDF/FPDI) mit Belegen als Anlage
+- [x] Nicht übernehmbare PDF-Belege als Dateianhang mit Hinweisseite
+- [x] Wasserzeichen „ENTWURF“ bzw. „ABGELEHNT“
+
+### 0.5.0 – Übersicht und Archiv
+
+- [x] Übersicht aller Reisen mit Filtern nach Status, Jahr und Antragsteller
+- [x] Gesamtsumme der Treffer und Seitennavigation
+- [x] Archiv mit Jahresabschluss durch Abrechnung oder Reisekosten-Admin
+- [x] Archivierte Reisen sind schreibgeschützt
+- [x] Archivjahr wieder öffnen (nur Reisekosten-Admin)
+- [x] Leserecht des Reisekosten-Admins auf alle Reisen außer Entwürfen
+
+### 0.6.0 – CSV-Export
+
+- [x] CSV-Export für Übersicht und Archiv (alle Treffer der aktuellen Filter)
+- [x] Format für deutsches Excel (UTF-8 mit BOM, Semikolon, Dezimalkomma)
+- [x] Schutz vor CSV-Injection, jeder Export im Protokoll
+
+### 0.7.0 – Kopfdaten
+
+- [x] Feld „Mitreisende“
+- [x] Beispiele beim Reisezweck (Wettkampf, Lehrgang, Tagung)
+- [x] Berechnete Dauer (Beginn bis Ende) auf Detailseite, im PDF, im CSV und als Vorschau im Formular
+
+### 0.8.0 – Dauer in der Datenbank
+
+- [x] Spalte `rk_reisen.dauer_minuten`, Nachtragen für bestehende Reisen
+
+### 0.9.0 – Spesen
+
+- [x] Neue Kostenart „Spesen“ mit Spesenart (Freitext), Betrag und optionalem Beleg
+- [x] Spesen in allen Summen, im PDF und im CSV
+
+### Dokumentation
+
+- [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
+- [x] `PROMPTS.md` mit allen Prompts der Entwicklung
+- [x] `docs/architecture.md` mit detailliertem DB-Schema
+- [x] `.gitignore` für lokale Claude-Code-Einstellungen
+
+## Offen
+
+### Vor dem Livegang
+
+- [ ] Auf einer Testumgebung mit **MariaDB** testen (lokal läuft alles nur auf SQLite)
+- [ ] Pauschalen und km-Sätze fachlich prüfen und ggf. unter *Einstellungen* anpassen
+- [ ] `HBAES_REISEKOSTEN_BELEGE_DIR` (und optional `HBAES_REISEKOSTEN_BACKUP_DIR`) in der `wp-config.php` des Live-Servers auf einen Ordner außerhalb des Webroots setzen
+- [ ] Rollen an die echten Benutzer vergeben (Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin)
+- [ ] Eigene Testreise #10004 vor dem Livegang löschen oder bewusst übernehmen
+- [ ] Version 1.0.0 festlegen und den Hinweis „In Entwicklung“ in der README entfernen
+
+### Qualität
+
+- [ ] Automatisierte Tests ins Repository übernehmen (bisher nur lokale Testskripte außerhalb des Repos)
+- [ ] Testerwartung für Seiten ohne Berechtigung korrigieren (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
+- [ ] PHPCS mit den WordPress Coding Standards einrichten und den Code prüfen
+- [ ] Veralteten Hinweis in `CLAUDE.md` korrigieren: Das Menü nutzt nicht mehr `manage_options`, sondern `hbaes_rk_erfassen`
+
+### Ideen (noch nicht entschieden)
+
+- [ ] Datum bei Spesen
+- [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
+- [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
