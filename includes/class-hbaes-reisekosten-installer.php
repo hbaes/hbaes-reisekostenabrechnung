@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Installer {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '8';
+	public const SCHEMA_VERSION = '9';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -29,6 +29,16 @@ final class Hbaes_Reisekosten_Installer {
 	 * Option mit den Pauschalen und Kilometersätzen.
 	 */
 	public const OPTION_SAETZE = 'hbaes_reisekosten_saetze';
+
+	/**
+	 * Option als Sperre, damit nur eine Anfrage das Schema aktualisiert (Wert: Zeitstempel).
+	 */
+	public const OPTION_SPERRE = 'hbaes_reisekosten_schema_sperre';
+
+	/**
+	 * Nach so vielen Sekunden gilt eine Sperre als verwaist (z. B. nach einem Abbruch).
+	 */
+	private const SPERRE_SEKUNDEN = 300;
 
 	/**
 	 * Name des geschützten Belegordners unterhalb von uploads.
@@ -125,20 +135,120 @@ final class Hbaes_Reisekosten_Installer {
 	 * Hinweis: Lokal läuft SQLite (Studio), live MariaDB – nur portables SQL verwenden.
 	 */
 	private static function schema_installieren(): void {
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( self::tabellen_sql() );
+		// Läuft bereits eine Aktualisierung (paralleler Seitenaufruf), nichts tun.
+		if ( ! self::sperren() ) {
+			return;
+		}
 
-		// Gespeicherte Dauer für Reisen aus älteren Versionen nachtragen (ab Schema 7).
-		Hbaes_Reisekosten_Reisen::dauer_nachtragen();
+		try {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			dbDelta( self::tabellen_sql() );
 
-		Hbaes_Reisekosten_Rollen::einrichten();
+			// Daten aus den Tabellen bis Schema 8 (Präfix rk_) übernehmen. Bei einem Fehler bleibt die
+			// Schema-Version stehen, die alten Tabellen bleiben erhalten und es folgt ein neuer Versuch.
+			if ( ! self::tabellen_migrieren() ) {
+				return;
+			}
 
-		// add_option überschreibt keine bereits angepassten Sätze.
-		add_option( self::OPTION_SAETZE, self::standard_saetze(), '', false );
+			// Gespeicherte Dauer für Reisen aus älteren Versionen nachtragen (ab Schema 7).
+			Hbaes_Reisekosten_Reisen::dauer_nachtragen();
 
-		self::belege_ordner_anlegen();
+			Hbaes_Reisekosten_Rollen::einrichten();
 
-		update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
+			// add_option überschreibt keine bereits angepassten Sätze.
+			add_option( self::OPTION_SAETZE, self::standard_saetze(), '', false );
+
+			self::belege_ordner_anlegen();
+
+			update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
+		} finally {
+			delete_option( self::OPTION_SPERRE );
+		}
+	}
+
+	/**
+	 * Setzt die Sperre für die Schema-Aktualisierung. Eine verwaiste Sperre wird übernommen.
+	 *
+	 * @return bool True, wenn diese Anfrage aktualisieren darf.
+	 */
+	private static function sperren(): bool {
+		if ( add_option( self::OPTION_SPERRE, time(), '', false ) ) {
+			return true;
+		}
+
+		if ( (int) get_option( self::OPTION_SPERRE ) < time() - self::SPERRE_SEKUNDEN ) {
+			update_option( self::OPTION_SPERRE, time(), false );
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Übernimmt die Daten aus den Tabellen bis Schema 8 ({prefix}rk_…) in die neuen Tabellen ({prefix}hbaes_rk_…).
+	 *
+	 * Je Tabelle: gemeinsame Spalten per INSERT … SELECT samt IDs kopieren, Zeilenzahl vergleichen und erst dann die
+	 * alte Tabelle löschen. Stimmt die Zahl nicht, werden die kopierten Zeilen wieder entfernt und die alte Tabelle bleibt.
+	 * Das Protokoll kommt zuerst, damit neue Einträge nicht mit kopierten IDs kollidieren.
+	 *
+	 * @return bool True, wenn keine alte Tabelle mehr übrig ist.
+	 */
+	private static function tabellen_migrieren(): bool {
+		global $wpdb;
+
+		$ok = true;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalterlisten werden aus festen Spaltennamen gebaut.
+		foreach ( array_merge( array( Hbaes_Reisekosten_Db::TABELLE_LOG ), Hbaes_Reisekosten_Db::TABELLEN ) as $kurzname ) {
+			$alt = Hbaes_Reisekosten_Db::alte_tabelle( $kurzname );
+			$neu = Hbaes_Reisekosten_Db::tabelle( $kurzname );
+			if ( ! Hbaes_Reisekosten_Db::existiert( $alt ) ) {
+				continue;
+			}
+
+			$alt_anzahl = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $alt ) );
+			$vorher     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $neu ) );
+			$spalten    = array_values( array_intersect( $wpdb->get_col( $wpdb->prepare( 'DESCRIBE %i', $alt ) ), $wpdb->get_col( $wpdb->prepare( 'DESCRIBE %i', $neu ) ) ) );
+
+			// Die neue Tabelle ist schon befüllt: beim Protokoll (Einträge seit dem Update) ohne IDs kopieren,
+			// bei Fachdaten abbrechen statt zu mischen.
+			if ( $vorher > 0 ) {
+				if ( Hbaes_Reisekosten_Db::TABELLE_LOG !== $kurzname ) {
+					Hbaes_Reisekosten_Log::fehler( 'datenbank', sprintf( 'Migration von %s abgebrochen: %s enthält bereits Daten.', $alt, $neu ) );
+					$ok = false;
+					continue;
+				}
+				$spalten = array_values( array_diff( $spalten, array( 'id' ) ) );
+			}
+
+			$liste = implode( ', ', array_fill( 0, count( $spalten ), '%i' ) );
+			$wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO %i ( $liste ) SELECT $liste FROM %i",
+					array_merge( array( $neu ), $spalten, $spalten, array( $alt ) )
+				)
+			);
+
+			$nachher = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $neu ) );
+			if ( $nachher !== $vorher + $alt_anzahl ) {
+				if ( 0 === $vorher ) {
+					$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $neu ) );
+				}
+				Hbaes_Reisekosten_Log::fehler(
+					'datenbank',
+					sprintf( 'Migration von %s fehlgeschlagen: %d Zeilen erwartet, %d übernommen. Die alte Tabelle bleibt erhalten.', $alt, $alt_anzahl, $nachher - $vorher ),
+					array( 'fehler' => $wpdb->last_error )
+				);
+				$ok = false;
+				continue;
+			}
+
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', $alt ) );
+			Hbaes_Reisekosten_Log::info( 'datenbank', sprintf( 'Tabelle %s nach %s migriert (%d Zeilen).', $alt, $neu, $alt_anzahl ) );
+		}
+		// phpcs:enable
+
+		return $ok;
 	}
 
 	/**
@@ -182,7 +292,8 @@ final class Hbaes_Reisekosten_Installer {
 	 * Liefert die CREATE-TABLE-Anweisungen für dbDelta().
 	 *
 	 * dbDelta-Regeln: jedes Feld in eigener Zeile, zwei Leerzeichen nach PRIMARY KEY,
-	 * KEY statt INDEX. Beträge als DECIMAL.
+	 * KEY statt INDEX. Beträge als DECIMAL. IDs als vorzeichenbehaftetes INT (Access über ODBC),
+	 * Soft-Delete über geloescht_am in allen Fachtabellen.
 	 *
 	 * @return string[]
 	 */
@@ -200,50 +311,55 @@ final class Hbaes_Reisekosten_Installer {
 
 		return array(
 			"CREATE TABLE {$reisen} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				benutzer_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				benutzer_id int(11) NOT NULL,
 				zweck varchar(255) NOT NULL DEFAULT '',
 				reiseziel varchar(255) NOT NULL DEFAULT '',
 				mitreisende varchar(255) NOT NULL DEFAULT '',
 				beginn datetime NOT NULL,
 				ende datetime NOT NULL,
-				dauer_minuten int(10) unsigned NOT NULL DEFAULT 0,
+				dauer_minuten int(11) NOT NULL DEFAULT 0,
 				status varchar(20) NOT NULL DEFAULT 'entwurf',
 				bemerkung text,
 				eingereicht_am datetime DEFAULT NULL,
-				entschieden_von bigint(20) unsigned DEFAULT NULL,
+				entschieden_von int(11) DEFAULT NULL,
 				entschieden_am datetime DEFAULT NULL,
 				ablehnungsgrund text,
-				erstattet_von bigint(20) unsigned DEFAULT NULL,
+				erstattet_von int(11) DEFAULT NULL,
 				erstattet_am datetime DEFAULT NULL,
-				archiviert_von bigint(20) unsigned DEFAULT NULL,
+				archiviert_von int(11) DEFAULT NULL,
 				archiviert_am datetime DEFAULT NULL,
 				erstellt_am datetime NOT NULL,
 				geaendert_am datetime NOT NULL,
+				geloescht_von int(11) DEFAULT NULL,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
 				KEY benutzer_id (benutzer_id),
 				KEY status (status),
 				KEY beginn (beginn),
-				KEY archiviert_am (archiviert_am)
+				KEY archiviert_am (archiviert_am),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$fahrtkosten} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				reise_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				reise_id int(11) NOT NULL,
 				datum date NOT NULL,
 				verkehrsmittel varchar(20) NOT NULL DEFAULT 'pkw_privat',
 				strecke varchar(255) NOT NULL DEFAULT '',
 				kilometer decimal(8,1) DEFAULT NULL,
 				km_satz decimal(5,2) DEFAULT NULL,
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
-				beleg_id bigint(20) unsigned DEFAULT NULL,
+				beleg_id int(11) DEFAULT NULL,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
-				KEY reise_id (reise_id)
+				KEY reise_id (reise_id),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$verpflegung} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				reise_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				reise_id int(11) NOT NULL,
 				datum date NOT NULL,
 				tagesart varchar(20) NOT NULL DEFAULT 'voller_tag',
 				fruehstueck tinyint(1) NOT NULL DEFAULT 0,
@@ -252,55 +368,63 @@ final class Hbaes_Reisekosten_Installer {
 				pauschale decimal(10,2) NOT NULL DEFAULT 0.00,
 				kuerzung decimal(10,2) NOT NULL DEFAULT 0.00,
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
-				UNIQUE KEY reise_datum (reise_id,datum)
+				UNIQUE KEY reise_datum (reise_id,datum),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$uebernachtungen} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				reise_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				reise_id int(11) NOT NULL,
 				datum date NOT NULL,
-				naechte smallint(5) unsigned NOT NULL DEFAULT 1,
+				naechte smallint(6) NOT NULL DEFAULT 1,
 				unterkunft varchar(255) NOT NULL DEFAULT '',
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
 				fruehstueck_inklusive tinyint(1) NOT NULL DEFAULT 0,
-				beleg_id bigint(20) unsigned DEFAULT NULL,
+				beleg_id int(11) DEFAULT NULL,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
-				KEY reise_id (reise_id)
+				KEY reise_id (reise_id),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$spesen} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				reise_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				reise_id int(11) NOT NULL,
 				spesenart varchar(255) NOT NULL DEFAULT '',
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
-				beleg_id bigint(20) unsigned DEFAULT NULL,
+				beleg_id int(11) DEFAULT NULL,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
-				KEY reise_id (reise_id)
+				KEY reise_id (reise_id),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$belege} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-				reise_id bigint(20) unsigned NOT NULL,
-				benutzer_id bigint(20) unsigned NOT NULL,
+				id int(11) NOT NULL AUTO_INCREMENT,
+				reise_id int(11) NOT NULL,
+				benutzer_id int(11) NOT NULL,
 				dateiname_original varchar(255) NOT NULL DEFAULT '',
 				dateipfad varchar(255) NOT NULL DEFAULT '',
 				mime_typ varchar(100) NOT NULL DEFAULT '',
-				groesse bigint(20) unsigned NOT NULL DEFAULT 0,
+				groesse int(11) NOT NULL DEFAULT 0,
 				beschreibung varchar(255) NOT NULL DEFAULT '',
 				hochgeladen_am datetime NOT NULL,
+				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
-				KEY reise_id (reise_id)
+				KEY reise_id (reise_id),
+				KEY geloescht_am (geloescht_am)
 			) {$collate};",
 
 			"CREATE TABLE {$log} (
-				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				id int(11) NOT NULL AUTO_INCREMENT,
 				zeitpunkt datetime NOT NULL,
 				stufe varchar(10) NOT NULL DEFAULT 'info',
 				bereich varchar(50) NOT NULL DEFAULT '',
 				nachricht text NOT NULL,
 				kontext longtext,
-				benutzer_id bigint(20) unsigned NOT NULL DEFAULT 0,
+				benutzer_id int(11) NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
 				KEY zeitpunkt (zeitpunkt),
 				KEY stufe (stufe)

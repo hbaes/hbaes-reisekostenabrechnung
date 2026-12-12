@@ -193,4 +193,14 @@ final class Hbaes_Reisekosten_Status {
 	public static function darf_archiv_oeffnen( int $benutzer_id ): bool {
 		return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN );
 	}
+
+	/**
+	 * Darf der Benutzer den Papierkorb sehen und gelöschte Reisen wiederherstellen? (nur Reisekosten-Admin)
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return bool
+	 */
+	public static function darf_papierkorb( int $benutzer_id ): bool {
+		return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN );
+	}
 }

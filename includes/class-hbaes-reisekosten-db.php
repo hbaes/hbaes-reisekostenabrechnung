@@ -16,7 +16,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Hbaes_Reisekosten_Db {
 
 	/**
-	 * Kurznamen der Fachtabellen (ohne Präfix).
+	 * Präfix der eigenen Tabellen nach dem WP-Präfix (ab Schema 9).
+	 */
+	public const PRAEFIX = 'hbaes_rk_';
+
+	/**
+	 * Präfix bis Schema 8 (nur noch für die Migration und den Uninstall).
+	 */
+	public const ALTES_PRAEFIX = 'rk_';
+
+	/**
+	 * Kurznamen der Fachtabellen (ohne Präfix). Alle haben die Spalte geloescht_am (Soft-Delete).
 	 */
 	public const TABELLEN = array( 'reisen', 'fahrtkosten', 'verpflegung', 'uebernachtungen', 'spesen', 'belege' );
 
@@ -29,7 +39,7 @@ final class Hbaes_Reisekosten_Db {
 	 * Spalten, die auf WordPress-Benutzer-IDs verweisen (für die Prüfung beim Restore).
 	 */
 	public const BENUTZER_SPALTEN = array(
-		'reisen' => array( 'benutzer_id', 'entschieden_von', 'erstattet_von', 'archiviert_von' ),
+		'reisen' => array( 'benutzer_id', 'entschieden_von', 'erstattet_von', 'archiviert_von', 'geloescht_von' ),
 		'belege' => array( 'benutzer_id' ),
 	);
 
@@ -43,7 +53,7 @@ final class Hbaes_Reisekosten_Db {
 	}
 
 	/**
-	 * Liefert den vollständigen Tabellennamen inkl. WP-Präfix, z. B. wp_rk_reisen.
+	 * Liefert den vollständigen Tabellennamen inkl. WP-Präfix, z. B. wp_hbaes_rk_reisen.
 	 *
 	 * @param string $kurzname Einer der Werte aus alle_tabellen().
 	 * @return string
@@ -56,6 +66,36 @@ final class Hbaes_Reisekosten_Db {
 			throw new InvalidArgumentException( 'Unbekannte Tabelle: ' . esc_html( $kurzname ) );
 		}
 
-		return $wpdb->prefix . 'rk_' . $kurzname;
+		return $wpdb->prefix . self::PRAEFIX . $kurzname;
+	}
+
+	/**
+	 * Tabellenname bis Schema 8, z. B. wp_rk_reisen (für Migration und Uninstall).
+	 *
+	 * @param string $kurzname Einer der Werte aus alle_tabellen().
+	 * @return string
+	 * @throws InvalidArgumentException Bei unbekanntem Kurznamen.
+	 */
+	public static function alte_tabelle( string $kurzname ): string {
+		global $wpdb;
+
+		if ( ! in_array( $kurzname, self::alle_tabellen(), true ) ) {
+			throw new InvalidArgumentException( 'Unbekannte Tabelle: ' . esc_html( $kurzname ) );
+		}
+
+		return $wpdb->prefix . self::ALTES_PRAEFIX . $kurzname;
+	}
+
+	/**
+	 * Gibt es die Tabelle in der Datenbank?
+	 *
+	 * @param string $tabelle Vollständiger Tabellenname.
+	 * @return bool
+	 */
+	public static function existiert( string $tabelle ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $tabelle === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $tabelle ) ) );
 	}
 }

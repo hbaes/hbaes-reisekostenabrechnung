@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.9.0 |
+| Version | 0.10.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -41,6 +41,9 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
   Kopfdaten, alle Positionen mit Belegnummern, Summen und den Verlauf. Danach folgen die Belege als Anlage: Bilder und klassische
   PDFs als Seiten. PDFs, die sich nicht übernehmen lassen (z. B. mit komprimierter Querverweistabelle ab PDF 1.5 oder
   verschlüsselt), werden als Dateianhang eingebettet, und eine Hinweisseite verweist darauf. Entwürfe und abgelehnte Reisen tragen ein Wasserzeichen
+- **Papierkorb:** Gelöschte Reisen, Positionen und Belege werden nur als gelöscht markiert (`geloescht_am`). Der Reisekosten-Admin
+  sieht gelöschte Reisen unter *Reisekosten → Papierkorb* und kann sie samt Positionen und Belegen wiederherstellen. Nach 30 Tagen
+  werden sie automatisch endgültig gelöscht, auch die Belegdateien
 - **Einstellungen:** Pauschalen und km-Sätze unter *Reisekosten → Einstellungen*
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
@@ -90,6 +93,14 @@ Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Datei
 - [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
 
 ## Changelog
+
+### 0.10.0
+- Tabellen heißen jetzt `{prefix}hbaes_rk_…` statt `{prefix}rk_…`. Beim Update werden die Daten samt IDs übernommen und die alten
+  Tabellen erst nach einem Zeilenvergleich gelöscht (Schema 9). Eine Sperre verhindert parallele Aktualisierungen
+- Alle IDs als `INT` ohne `UNSIGNED` (für den Zugriff aus Access über ODBC)
+- Soft-Delete: Spalte `geloescht_am` in allen Fachtabellen, `geloescht_von` bei Reisen. Papierkorb mit Wiederherstellen für den
+  Reisekosten-Admin, endgültiges Löschen nach 30 Tagen durch den täglichen Cron
+- Uninstall bricht ab, wenn noch nicht migrierte Daten in alten Tabellen liegen
 
 ### 0.9.0
 - Neue Kostenart „Spesen“ (Spesenart, Betrag, Beleg optional) in Tabelle `rk_spesen` (Schema 8), in allen Summen, im PDF und im CSV

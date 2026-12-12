@@ -31,6 +31,20 @@ Hbaes_Reisekosten_Speicherort::pruefen();
 // Landet noch im Backup und ist nach einer Wiederherstellung im Protokoll sichtbar.
 Hbaes_Reisekosten_Log::info( 'plugin', 'Deinstallation: Backup wird erstellt, danach werden alle Daten entfernt.' );
 
+global $wpdb;
+
+// Alte Tabellen bis Schema 8 ({prefix}rk_…) mit Daten bedeuten eine fehlgeschlagene Migration.
+// Das Backup enthält sie nicht, deshalb in diesem Fall nichts löschen.
+foreach ( Hbaes_Reisekosten_Db::alle_tabellen() as $kurzname ) {
+	$alt = Hbaes_Reisekosten_Db::alte_tabelle( $kurzname );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( Hbaes_Reisekosten_Db::existiert( $alt ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $alt ) ) > 0 ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		error_log( sprintf( 'Reisekostenabrechnung: Tabelle %s enthält noch nicht migrierte Daten – Daten wurden NICHT gelöscht.', $alt ) );
+		return;
+	}
+}
+
 // Ohne erfolgreiches Backup keine Daten löschen.
 if ( ! Hbaes_Reisekosten_Backup::erstellen() ) {
 	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -38,17 +52,18 @@ if ( ! Hbaes_Reisekosten_Backup::erstellen() ) {
 	return;
 }
 
-global $wpdb;
-
-// Tabellen löschen (inkl. Log).
+// Tabellen löschen (inkl. Log), außerdem leere Reste der alten Tabellen bis Schema 8.
 foreach ( Hbaes_Reisekosten_Db::alle_tabellen() as $kurzname ) {
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', Hbaes_Reisekosten_Db::tabelle( $kurzname ) ) );
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', Hbaes_Reisekosten_Db::alte_tabelle( $kurzname ) ) );
+	// phpcs:enable
 }
 
 // Optionen, Rollen und Capabilities entfernen. Der Belegordner liegt bereits im Backup.
 delete_option( Hbaes_Reisekosten_Installer::OPTION_SCHEMA );
 delete_option( Hbaes_Reisekosten_Installer::OPTION_SAETZE );
+delete_option( Hbaes_Reisekosten_Installer::OPTION_SPERRE );
 delete_option( Hbaes_Reisekosten_Backup::OPTION_WARNUNGEN );
 delete_option( Hbaes_Reisekosten_Speicherort::OPTION );
 Hbaes_Reisekosten_Rollen::entfernen();

@@ -15,6 +15,7 @@ require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-reisen-seite
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-uebersicht.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-einstellungen.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-protokoll.php';
+require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-papierkorb.php';
 
 /**
  * Registriert das Admin-Menü „Reisekosten“ mit Unterseiten.
@@ -60,6 +61,13 @@ final class Hbaes_Reisekosten_Admin {
 	private Hbaes_Reisekosten_Protokoll $protokoll;
 
 	/**
+	 * Papierkorb.
+	 *
+	 * @var Hbaes_Reisekosten_Papierkorb
+	 */
+	private Hbaes_Reisekosten_Papierkorb $papierkorb;
+
+	/**
 	 * Konstruktor.
 	 */
 	public function __construct() {
@@ -67,6 +75,7 @@ final class Hbaes_Reisekosten_Admin {
 		$this->uebersicht    = new Hbaes_Reisekosten_Uebersicht();
 		$this->einstellungen = new Hbaes_Reisekosten_Einstellungen();
 		$this->protokoll     = new Hbaes_Reisekosten_Protokoll();
+		$this->papierkorb    = new Hbaes_Reisekosten_Papierkorb();
 	}
 
 	/**
@@ -78,6 +87,7 @@ final class Hbaes_Reisekosten_Admin {
 		$this->uebersicht->registrieren();
 		$this->einstellungen->registrieren();
 		$this->protokoll->registrieren();
+		$this->papierkorb->registrieren();
 	}
 
 	/**
@@ -165,6 +175,15 @@ final class Hbaes_Reisekosten_Admin {
 			Hbaes_Reisekosten_Rollen::CAP_VERWALTEN,
 			Hbaes_Reisekosten_Einstellungen::SEITEN_SLUG,
 			array( $this->einstellungen, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Papierkorb', 'hbaes-reisekostenabrechnung' ),
+			__( 'Papierkorb', 'hbaes-reisekostenabrechnung' ),
+			Hbaes_Reisekosten_Rollen::CAP_VERWALTEN,
+			Hbaes_Reisekosten_Papierkorb::SEITEN_SLUG,
+			array( $this->papierkorb, 'seite_ausgeben' )
 		);
 
 		add_submenu_page(

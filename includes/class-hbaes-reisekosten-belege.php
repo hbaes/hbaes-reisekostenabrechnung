@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Verwaltet Belegdateien im geschützten Ordner und die Tabelle rk_belege.
+ * Verwaltet Belegdateien im geschützten Ordner und die Tabelle hbaes_rk_belege.
  */
 final class Hbaes_Reisekosten_Belege {
 
@@ -40,7 +40,7 @@ final class Hbaes_Reisekosten_Belege {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d ORDER BY hochgeladen_am, id', Hbaes_Reisekosten_Db::tabelle( 'belege' ), $reise_id )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY hochgeladen_am, id', Hbaes_Reisekosten_Db::tabelle( 'belege' ), $reise_id )
 		);
 	}
 
@@ -54,7 +54,7 @@ final class Hbaes_Reisekosten_Belege {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$beleg = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', Hbaes_Reisekosten_Db::tabelle( 'belege' ), $id ) );
+		$beleg = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', Hbaes_Reisekosten_Db::tabelle( 'belege' ), $id ) );
 
 		return $beleg ?: null;
 	}
@@ -239,7 +239,8 @@ final class Hbaes_Reisekosten_Belege {
 	}
 
 	/**
-	 * Löscht einen Beleg (nur im Entwurf, nur Ersteller der Reise).
+	 * Löscht einen Beleg (nur im Entwurf, nur Ersteller der Reise). Soft-Delete: Die Datei bleibt bis zum
+	 * endgültigen Löschen nach der Frist im Papierkorb liegen, ist aber nicht mehr abrufbar.
 	 *
 	 * @param int $reise_id    Reise-ID.
 	 * @param int $id          Beleg-ID.
@@ -273,34 +274,12 @@ final class Hbaes_Reisekosten_Belege {
 	}
 
 	/**
-	 * Entfernt alle Belege einer Reise (beim Löschen der Reise, ohne eigene Rechteprüfung).
-	 *
-	 * @param int $reise_id Reise-ID.
-	 * @return string[] Originalnamen der entfernten Belege.
-	 */
-	public static function alle_loeschen( int $reise_id ): array {
-		$namen = array();
-
-		foreach ( self::fuer_reise( $reise_id ) as $beleg ) {
-			self::entfernen( $beleg );
-			$namen[] = $beleg->dateiname_original;
-		}
-
-		return $namen;
-	}
-
-	/**
-	 * Löscht Datei und Datensatz und entfernt Verweise aus den Positionen.
+	 * Markiert einen Beleg als gelöscht und entfernt die Verweise aus den Positionen.
 	 *
 	 * @param object $beleg Beleg.
 	 */
 	private static function entfernen( object $beleg ): void {
 		global $wpdb;
-
-		$pfad = self::pfad( $beleg );
-		if ( null !== $pfad ) {
-			wp_delete_file( $pfad );
-		}
 
 		foreach ( Hbaes_Reisekosten_Reisen::POSITIONEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -308,7 +287,34 @@ final class Hbaes_Reisekosten_Belege {
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->delete( Hbaes_Reisekosten_Db::tabelle( 'belege' ), array( 'id' => (int) $beleg->id ), array( '%d' ) );
+		$wpdb->update( Hbaes_Reisekosten_Db::tabelle( 'belege' ), array( 'geloescht_am' => current_time( 'mysql' ) ), array( 'id' => (int) $beleg->id ), array( '%s' ), array( '%d' ) );
+	}
+
+	/**
+	 * Löscht Belege endgültig (Datei und Datensatz). Nur für Reisen::papierkorb_leeren(), ohne Rechteprüfung.
+	 *
+	 * @param string            $bedingung Feste WHERE-Bedingung mit Platzhaltern, z. B. 'reise_id = %d'.
+	 * @param array<int, mixed> $werte     Werte für die Platzhalter.
+	 * @return int Anzahl gelöschter Datensätze.
+	 */
+	public static function endgueltig_loeschen( string $bedingung, array $werte ): int {
+		global $wpdb;
+
+		$tabelle = Hbaes_Reisekosten_Db::tabelle( 'belege' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bedingung ist fest im Code.
+		$belege = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
+		$anzahl = 0;
+
+		foreach ( $belege as $beleg ) {
+			$pfad = self::pfad( $beleg );
+			if ( null !== $pfad ) {
+				wp_delete_file( $pfad );
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$anzahl += (int) $wpdb->delete( $tabelle, array( 'id' => (int) $beleg->id ), array( '%d' ) );
+		}
+
+		return $anzahl;
 	}
 
 	/**

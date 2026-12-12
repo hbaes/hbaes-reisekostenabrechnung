@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Zeigt die neuesten Einträge aus rk_log und den Hinweis nach einer Wiederherstellung.
+ * Zeigt die neuesten Einträge aus hbaes_rk_log und den Hinweis nach einer Wiederherstellung.
  */
 final class Hbaes_Reisekosten_Protokoll {
 

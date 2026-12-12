@@ -18,10 +18,11 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   weil der Aktivierungs-Hook bei Updates nicht läuft. **Bei jeder Schemaänderung `SCHEMA_VERSION` erhöhen**,
   neue Tabellen in `tabellen_sql()` eintragen und in `uninstall.php` wieder entfernen
 - `admin/class-hbaes-reisekosten-admin.php`: Menü „Reisekosten“ (Slug `hbaes-reisekosten`,
-  Capability derzeit `manage_options`)
+  Capability `hbaes_rk_erfassen`)
 - `includes/class-hbaes-reisekosten-db.php`: Tabellennamen immer über `Hbaes_Reisekosten_Db::tabelle( 'reisen' )`
-  (→ `{prefix}rk_reisen`). Kopf-Tabelle `rk_reisen`, Positionen `rk_fahrtkosten`, `rk_verpflegung`,
-  `rk_uebernachtungen`, `rk_spesen` und `rk_belege` hängen über `reise_id` daran. Alle Summen laufen über `Reisen::KOSTENARTEN`
+  (→ `{prefix}hbaes_rk_reisen`, bis Schema 8 `{prefix}rk_…`, `Installer::tabellen_migrieren()` kopiert die alten Tabellen samt IDs
+  und löscht sie erst nach dem Zeilenvergleich). Kopf-Tabelle `hbaes_rk_reisen`, Positionen `hbaes_rk_fahrtkosten`, `hbaes_rk_verpflegung`,
+  `hbaes_rk_uebernachtungen`, `hbaes_rk_spesen` und `hbaes_rk_belege` hängen über `reise_id` daran. Alle Summen laufen über `Reisen::KOSTENARTEN`
   (fahrtkosten, verpflegung, uebernachtungen, spesen). Eine neue Kostenart braucht dort einen Eintrag, in `POSITIONEN` (wenn frei erfassbar),
   in `Db::TABELLEN`, eine weitere Unterabfrage in `suchen()`/`export_zeilen()` sowie Abschnitte in Detailseite, PDF und CSV.
   Spesen haben kein Datum (`positionen()` sortiert sie nach `id`), der Beleg ist optional
@@ -44,7 +45,7 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
 - Belege: Ordner aus der Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php, gedacht für **außerhalb des Webroots**),
   sonst Fallback `uploads/hbaes-reisekosten-belege/` (dort schützt nur die .htaccess, die unter nginx und auf dem Studio-Server
   nicht wirkt). Backups liegen in `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst **neben** dem Belegordner (`…/hbaes-reisekosten-backup/`).
-  Pfade immer über `Installer::belege_verzeichnis()` bzw. `Backup::basis_verzeichnis()` holen. `rk_belege.dateipfad` speichert den
+  Pfade immer über `Installer::belege_verzeichnis()` bzw. `Backup::basis_verzeichnis()` holen. `hbaes_rk_belege.dateipfad` speichert den
   Pfad **relativ** zum Belegordner, deshalb ist ein Umzug ohne DB-Änderung möglich. Lokal zeigt die Konstante auf
   `../haralds-blog-2-private/reisekosten-belege`
 - `includes/class-hbaes-reisekosten-speicherort.php`: merkt sich die zuletzt genutzten Ordner in der Option
@@ -53,7 +54,14 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   Ordner bestehen und es gibt einen Fehler im Log. Admin-Hinweis, wenn die Belege im Webroot liegen
 - Fahrtkosten-Formular: `admin/js/reisen.js` (ohne Abhängigkeiten, nur auf `toplevel_page_hbaes-reisekosten` geladen). Der Button
   „Betrag berechnen“ nutzt `data-km-satz` an den `<option>`s. Das ist nur eine Vorschau, der Server rechnet beim Speichern selbst
-- `includes/class-hbaes-reisekosten-backup.php`: `uninstall.php` sichert zuerst alle `rk_`-Tabellen und die
+- **Soft-Delete:** Alle Fachtabellen haben `geloescht_am` (das Protokoll nicht). **Jede Leseabfrage braucht `geloescht_am IS NULL`**
+  (auch in Unterabfragen für Summen). Löschen setzt nur `geloescht_am`: `Reisen::loeschen()` markiert Reise, Positionen und Belege mit
+  **demselben** Zeitpunkt (immer nach jedem früheren Einzel-Löschen), `wiederherstellen()` holt genau diese Zeilen zurück. Ein einzeln
+  gelöschter Beleg verliert zusätzlich die Verweise (`beleg_id = NULL`), seine Datei bleibt bis zum endgültigen Löschen liegen.
+  `verpflegung_synchronisieren()` belebt einen gelöschten Tag wieder (eindeutiger Schlüssel `reise_id, datum`). Papierkorb unter
+  *Reisekosten → Papierkorb* (`admin/class-hbaes-reisekosten-papierkorb.php`, nur `verwalten`). Nach `Reisen::PAPIERKORB_TAGE` (30)
+  löscht `Reisen::papierkorb_leeren()` im täglichen Cron endgültig, samt Dateien (`Belege::endgueltig_loeschen()`)
+- `includes/class-hbaes-reisekosten-backup.php`: `uninstall.php` sichert zuerst alle `hbaes_rk_`-Tabellen und die
   Sätze nach `uploads/hbaes-reisekosten-backup/<Zeitstempel>/daten.json` und verschiebt den Belegordner nach
   `…/belege/`. **Schlägt das Backup fehl, wird nichts gelöscht.** `aktivieren()` spielt das neueste Backup ein,
   aber nur bei leeren Fachtabellen und leerem Belegordner. Danach heißt das Backup `…-wiederhergestellt`.
@@ -63,10 +71,11 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   protokolliert, die IDs werden **nicht** umgeschrieben
 - `includes/class-hbaes-reisekosten-wartung.php`: WP-Cron `hbaes_reisekosten_wartung` (täglich, wird bei `init`
   eingeplant und beim Deaktivieren entfernt). Ruft `Backup::aufraeumen()` auf (älter als 30 Tage, das neueste
-  bleibt, nur Ordner `JJJJMMTT-HHMMSS[-wiederhergestellt]`) und `Log::aufraeumen()` (älter als 90 Tage). Beide
-  nehmen zum Testen ein `$jetzt` entgegen
+  bleibt, nur Ordner `JJJJMMTT-HHMMSS[-wiederhergestellt]`), `Log::aufraeumen()` (älter als 90 Tage) und
+  `Reisen::papierkorb_leeren()`. Alle nehmen zum Testen ein `$jetzt` entgegen
 - `includes/class-hbaes-reisekosten-reisen.php`: **einzige Schreibstelle** für Reisen und Positionen (`anlegen`,
-  `aktualisieren`, `loeschen`, `status_wechseln`, `position_speichern`, `position_loeschen`, `mahlzeiten_speichern`).
+  `aktualisieren`, `loeschen`, `wiederherstellen`, `papierkorb_leeren`, `status_wechseln`, `position_speichern`, `position_loeschen`,
+  `mahlzeiten_speichern`).
   Jede Methode prüft die Rechte über `Hbaes_Reisekosten_Status`, protokolliert die Änderung (bei Änderungen mit Alt/Neu)
   und liefert bei Fehlern ein `WP_Error`. Verweigerte Zugriffe laufen über `zugriff_verweigert()` (schreibt eine Warnung ins Log).
   Statuswechsel arbeiten mit `WHERE status = <alt>` gegen parallele Änderungen
@@ -76,7 +85,7 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
 - `includes/class-hbaes-reisekosten-berechnung.php`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine,
   Zwischentage große Pauschale; Kürzung in Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für
   `pkw_privat` und `motorrad_privat`). Sätze werden beim Speichern in die Position übernommen. Die Reisedauer wird über `dauer_minuten()`
-  (echte Zeitspanne in `wp_timezone()`, Sommerzeit beachtet) berechnet, in `kopf_validieren()` als `rk_reisen.dauer_minuten` mitgespeichert
+  (echte Zeitspanne in `wp_timezone()`, Sommerzeit beachtet) berechnet, in `kopf_validieren()` als `hbaes_rk_reisen.dauer_minuten` mitgespeichert
   und über `Reisen::dauer()` gelesen (Fallback: berechnen, wenn 0). `Reisen::dauer_nachtragen()` füllt fehlende Werte beim Schema-Update und
   nach dem Restore. Anzeige über `dauer_text()`.
   Neue Kopffelder (z. B. `mitreisende`) gehören in `Reisen::KOPF_FELDER` und `kopf_validieren()`, damit sie gespeichert und mit Alt/Neu protokolliert werden
@@ -109,10 +118,11 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   (nur verwalten). CSV-Export über `admin-post.php?action=hbaes_rk_csv&bereich=uebersicht|archiv` (GET mit Nonce `hbaes_rk_csv`, dieselben Filter,
   Daten blockweise über `Reisen::export_zeilen()`, Freitext immer über `csv_text()` gegen CSV-Injection, jeder Export ins Log). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten). Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im
   Trait `admin/trait-hbaes-reisekosten-seiten-hilfen.php`
-- Testskripte löschen nur die eigenen Testdaten und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
+- Uninstall bricht ab, wenn noch alte `rk_`-Tabellen mit Daten existieren (fehlgeschlagene Migration, nicht im Backup)
+- Testskripte löschen nur die eigenen Testdaten (auch die im Papierkorb, also physisch per `DELETE`) und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
   nie das ganze Protokoll. Das Aufräumen per `register_shutdown_function()` registrieren, damit es auch nach einem Abbruch läuft.
   Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen
-- `includes/class-hbaes-reisekosten-log.php`: internes Log in `rk_log`, Zeitpunkt in UTC. Schreiben mit
+- `includes/class-hbaes-reisekosten-log.php`: internes Log in `hbaes_rk_log`, Zeitpunkt in UTC. Schreiben mit
   `Hbaes_Reisekosten_Log::info()`, `warnung()` und `fehler()`. Das Log zählt nicht als Fachtabelle (`TABELLE_LOG`), wird aber
   gesichert. Anzeige unter *Reisekosten → Protokoll* (`admin/class-hbaes-reisekosten-protokoll.php`). Gab es beim
   Restore Warnungen, setzt das die Option `hbaes_reisekosten_restore_warnungen` und blendet einen Admin-Hinweis ein
@@ -134,6 +144,11 @@ Git-Befehle immer in diesem Verzeichnis ausführen.
   `Requires PHP: 8.2`, `License: GPL-2.0-or-later`, `Text Domain: hbaes-reisekostenabrechnung`
 - `ABSPATH`-Guard am Dateianfang, deutsche Kommentare/DocBlocks
 - Funktionen/Klassen mit Plugin-Präfix (`hbaes_reisekosten_…` bzw. `Hbaes_Reisekosten_…`)
+- Deutsche Feldnamen (firma, strasse, telefon)
+- Tabellenpräfix: `{$wpdb->prefix}hbaes_rk_`
+- Soft-Delete über `geloescht_am` (deutscher Feldname statt `deleted_at`) in allen Fachtabellen, nicht im Protokoll
+- `$wpdb->prepare()` für alle Queries
+- `INT` statt `BIGINT` für Primärschlüssel und alle ID-Spalten, ohne `UNSIGNED` (Access über ODBC sieht `INT UNSIGNED` als `BIGINT`)
 
 ## Datenbank: lokal SQLite, live MariaDB
 
@@ -163,3 +178,7 @@ studio wp eval-file <pfad\zu\skript.php>                                        
   aus einem `eval-file`-Skript. Die Auth-Cookies dafür erzeugt man mit `WP_Session_Tokens::create()` und
   `wp_generate_auth_cookie()`, die Nonces liest man aus dem HTML der Formulare. Testdaten mit Präfix (`RKTEST`) anlegen
   und danach wieder entfernen
+
+## Dokumentation
+- DB-Schema: @docs/architecture.md
+- Roadmap: @docs/roadmap.md

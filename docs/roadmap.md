@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 0.9.0.
+Stand: Version 0.10.0.
 
 ## Erledigt
 
@@ -73,6 +73,14 @@ Stand: Version 0.9.0.
 - [x] Neue Kostenart „Spesen“ mit Spesenart (Freitext), Betrag und optionalem Beleg
 - [x] Spesen in allen Summen, im PDF und im CSV
 
+### 0.10.0 – Konventionen für Datenbank und Access
+
+- [x] Tabellenpräfix `{prefix}hbaes_rk_` mit Migration der bestehenden Daten
+- [x] `INT` statt `BIGINT` für alle IDs, ohne `UNSIGNED` (Access über ODBC)
+- [x] Soft-Delete über `geloescht_am` in allen Fachtabellen
+- [x] Papierkorb mit Wiederherstellen (Reisekosten-Admin), endgültiges Löschen nach 30 Tagen
+- [x] Veralteten Hinweis in `CLAUDE.md` korrigiert: Das Menü nutzt `hbaes_rk_erfassen` statt `manage_options`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -84,7 +92,7 @@ Stand: Version 0.9.0.
 
 ### Vor dem Livegang
 
-- [ ] Auf einer Testumgebung mit **MariaDB** testen (lokal läuft alles nur auf SQLite)
+- [ ] Auf einer Testumgebung mit **MariaDB** testen (lokal läuft alles nur auf SQLite), vor allem die Migration auf Schema 9
 - [ ] Pauschalen und km-Sätze fachlich prüfen und ggf. unter *Einstellungen* anpassen
 - [ ] `HBAES_REISEKOSTEN_BELEGE_DIR` (und optional `HBAES_REISEKOSTEN_BACKUP_DIR`) in der `wp-config.php` des Live-Servers auf einen Ordner außerhalb des Webroots setzen
 - [ ] Rollen an die echten Benutzer vergeben (Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin)
@@ -96,10 +104,10 @@ Stand: Version 0.9.0.
 - [ ] Automatisierte Tests ins Repository übernehmen (bisher nur lokale Testskripte außerhalb des Repos)
 - [ ] Testerwartung für Seiten ohne Berechtigung korrigieren (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
 - [ ] PHPCS mit den WordPress Coding Standards einrichten und den Code prüfen
-- [ ] Veralteten Hinweis in `CLAUDE.md` korrigieren: Das Menü nutzt nicht mehr `manage_options`, sondern `hbaes_rk_erfassen`
 
 ### Ideen (noch nicht entschieden)
 
+- [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
 - [ ] Datum bei Spesen
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)

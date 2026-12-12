@@ -1,6 +1,6 @@
 <?php
 /**
- * Internes Protokoll (Tabelle rk_log).
+ * Internes Protokoll (Tabelle hbaes_rk_log).
  *
  * @package HbaesReisekosten
  */

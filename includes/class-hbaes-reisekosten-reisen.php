@@ -43,16 +43,23 @@ final class Hbaes_Reisekosten_Reisen {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * Eine Reise oder null.
+	 * Eine Reise oder null. Gelöschte Reisen (Papierkorb) nur mit $auch_geloescht.
 	 *
-	 * @param int $id Reise-ID.
+	 * @param int  $id             Reise-ID.
+	 * @param bool $auch_geloescht Auch Reisen im Papierkorb liefern.
 	 * @return object|null
 	 */
-	public static function holen( int $id ): ?object {
+	public static function holen( int $id, bool $auch_geloescht = false ): ?object {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$reise = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $id ) );
+		$reise = $wpdb->get_row(
+			$wpdb->prepare(
+				$auch_geloescht ? 'SELECT * FROM %i WHERE id = %d' : 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL',
+				Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
+				$id
+			)
+		);
 
 		return $reise ?: null;
 	}
@@ -69,7 +76,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM %i WHERE benutzer_id = %d ORDER BY beginn DESC, id DESC',
+				'SELECT * FROM %i WHERE benutzer_id = %d AND geloescht_am IS NULL ORDER BY beginn DESC, id DESC',
 				Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
 				$benutzer_id
 			)
@@ -100,7 +107,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter und Richtung sind fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
+				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
 				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ) ), $status, array( $ausser_benutzer, $sortierung, $limit ) )
 			)
 		);
@@ -120,7 +127,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE status = %s AND benutzer_id <> %d',
+				'SELECT COUNT(*) FROM %i WHERE status = %s AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL',
 				Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
 				$status,
 				$ausser_benutzer
@@ -158,10 +165,10 @@ final class Hbaes_Reisekosten_Reisen {
 		$reisen = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT r.*,
-					(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id)
-					+ (SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id)
-					+ (SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id)
-					+ (SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id) AS summe
+					(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id AND p1.geloescht_am IS NULL)
+					+ (SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id AND p2.geloescht_am IS NULL)
+					+ (SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id AND p3.geloescht_am IS NULL)
+					+ (SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id AND p4.geloescht_am IS NULL) AS summe
 				FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
 				array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $pro_seite, $versatz ) )
 			)
@@ -172,7 +179,7 @@ final class Hbaes_Reisekosten_Reisen {
 		foreach ( $positionen as $tabelle ) {
 			$summe += (float) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id IN (SELECT r.id FROM %i r WHERE $bedingung)",
+					"SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE geloescht_am IS NULL AND reise_id IN (SELECT r.id FROM %i r WHERE $bedingung)",
 					array_merge( array( $tabelle, $reisen_tabelle ), $werte )
 				)
 			);
@@ -252,10 +259,10 @@ final class Hbaes_Reisekosten_Reisen {
 			$reisen = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT r.*,
-						(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id) AS fahrtkosten,
-						(SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id) AS verpflegung,
-						(SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS uebernachtungen,
-						(SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id) AS spesen
+						(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id AND p1.geloescht_am IS NULL) AS fahrtkosten,
+						(SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id AND p2.geloescht_am IS NULL) AS verpflegung,
+						(SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id AND p3.geloescht_am IS NULL) AS uebernachtungen,
+						(SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id AND p4.geloescht_am IS NULL) AS spesen
 					FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
 					array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $block, $versatz ) )
 				)
@@ -304,7 +311,7 @@ final class Hbaes_Reisekosten_Reisen {
 	 */
 	private static function such_bedingung( array $filter, int $benutzer_id, bool $archiv ): array {
 		list( $sicht, $werte ) = self::sichtbarkeit_sql( $benutzer_id );
-		$teile                 = array( $sicht, $archiv ? 'r.archiviert_am IS NOT NULL' : 'r.archiviert_am IS NULL' );
+		$teile                 = array( $sicht, 'r.geloescht_am IS NULL', $archiv ? 'r.archiviert_am IS NOT NULL' : 'r.archiviert_am IS NULL' );
 
 		$status = (string) ( $filter['status'] ?? '' );
 		if ( Hbaes_Reisekosten_Status::ist_gueltig( $status ) ) {
@@ -380,7 +387,7 @@ final class Hbaes_Reisekosten_Reisen {
 				'SELECT SUBSTR(beginn, 1, 4) AS jahr,
 					SUM(CASE WHEN status IN (%s, %s) THEN 1 ELSE 0 END) AS archivierbar,
 					SUM(CASE WHEN status IN (%s, %s) THEN 0 ELSE 1 END) AS offen
-				FROM %i WHERE archiviert_am IS NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
+				FROM %i WHERE archiviert_am IS NULL AND geloescht_am IS NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
 				self::ARCHIV_STATUS[0],
 				self::ARCHIV_STATUS[1],
 				self::ARCHIV_STATUS[0],
@@ -415,7 +422,7 @@ final class Hbaes_Reisekosten_Reisen {
 		$zeilen = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT SUBSTR(beginn, 1, 4) AS jahr, COUNT(*) AS anzahl, MAX(archiviert_am) AS zuletzt_am
-				FROM %i WHERE archiviert_am IS NOT NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
+				FROM %i WHERE archiviert_am IS NOT NULL AND geloescht_am IS NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
 				$tabelle
 			)
 		);
@@ -451,8 +458,8 @@ final class Hbaes_Reisekosten_Reisen {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$summe += (float) $wpdb->get_var(
 				$wpdb->prepare(
-					'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id IN (
-						SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND status IN (%s, %s) AND ' . ( $archiv ? 'archiviert_am IS NOT NULL' : 'archiviert_am IS NULL' ) . '
+					'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE geloescht_am IS NULL AND reise_id IN (
+						SELECT id FROM %i WHERE geloescht_am IS NULL AND beginn >= %s AND beginn < %s AND status IN (%s, %s) AND ' . ( $archiv ? 'archiviert_am IS NOT NULL' : 'archiviert_am IS NULL' ) . '
 					)',
 					Hbaes_Reisekosten_Db::tabelle( $typ ),
 					Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
@@ -498,7 +505,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter sind fest.
 		$anzahl = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE %i SET archiviert_am = %s, archiviert_von = %d WHERE id IN ( $platzhalter ) AND archiviert_am IS NULL AND status IN (%s, %s)",
+				"UPDATE %i SET archiviert_am = %s, archiviert_von = %d WHERE id IN ( $platzhalter ) AND archiviert_am IS NULL AND geloescht_am IS NULL AND status IN (%s, %s)",
 				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $jetzt, $benutzer_id ), $ids, self::ARCHIV_STATUS )
 			)
 		);
@@ -586,8 +593,8 @@ final class Hbaes_Reisekosten_Reisen {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ids = $archiv
-			? $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NOT NULL ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis ) )
-			: $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NULL AND status IN (%s, %s) ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis, self::ARCHIV_STATUS[0], self::ARCHIV_STATUS[1] ) );
+			? $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NOT NULL AND geloescht_am IS NULL ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis ) )
+			: $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NULL AND geloescht_am IS NULL AND status IN (%s, %s) ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis, self::ARCHIV_STATUS[0], self::ARCHIV_STATUS[1] ) );
 		// phpcs:enable
 
 		return array_map( 'intval', $ids );
@@ -610,7 +617,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				'spesen' === $typ ? 'SELECT * FROM %i WHERE reise_id = %d ORDER BY id' : 'SELECT * FROM %i WHERE reise_id = %d ORDER BY datum, id',
+				'spesen' === $typ ? 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY id' : 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY datum, id',
 				Hbaes_Reisekosten_Db::tabelle( $typ ),
 				$reise_id
 			)
@@ -632,7 +639,7 @@ final class Hbaes_Reisekosten_Reisen {
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$position = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', Hbaes_Reisekosten_Db::tabelle( $typ ), $id ) );
+		$position = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', Hbaes_Reisekosten_Db::tabelle( $typ ), $id ) );
 
 		return $position ?: null;
 	}
@@ -651,7 +658,7 @@ final class Hbaes_Reisekosten_Reisen {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$summen[ $typ ] = round(
 				(float) $wpdb->get_var(
-					$wpdb->prepare( 'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id = %d', Hbaes_Reisekosten_Db::tabelle( $typ ), $reise_id )
+					$wpdb->prepare( 'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id = %d AND geloescht_am IS NULL', Hbaes_Reisekosten_Db::tabelle( $typ ), $reise_id )
 				),
 				2
 			);
@@ -826,18 +833,41 @@ final class Hbaes_Reisekosten_Reisen {
 		}
 
 		$summen = self::summen( $id );
-		$belege = Hbaes_Reisekosten_Belege::alle_loeschen( $id );
+		$belege = wp_list_pluck( Hbaes_Reisekosten_Belege::fuer_reise( $id ), 'dateiname_original' );
 
-		foreach ( self::KOSTENARTEN as $typ ) {
+		// Soft-Delete: Reise, Positionen und Belege bekommen denselben Zeitpunkt. Daran erkennt
+		// wiederherstellen(), was zusammengehört (vorher einzeln Gelöschtes bleibt gelöscht).
+		// Der Zeitpunkt muss nach jedem früheren Einzel-Löschen liegen (z. B. in derselben Sekunde),
+		// sonst kämen einzeln gelöschte Einträge beim Wiederherstellen mit zurück.
+		$jetzt = current_time( 'mysql' );
+		foreach ( array_merge( self::KOSTENARTEN, array( 'belege' ) ) as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->delete( Hbaes_Reisekosten_Db::tabelle( $typ ), array( 'reise_id' => $id ), array( '%d' ) );
+			$zuletzt = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(geloescht_am) FROM %i WHERE reise_id = %d', Hbaes_Reisekosten_Db::tabelle( $typ ), $id ) );
+			if ( '' !== $zuletzt && $zuletzt >= $jetzt ) {
+				$jetzt = gmdate( 'Y-m-d H:i:s', strtotime( $zuletzt . ' UTC' ) + 1 );
+			}
+		}
+		foreach ( array_merge( self::KOSTENARTEN, array( 'belege' ) ) as $typ ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query(
+				$wpdb->prepare( 'UPDATE %i SET geloescht_am = %s WHERE reise_id = %d AND geloescht_am IS NULL', Hbaes_Reisekosten_Db::tabelle( $typ ), $jetzt, $id )
+			);
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->delete( Hbaes_Reisekosten_Db::tabelle( 'reisen' ), array( 'id' => $id ), array( '%d' ) );
+		$wpdb->update(
+			Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
+			array(
+				'geloescht_am'  => $jetzt,
+				'geloescht_von' => $benutzer_id,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%d' ),
+			array( '%d' )
+		);
 
 		Hbaes_Reisekosten_Log::info(
 			'reise',
-			sprintf( 'Reise #%d gelöscht: %s (%s).', $id, $reise->zweck, $reise->reiseziel ),
+			sprintf( 'Reise #%d in den Papierkorb verschoben: %s (%s).', $id, $reise->zweck, $reise->reiseziel ),
 			array(
 				'reise_id' => $id,
 				'zeitraum' => $reise->beginn . ' – ' . $reise->ende,
@@ -847,6 +877,171 @@ final class Hbaes_Reisekosten_Reisen {
 		);
 
 		return true;
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Papierkorb (Soft-Delete)
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Nach so vielen Tagen im Papierkorb wird endgültig gelöscht (täglicher Cron).
+	 */
+	public const PAPIERKORB_TAGE = 30;
+
+	/**
+	 * Gelöschte Reisen, zuletzt gelöschte zuerst, jeweils mit der Summe der mitgelöschten Positionen.
+	 *
+	 * @return object[] Reisen mit zusätzlichem Feld summe.
+	 */
+	public static function papierkorb(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$reisen = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE geloescht_am IS NOT NULL ORDER BY geloescht_am DESC, id DESC', self::tabelle_reisen() )
+		);
+
+		foreach ( (array) $reisen as $reise ) {
+			$reise->summe = self::papierkorb_summe( $reise );
+		}
+
+		return (array) $reisen;
+	}
+
+	/**
+	 * Summe der Positionen, die zusammen mit der Reise gelöscht wurden.
+	 *
+	 * @param object $reise Gelöschte Reise.
+	 * @return float
+	 */
+	private static function papierkorb_summe( object $reise ): float {
+		global $wpdb;
+
+		$summe = 0.0;
+		foreach ( self::KOSTENARTEN as $typ ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$summe += (float) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id = %d AND geloescht_am = %s',
+					Hbaes_Reisekosten_Db::tabelle( $typ ),
+					(int) $reise->id,
+					$reise->geloescht_am
+				)
+			);
+		}
+
+		return round( $summe, 2 );
+	}
+
+	/**
+	 * Holt eine gelöschte Reise samt den mit ihr gelöschten Positionen und Belegen zurück (nur Reisekosten-Admin).
+	 *
+	 * Vorher einzeln gelöschte Positionen und Belege (anderer Löschzeitpunkt) bleiben im Papierkorb.
+	 *
+	 * @param int $id          Reise-ID.
+	 * @param int $benutzer_id Handelnder Benutzer.
+	 * @return true|WP_Error
+	 */
+	public static function wiederherstellen( int $id, int $benutzer_id ) {
+		global $wpdb;
+
+		if ( ! Hbaes_Reisekosten_Status::darf_papierkorb( $benutzer_id ) ) {
+			return self::zugriff_verweigert( 'Reise wiederherstellen', $id, $benutzer_id );
+		}
+
+		$reise = self::holen( $id, true );
+		if ( null === $reise || null === $reise->geloescht_am ) {
+			return self::nicht_gefunden();
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		foreach ( array_merge( self::KOSTENARTEN, array( 'belege' ) ) as $typ ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					'UPDATE %i SET geloescht_am = NULL WHERE reise_id = %d AND geloescht_am = %s',
+					Hbaes_Reisekosten_Db::tabelle( $typ ),
+					$id,
+					$reise->geloescht_am
+				)
+			);
+		}
+		$anzahl = $wpdb->query(
+			$wpdb->prepare( 'UPDATE %i SET geloescht_am = NULL, geloescht_von = NULL WHERE id = %d AND geloescht_am = %s', self::tabelle_reisen(), $id, $reise->geloescht_am )
+		);
+		// phpcs:enable
+
+		if ( 1 !== $anzahl ) {
+			Hbaes_Reisekosten_Log::fehler( 'datenbank', sprintf( 'Reise #%d konnte nicht wiederhergestellt werden.', $id ), array( 'fehler' => $wpdb->last_error ) );
+			return new WP_Error( 'rk_datenbank', __( 'Die Reise konnte nicht wiederhergestellt werden.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		Hbaes_Reisekosten_Log::info(
+			'reise',
+			sprintf( 'Reise #%d aus dem Papierkorb wiederhergestellt: %s (%s).', $id, $reise->zweck, $reise->reiseziel ),
+			array(
+				'reise_id'      => $id,
+				'geloescht_am'  => $reise->geloescht_am,
+				'geloescht_von' => (int) $reise->geloescht_von,
+			)
+		);
+
+		return true;
+	}
+
+	/**
+	 * Löscht alles endgültig, was länger als PAPIERKORB_TAGE im Papierkorb liegt (täglicher Cron).
+	 *
+	 * Ganze Reisen samt allen Positionen und Belegdateien, außerdem einzeln gelöschte Positionen und Belege.
+	 *
+	 * @param int|null $jetzt Unix-Zeitstempel (zum Testen), sonst die aktuelle Zeit.
+	 * @return int Anzahl endgültig gelöschter Datensätze.
+	 */
+	public static function papierkorb_leeren( ?int $jetzt = null ): int {
+		global $wpdb;
+
+		// geloescht_am steht in lokaler Zeit (current_time), deshalb die Grenze ebenfalls lokal.
+		$grenze = wp_date( 'Y-m-d H:i:s', ( $jetzt ?? time() ) - self::PAPIERKORB_TAGE * DAY_IN_SECONDS );
+		$anzahl = 0;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$reise_ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE geloescht_am < %s', self::tabelle_reisen(), $grenze ) ) );
+
+		foreach ( $reise_ids as $reise_id ) {
+			$anzahl += Hbaes_Reisekosten_Belege::endgueltig_loeschen( 'reise_id = %d', array( $reise_id ) );
+			foreach ( self::KOSTENARTEN as $typ ) {
+				$anzahl += (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE reise_id = %d', Hbaes_Reisekosten_Db::tabelle( $typ ), $reise_id ) );
+			}
+			$anzahl += (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id = %d', self::tabelle_reisen(), $reise_id ) );
+		}
+
+		// Einzeln gelöschte Positionen und Belege von Reisen, die es noch gibt.
+		$anzahl += Hbaes_Reisekosten_Belege::endgueltig_loeschen( 'geloescht_am < %s', array( $grenze ) );
+		foreach ( self::KOSTENARTEN as $typ ) {
+			$anzahl += (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE geloescht_am < %s', Hbaes_Reisekosten_Db::tabelle( $typ ), $grenze ) );
+		}
+		// phpcs:enable
+
+		if ( $anzahl > 0 ) {
+			Hbaes_Reisekosten_Log::info(
+				'papierkorb',
+				sprintf( 'Papierkorb geleert: %d Datensätze endgültig gelöscht, davon %d Reise(n).', $anzahl, count( $reise_ids ) ),
+				array(
+					'grenze'    => $grenze,
+					'reise_ids' => $reise_ids,
+				)
+			);
+		}
+
+		return $anzahl;
+	}
+
+	/**
+	 * Name der Reisetabelle.
+	 *
+	 * @return string
+	 */
+	private static function tabelle_reisen(): string {
+		return Hbaes_Reisekosten_Db::tabelle( 'reisen' );
 	}
 
 	/**
@@ -1061,8 +1256,9 @@ final class Hbaes_Reisekosten_Reisen {
 			return self::zugriff_verweigert( self::positionsname( $typ ) . ' löschen', $reise_id, $benutzer_id );
 		}
 
+		// Soft-Delete, endgültig gelöscht wird nach der Frist im Papierkorb.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->delete( Hbaes_Reisekosten_Db::tabelle( $typ ), array( 'id' => $position_id ), array( '%d' ) );
+		$wpdb->update( Hbaes_Reisekosten_Db::tabelle( $typ ), array( 'geloescht_am' => current_time( 'mysql' ) ), array( 'id' => $position_id ), array( '%s' ), array( '%d' ) );
 		self::beruehren( $reise_id );
 
 		Hbaes_Reisekosten_Log::info(
@@ -1417,7 +1613,7 @@ final class Hbaes_Reisekosten_Reisen {
 				$ist[ $tag->datum ] = $tag;
 			} else {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->delete( $tabelle, array( 'id' => (int) $tag->id ), array( '%d' ) );
+				$wpdb->update( $tabelle, array( 'geloescht_am' => current_time( 'mysql' ) ), array( 'id' => (int) $tag->id ), array( '%s' ), array( '%d' ) );
 			}
 		}
 
@@ -1436,9 +1632,27 @@ final class Hbaes_Reisekosten_Reisen {
 				'betrag'    => round( max( 0, $tag['pauschale'] - $kuerzung ), 2 ),
 			);
 
+			// Ein früher entfernter Tag liegt noch im Papierkorb (eindeutiger Schlüssel reise_id + datum):
+			// wiederbeleben statt neu anlegen, ohne die alten Mahlzeiten.
+			$geloescht = $vorhanden ? 0 : (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->prepare( 'SELECT id FROM %i WHERE reise_id = %d AND datum = %s AND geloescht_am IS NOT NULL', $tabelle, (int) $reise->id, $datum )
+			);
+
 			if ( $vorhanden ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->update( $tabelle, $werte, array( 'id' => (int) $vorhanden->id ) );
+			} elseif ( $geloescht > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->update(
+					$tabelle,
+					$werte + array(
+						'fruehstueck'  => 0,
+						'mittagessen'  => 0,
+						'abendessen'   => 0,
+						'geloescht_am' => null,
+					),
+					array( 'id' => $geloescht )
+				);
 			} else {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$wpdb->insert(

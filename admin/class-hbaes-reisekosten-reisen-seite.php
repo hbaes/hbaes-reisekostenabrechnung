@@ -460,7 +460,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 				$this->status_button( $id, Hbaes_Reisekosten_Status::ENTWURF, __( 'Zurückziehen', 'hbaes-reisekostenabrechnung' ), false, __( 'Reise zurückziehen und wieder als Entwurf bearbeiten?', 'hbaes-reisekostenabrechnung' ) );
 			}
 			if ( $bearbeitbar ) {
-				$this->loesch_button( 'hbaes_rk_reise_loeschen', 'hbaes_rk_reise_loeschen_' . $id, array( 'reise_id' => $id ), __( 'Reise löschen', 'hbaes-reisekostenabrechnung' ), __( 'Reise samt allen Positionen und Belegen endgültig löschen?', 'hbaes-reisekostenabrechnung' ) );
+				$this->loesch_button( 'hbaes_rk_reise_loeschen', 'hbaes_rk_reise_loeschen_' . $id, array( 'reise_id' => $id ), __( 'Reise löschen', 'hbaes-reisekostenabrechnung' ), __( 'Reise samt allen Positionen und Belegen löschen? Ein Reisekosten-Admin kann sie 30 Tage lang aus dem Papierkorb wiederherstellen.', 'hbaes-reisekostenabrechnung' ) );
 			}
 			if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::GENEHMIGT, $uid ) ) {
 				$this->status_button(

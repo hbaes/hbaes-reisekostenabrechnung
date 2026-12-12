@@ -52,5 +52,6 @@ final class Hbaes_Reisekosten_Wartung {
 	public static function ausfuehren(): void {
 		Hbaes_Reisekosten_Backup::aufraeumen();
 		Hbaes_Reisekosten_Log::aufraeumen();
+		Hbaes_Reisekosten_Reisen::papierkorb_leeren();
 	}
 }
