@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.2.0 |
+| Version | 0.3.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -21,6 +21,10 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
   „Betrag berechnen“. Andere Verkehrsmittel werden nach Beleg abgerechnet
 - **Belege:** PDF, JPG und PNG bis 10 MB. Der echte Dateityp wird geprüft, die Datei wird unter einem Zufallsnamen
   gespeichert und lässt sich nur über das Plugin mit Rechteprüfung herunterladen
+- **Genehmigen:** *Reisekosten → Zu genehmigen* listet die eingereichten Reisen anderer Benutzer (mit Zähler im Menü).
+  Auf der Detailseite wird genehmigt oder mit Pflicht-Begründung abgelehnt. Der Reiter *Erledigt* zeigt die entschiedenen Reisen
+- **Erstatten:** *Reisekosten → Zu erstatten* listet die genehmigten Reisen mit Gesamtsumme. Nach der Auszahlung markiert
+  man sie als erstattet. Der Reiter *Erstattet* zeigt die abgeschlossenen Reisen
 - **Einstellungen:** Pauschalen und km-Sätze unter *Reisekosten → Einstellungen*
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
@@ -44,7 +48,7 @@ entwurf → eingereicht → genehmigt → erstattet
 ```
 
 Bearbeiten ist nur im Entwurf möglich. Eine eingereichte Reise ist gesperrt, bis sie zurückgezogen wird. Niemand
-genehmigt die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung ist endgültig.
+genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung ist endgültig.
 
 ## Installation
 
@@ -63,6 +67,12 @@ genehmigt die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung ist endgültig.
    und Backups beim nächsten Aufruf des Backends. Den Status zeigt *Reisekosten → Einstellungen*.
 
 ## Changelog
+
+### 0.3.0
+- Ansicht „Zu genehmigen“ für Genehmiger: Reiter Offen/Erledigt, Genehmigen und Ablehnen mit Begründung
+- Ansicht „Zu erstatten“ für die Abrechnung: Reiter Offen/Erstattet, Gesamtsumme, als erstattet markieren
+- Zähler offener Vorgänge im Menü
+- Vier-Augen-Prinzip auch beim Erstatten
 
 ### 0.2.0
 - Erfassung von Reisen: Liste „Meine Reisen“, Formular, Detailseite mit Fahrtkosten, Verpflegung, Übernachtungen und Belegen

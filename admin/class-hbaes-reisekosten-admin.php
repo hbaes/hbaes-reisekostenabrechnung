@@ -102,6 +102,30 @@ final class Hbaes_Reisekosten_Admin {
 			array( $this->reisen, 'seite_neu' )
 		);
 
+		$uid = get_current_user_id();
+
+		if ( current_user_can( Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ),
+				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Hbaes_Reisekosten_Reisen::anzahl_nach_status( Hbaes_Reisekosten_Status::EINGEREICHT, $uid ) ),
+				Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN,
+				Hbaes_Reisekosten_Reisen_Seite::SLUG_GENEHMIGEN,
+				array( $this->reisen, 'seite_genehmigen' )
+			);
+		}
+
+		if ( current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN ) ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ),
+				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Hbaes_Reisekosten_Reisen::anzahl_nach_status( Hbaes_Reisekosten_Status::GENEHMIGT, $uid ) ),
+				Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN,
+				Hbaes_Reisekosten_Reisen_Seite::SLUG_ERSTATTEN,
+				array( $this->reisen, 'seite_erstatten' )
+			);
+		}
+
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Reisekosten – Einstellungen', 'hbaes-reisekostenabrechnung' ),
@@ -118,6 +142,25 @@ final class Hbaes_Reisekosten_Admin {
 			Hbaes_Reisekosten_Rollen::CAP_VERWALTEN,
 			Hbaes_Reisekosten_Protokoll::SEITEN_SLUG,
 			array( $this->protokoll, 'seite_ausgeben' )
+		);
+	}
+
+	/**
+	 * Zähler-Blase für einen Menüpunkt (WordPress-Stil), leer bei 0.
+	 *
+	 * @param int $anzahl Anzahl offener Vorgänge.
+	 * @return string HTML.
+	 */
+	private function zaehler( int $anzahl ): string {
+		if ( $anzahl < 1 ) {
+			return '';
+		}
+
+		return sprintf(
+			' <span class="awaiting-mod count-%1$d"><span class="pending-count" aria-hidden="true">%1$d</span><span class="screen-reader-text">%2$s</span></span>',
+			$anzahl,
+			/* translators: %d: Anzahl. */
+			esc_html( sprintf( _n( '%d offen', '%d offen', $anzahl, 'hbaes-reisekostenabrechnung' ), $anzahl ) )
 		);
 	}
 }

@@ -33,7 +33,7 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
 - `includes/class-hbaes-reisekosten-status.php`: Workflow `entwurf → eingereicht → genehmigt|abgelehnt`,
   danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf` (nur der Ersteller).
   **Jede Statusänderung und jede Bearbeitung muss über `darf_wechseln()` bzw. `darf_bearbeiten()` laufen.**
-  Bearbeiten geht nur im Entwurf. Niemand genehmigt die eigene Reise (Vier-Augen-Prinzip).
+  Bearbeiten geht nur im Entwurf. Niemand genehmigt, lehnt ab oder erstattet die eigene Reise (Vier-Augen-Prinzip).
   `abgelehnt` ist endgültig
 - Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in
   `Installer::standard_saetze()`). Mahlzeitenkürzung in Prozent der 24-Std.-Pauschale
@@ -79,9 +79,14 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
 - `includes/class-hbaes-reisekosten-ereignisse.php`: protokolliert Satzänderungen, Rollenvergabe und -entzug
   (`add_user_role`/`remove_user_role`, **nicht** `set_user_role`, sonst doppelt) und das Löschen von Benutzern mit Reisen
 - `admin/class-hbaes-reisekosten-reisen-seite.php`: Seiten (`?page=hbaes-reisekosten&aktion=ansehen|bearbeiten|position`,
-  `?page=hbaes-reisekosten-neu`) und alle `admin-post.php`-Handler (`hbaes_rk_*`). Die Nonces sind pro Objekt
+  `?page=hbaes-reisekosten-neu`, `-genehmigen` und `-erstatten` mit `&reiter=erledigt|erstattet`) und alle `admin-post.php`-Handler (`hbaes_rk_*`). Die Nonces sind pro Objekt
   (z. B. `hbaes_rk_status_<id>`). Nach dem POST folgt immer ein Redirect, Meldung und Eingaben kommen über das Transient
-  `hbaes_rk_meldung_<uid>`. Die Handler enthalten keine Fachlogik, sie rufen nur `Hbaes_Reisekosten_Reisen` bzw. `Hbaes_Reisekosten_Belege` auf
+  `hbaes_rk_meldung_<uid>`. Die Handler enthalten keine Fachlogik, sie rufen nur `Hbaes_Reisekosten_Reisen` bzw. `Hbaes_Reisekosten_Belege` auf.
+  Genehmiger und Abrechnung öffnen eine Reise über dieselbe Detailseite (`&von=genehmigen|erstatten` steuert nur den Zurück-Link).
+  Welche Buttons erscheinen, entscheidet allein `darf_wechseln()`. Die Listen holen die Daten über `Reisen::nach_status()`, eigene Reisen
+  sind dort ausgeschlossen. Die Menüpunkte werden nur bei passender Capability registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
+- Testskripte löschen nur die eigenen Testdaten und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
+  nie das ganze Protokoll
 - `includes/class-hbaes-reisekosten-log.php`: internes Log in `rk_log`, Zeitpunkt in UTC. Schreiben mit
   `Hbaes_Reisekosten_Log::info()`, `warnung()` und `fehler()`. Das Log zählt nicht als Fachtabelle (`TABELLE_LOG`), wird aber
   gesichert. Anzeige unter *Reisekosten → Protokoll* (`admin/class-hbaes-reisekosten-protokoll.php`). Gab es beim

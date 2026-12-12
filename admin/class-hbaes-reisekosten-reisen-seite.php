@@ -26,6 +26,16 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	public const SLUG_NEU = 'hbaes-reisekosten-neu';
 
 	/**
+	 * Slug der Seite „Zu genehmigen“ (Genehmiger).
+	 */
+	public const SLUG_GENEHMIGEN = 'hbaes-reisekosten-genehmigen';
+
+	/**
+	 * Slug der Seite „Zu erstatten“ (Abrechnung).
+	 */
+	public const SLUG_ERSTATTEN = 'hbaes-reisekosten-erstatten';
+
+	/**
 	 * admin-post-Aktionen => Handler-Methode.
 	 */
 	private const AKTIONEN = array(
@@ -134,6 +144,169 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		$this->meldungen_ausgeben();
 		$this->formular( null );
 		echo '</div>';
+	}
+
+	/**
+	 * Seite „Zu genehmigen“: eingereichte Reisen anderer (Reiter „Offen“) und entschiedene (Reiter „Erledigt“).
+	 */
+	public function seite_genehmigen(): void {
+		$this->darf_oder_sterben( Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN );
+
+		$erledigt = 'erledigt' === $this->reiter();
+		$uid      = get_current_user_id();
+		$reisen   = $erledigt
+			? Hbaes_Reisekosten_Reisen::nach_status( array( Hbaes_Reisekosten_Status::GENEHMIGT, Hbaes_Reisekosten_Status::ABGELEHNT, Hbaes_Reisekosten_Status::ERSTATTET ), $uid, 'entschieden_am', true )
+			: Hbaes_Reisekosten_Reisen::nach_status( array( Hbaes_Reisekosten_Status::EINGEREICHT ), $uid, 'eingereicht_am' );
+
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		printf( '<h1>%s</h1>', esc_html__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ) );
+		$this->reiter_ausgeben(
+			self::SLUG_GENEHMIGEN,
+			array(
+				''         => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( Hbaes_Reisekosten_Reisen::anzahl_nach_status( Hbaes_Reisekosten_Status::EINGEREICHT, $uid ) ) . ')',
+				'erledigt' => __( 'Erledigt', 'hbaes-reisekostenabrechnung' ),
+			)
+		);
+		echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmigen.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+
+		$this->pruef_tabelle(
+			$reisen,
+			'genehmigen',
+			$erledigt
+				? array( 'datum_titel' => __( 'Entschieden am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'entschieden_am', 'leer' => __( 'Noch keine entschiedenen Reisen.', 'hbaes-reisekostenabrechnung' ), 'status' => true )
+				: array( 'datum_titel' => __( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'eingereicht_am', 'leer' => __( 'Keine Reisen zu genehmigen.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
+		);
+		echo '</div>';
+	}
+
+	/**
+	 * Seite „Zu erstatten“: genehmigte Reisen anderer (Reiter „Offen“) und erstattete (Reiter „Erstattet“).
+	 */
+	public function seite_erstatten(): void {
+		$this->darf_oder_sterben( Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN );
+
+		$erstattet = 'erstattet' === $this->reiter();
+		$uid       = get_current_user_id();
+		$reisen    = $erstattet
+			? Hbaes_Reisekosten_Reisen::nach_status( array( Hbaes_Reisekosten_Status::ERSTATTET ), $uid, 'erstattet_am', true )
+			: Hbaes_Reisekosten_Reisen::nach_status( array( Hbaes_Reisekosten_Status::GENEHMIGT ), $uid, 'entschieden_am' );
+
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		printf( '<h1>%s</h1>', esc_html__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ) );
+		$this->reiter_ausgeben(
+			self::SLUG_ERSTATTEN,
+			array(
+				''          => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( Hbaes_Reisekosten_Reisen::anzahl_nach_status( Hbaes_Reisekosten_Status::GENEHMIGT, $uid ) ) . ')',
+				'erstattet' => __( 'Erstattet', 'hbaes-reisekostenabrechnung' ),
+			)
+		);
+		echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+
+		$this->pruef_tabelle(
+			$reisen,
+			'erstatten',
+			$erstattet
+				? array( 'datum_titel' => __( 'Erstattet am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'erstattet_am', 'leer' => __( 'Noch keine erstatteten Reisen.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
+				: array( 'datum_titel' => __( 'Genehmigt am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'entschieden_am', 'leer' => __( 'Keine Reisen zu erstatten.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
+		);
+		echo '</div>';
+	}
+
+	/**
+	 * Tabelle für Genehmiger/Abrechnung mit Antragsteller und Gesamtsumme.
+	 *
+	 * @param object[]             $reisen  Reisen.
+	 * @param string               $von     Herkunft für den Zurück-Link (genehmigen|erstatten).
+	 * @param array<string, mixed> $spalten datum_titel, datum_feld, leer, status.
+	 */
+	private function pruef_tabelle( array $reisen, string $von, array $spalten ): void {
+		$bezeichnungen  = Hbaes_Reisekosten_Status::bezeichnungen();
+		$gesamt         = 0.0;
+		$anzahl_spalten = $spalten['status'] ? 7 : 6;
+		?>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th scope="col"><?php echo esc_html( (string) $spalten['datum_titel'] ); ?></th>
+					<?php if ( $spalten['status'] ) : ?>
+						<th scope="col"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php endif; ?>
+					<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $reisen ) ) : ?>
+				<tr><td colspan="<?php echo esc_attr( (string) $anzahl_spalten ); ?>"><?php echo esc_html( (string) $spalten['leer'] ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $reisen as $reise ) : ?>
+				<?php
+				$summe   = Hbaes_Reisekosten_Reisen::summen( (int) $reise->id )['gesamt'];
+				$gesamt += $summe;
+				$feld    = (string) $spalten['datum_feld'];
+				?>
+				<tr>
+					<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
+					<td><strong><a href="<?php echo esc_url( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id, 'von' => $von ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+					<td><?php echo esc_html( $reise->reiseziel ); ?></td>
+					<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
+					<td><?php echo esc_html( empty( $reise->$feld ) ? '–' : mysql2date( 'd.m.Y H:i', $reise->$feld ) ); ?></td>
+					<?php if ( $spalten['status'] ) : ?>
+						<td><?php echo esc_html( $bezeichnungen[ $reise->status ] ?? $reise->status ); ?></td>
+					<?php endif; ?>
+					<td style="text-align:right"><?php echo esc_html( $this->geld( $summe ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+			<?php if ( count( $reisen ) > 1 ) : ?>
+				<tfoot>
+					<tr>
+						<th colspan="<?php echo esc_attr( (string) ( $anzahl_spalten - 1 ) ); ?>"><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th>
+						<th style="text-align:right"><?php echo esc_html( $this->geld( $gesamt ) ); ?></th>
+					</tr>
+				</tfoot>
+			<?php endif; ?>
+		</table>
+		<?php
+	}
+
+	/**
+	 * Reiter (Unter-Navigation) einer Listenseite.
+	 *
+	 * @param string                $slug   Seiten-Slug.
+	 * @param array<string, string> $reiter Wert des Parameters „reiter“ => Beschriftung ('' = Standard).
+	 */
+	private function reiter_ausgeben( string $slug, array $reiter ): void {
+		$aktuell = $this->reiter();
+
+		echo '<ul class="subsubsub">';
+		$teile = array();
+		foreach ( $reiter as $wert => $text ) {
+			$url     = add_query_arg( array_filter( array( 'page' => $slug, 'reiter' => $wert ) ), admin_url( 'admin.php' ) );
+			$teile[] = sprintf(
+				'<li><a href="%s"%s>%s</a>',
+				esc_url( $url ),
+				$aktuell === $wert ? ' class="current" aria-current="page"' : '',
+				esc_html( $text )
+			);
+		}
+		echo implode( ' | </li>', $teile ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Teile oben escaped.
+		echo '</ul><br class="clear">';
+	}
+
+	/**
+	 * Aktueller Reiter aus der URL.
+	 *
+	 * @return string
+	 */
+	private function reiter(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
+		return isset( $_GET['reiter'] ) ? sanitize_key( wp_unslash( $_GET['reiter'] ) ) : '';
 	}
 
 	/**
@@ -278,8 +451,49 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			if ( $bearbeitbar ) {
 				$this->loesch_button( 'hbaes_rk_reise_loeschen', 'hbaes_rk_reise_loeschen_' . $id, array( 'reise_id' => $id ), __( 'Reise löschen', 'hbaes-reisekostenabrechnung' ), __( 'Reise samt allen Positionen und Belegen endgültig löschen?', 'hbaes-reisekostenabrechnung' ) );
 			}
+			if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::GENEHMIGT, $uid ) ) {
+				$this->status_button(
+					$id,
+					Hbaes_Reisekosten_Status::GENEHMIGT,
+					/* translators: %s: Gesamtbetrag. */
+					sprintf( __( 'Genehmigen (%s)', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ),
+					true,
+					__( 'Reise genehmigen? Danach kann sie nicht mehr geändert werden.', 'hbaes-reisekostenabrechnung' )
+				);
+			}
+			if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::ERSTATTET, $uid ) ) {
+				$this->status_button(
+					$id,
+					Hbaes_Reisekosten_Status::ERSTATTET,
+					/* translators: %s: Gesamtbetrag. */
+					sprintf( __( 'Als erstattet markieren (%s)', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ),
+					true,
+					/* translators: %s: Gesamtbetrag. */
+					sprintf( __( 'Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen.', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) )
+				);
+			}
 			?>
 		</p>
+
+		<?php if ( Hbaes_Reisekosten_Status::darf_wechseln( $reise, Hbaes_Reisekosten_Status::ABGELEHNT, $uid ) ) : ?>
+			<details class="hbaes-rk-ablehnen" style="margin:0 0 1em"<?php echo Hbaes_Reisekosten_Status::ABGELEHNT === ( $this->alte_eingabe['_neu'] ?? '' ) ? ' open' : ''; ?>>
+				<summary class="button"><?php esc_html_e( 'Ablehnen …', 'hbaes-reisekostenabrechnung' ); ?></summary>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:.75em;max-width:640px">
+					<input type="hidden" name="action" value="hbaes_rk_status">
+					<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
+					<input type="hidden" name="neu" value="<?php echo esc_attr( Hbaes_Reisekosten_Status::ABGELEHNT ); ?>">
+					<?php wp_nonce_field( 'hbaes_rk_status_' . $id ); ?>
+					<label for="rk-grund"><strong><?php esc_html_e( 'Begründung (wird dem Antragsteller angezeigt)', 'hbaes-reisekostenabrechnung' ); ?></strong></label>
+					<textarea id="rk-grund" name="grund" rows="4" class="large-text" required></textarea>
+					<p class="description"><?php esc_html_e( 'Eine Ablehnung ist endgültig. Soll nur etwas korrigiert werden, besser mit dem Antragsteller sprechen – er kann die Reise zurückziehen und neu einreichen.', 'hbaes-reisekostenabrechnung' ); ?></p>
+					<button type="submit" class="button button-link-delete" style="margin-top:.5em" onclick="return confirm(<?php echo esc_attr( (string) wp_json_encode( __( 'Reise endgültig ablehnen?', 'hbaes-reisekostenabrechnung' ) ) ); ?>);"><?php esc_html_e( 'Endgültig ablehnen', 'hbaes-reisekostenabrechnung' ); ?></button>
+				</form>
+			</details>
+		<?php endif; ?>
+
+		<?php if ( (int) $reise->benutzer_id === $uid && in_array( $reise->status, array( Hbaes_Reisekosten_Status::EINGEREICHT, Hbaes_Reisekosten_Status::GENEHMIGT ), true ) && ( current_user_can( Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) || current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN ) ) ) : ?>
+			<?php $this->hinweis( 'info', __( 'Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip).', 'hbaes-reisekostenabrechnung' ) ); ?>
+		<?php endif; ?>
 
 		<?php if ( ! $bearbeitbar && (int) $reise->benutzer_id === $uid && Hbaes_Reisekosten_Status::EINGEREICHT === $reise->status ) : ?>
 			<?php $this->hinweis( 'info', __( 'Die Reise ist eingereicht und gesperrt. Zum Ändern zuerst zurückziehen.', 'hbaes-reisekostenabrechnung' ) ); ?>
@@ -302,7 +516,26 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			</tbody>
 		</table>
 		<?php
-		$this->zurueck_link( $this->url() );
+		$this->zurueck_link( $this->zurueck_url() );
+	}
+
+	/**
+	 * Zurück zur Liste, von der aus die Reise geöffnet wurde (Parameter „von“).
+	 *
+	 * @return string
+	 */
+	private function zurueck_url(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Navigation.
+		$von = isset( $_GET['von'] ) ? sanitize_key( wp_unslash( $_GET['von'] ) ) : '';
+
+		if ( 'genehmigen' === $von && current_user_can( Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) ) {
+			return admin_url( 'admin.php?page=' . self::SLUG_GENEHMIGEN );
+		}
+		if ( 'erstatten' === $von && current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN ) ) {
+			return admin_url( 'admin.php?page=' . self::SLUG_ERSTATTEN );
+		}
+
+		return $this->url();
 	}
 
 	/**
@@ -736,27 +969,50 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	}
 
 	/**
-	 * Status ändern (Einreichen, Zurückziehen).
+	 * Status ändern (Einreichen, Zurückziehen, Genehmigen, Ablehnen, Erstatten).
 	 */
 	public function status_aendern(): void {
 		$id = $this->post_int( 'reise_id' );
 		$this->anfrage_pruefen( 'hbaes_rk_status_' . $id );
 
-		$neu      = sanitize_key( $this->post_text( 'neu' ) );
-		$ergebnis = Hbaes_Reisekosten_Reisen::status_wechseln( $id, $neu, get_current_user_id(), $this->post_text( 'grund' ) );
+		$neu   = sanitize_key( $this->post_text( 'neu' ) );
+		$reise = Hbaes_Reisekosten_Reisen::holen( $id );
+		$zweck = $reise ? $reise->zweck : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce oben geprüft.
+		$grund = isset( $_POST['grund'] ) && is_scalar( $_POST['grund'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['grund'] ) ) : '';
+
+		// Genehmiger und Abrechnung kehren nach der Entscheidung zu ihrer Liste zurück.
+		$von = array(
+			Hbaes_Reisekosten_Status::GENEHMIGT => 'genehmigen',
+			Hbaes_Reisekosten_Status::ABGELEHNT => 'genehmigen',
+			Hbaes_Reisekosten_Status::ERSTATTET => 'erstatten',
+		)[ $neu ] ?? '';
+
+		$ergebnis = Hbaes_Reisekosten_Reisen::status_wechseln( $id, $neu, get_current_user_id(), $grund );
 
 		if ( is_wp_error( $ergebnis ) ) {
-			$this->merken( 'error', $ergebnis->get_error_message() );
-		} else {
-			$this->merken(
-				'success',
-				array(
-					Hbaes_Reisekosten_Status::EINGEREICHT => __( 'Reise eingereicht.', 'hbaes-reisekostenabrechnung' ),
-					Hbaes_Reisekosten_Status::ENTWURF     => __( 'Reise zurückgezogen – sie kann wieder bearbeitet werden.', 'hbaes-reisekostenabrechnung' ),
-				)[ $neu ] ?? __( 'Status geändert.', 'hbaes-reisekostenabrechnung' )
-			);
+			$this->merken( 'error', $ergebnis->get_error_message(), array( '_neu' => $neu ) );
+			$this->weiter( $this->url( array_filter( array( 'aktion' => 'ansehen', 'reise' => $id, 'von' => $von ) ) ) );
 		}
 
+		$texte = array(
+			Hbaes_Reisekosten_Status::EINGEREICHT => __( 'Reise eingereicht.', 'hbaes-reisekostenabrechnung' ),
+			Hbaes_Reisekosten_Status::ENTWURF     => __( 'Reise zurückgezogen – sie kann wieder bearbeitet werden.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			Hbaes_Reisekosten_Status::GENEHMIGT   => __( 'Reise „%s“ genehmigt.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			Hbaes_Reisekosten_Status::ABGELEHNT   => __( 'Reise „%s“ abgelehnt.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			Hbaes_Reisekosten_Status::ERSTATTET   => __( 'Reise „%s“ als erstattet markiert.', 'hbaes-reisekostenabrechnung' ),
+		);
+		$this->merken( 'success', sprintf( $texte[ $neu ] ?? __( 'Status geändert.', 'hbaes-reisekostenabrechnung' ), $zweck ) );
+
+		if ( 'genehmigen' === $von ) {
+			$this->weiter( admin_url( 'admin.php?page=' . self::SLUG_GENEHMIGEN ) );
+		}
+		if ( 'erstatten' === $von ) {
+			$this->weiter( admin_url( 'admin.php?page=' . self::SLUG_ERSTATTEN ) );
+		}
 		$this->weiter( $this->url( array( 'aktion' => 'ansehen', 'reise' => $id ) ) );
 	}
 
@@ -1008,7 +1264,16 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	 * Bricht ab, wenn der Benutzer keine Reisekosten erfassen darf.
 	 */
 	private function darf_erfassen_oder_sterben(): void {
-		if ( ! current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERFASSEN ) ) {
+		$this->darf_oder_sterben( Hbaes_Reisekosten_Rollen::CAP_ERFASSEN );
+	}
+
+	/**
+	 * Bricht ab, wenn der Benutzer die Capability nicht hat.
+	 *
+	 * @param string $capability Benötigtes Recht.
+	 */
+	private function darf_oder_sterben( string $capability ): void {
+		if ( ! current_user_can( $capability ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
 		}
 	}

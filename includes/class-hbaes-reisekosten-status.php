@@ -145,11 +145,7 @@ final class Hbaes_Reisekosten_Status {
 			return $ist_ersteller;
 		}
 
-		// Vier-Augen-Prinzip: eigene Reisen nicht selbst genehmigen/ablehnen.
-		if ( in_array( $neu, array( self::GENEHMIGT, self::ABGELEHNT ), true ) ) {
-			return ! $ist_ersteller;
-		}
-
-		return true;
+		// Vier-Augen-Prinzip: eigene Reisen nicht selbst genehmigen, ablehnen oder erstatten.
+		return ! $ist_ersteller;
 	}
 }

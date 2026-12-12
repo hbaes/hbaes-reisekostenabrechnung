@@ -72,6 +72,58 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
+	 * Reisen anderer Benutzer in bestimmten Status (für Genehmiger und Abrechnung).
+	 *
+	 * @param string[] $status          Status-Werte.
+	 * @param int      $ausser_benutzer Reisen dieses Benutzers auslassen (Vier-Augen-Prinzip).
+	 * @param string   $sortierung      Spalte für die Sortierung: eingereicht_am, entschieden_am oder erstattet_am.
+	 * @param bool     $absteigend      Neueste zuerst.
+	 * @param int      $limit           Höchstzahl.
+	 * @return object[]
+	 */
+	public static function nach_status( array $status, int $ausser_benutzer, string $sortierung = 'eingereicht_am', bool $absteigend = false, int $limit = 200 ): array {
+		global $wpdb;
+
+		$status = array_values( array_filter( $status, array( Hbaes_Reisekosten_Status::class, 'ist_gueltig' ) ) );
+		if ( empty( $status ) ) {
+			return array();
+		}
+		$sortierung  = in_array( $sortierung, array( 'eingereicht_am', 'entschieden_am', 'erstattet_am' ), true ) ? $sortierung : 'eingereicht_am';
+		$richtung    = $absteigend ? 'DESC' : 'ASC';
+		$platzhalter = implode( ', ', array_fill( 0, count( $status ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter und Richtung sind fest.
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d ORDER BY %i $richtung, id $richtung LIMIT %d",
+				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ) ), $status, array( $ausser_benutzer, $sortierung, $limit ) )
+			)
+		);
+		// phpcs:enable
+	}
+
+	/**
+	 * Anzahl der Reisen anderer Benutzer in einem Status (für den Zähler im Menü).
+	 *
+	 * @param string $status          Status-Wert.
+	 * @param int    $ausser_benutzer Reisen dieses Benutzers nicht zählen.
+	 * @return int
+	 */
+	public static function anzahl_nach_status( string $status, int $ausser_benutzer ): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE status = %s AND benutzer_id <> %d',
+				Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
+				$status,
+				$ausser_benutzer
+			)
+		);
+	}
+
+	/**
 	 * Positionen einer Reise (fahrtkosten, uebernachtungen oder verpflegung).
 	 *
 	 * @param string $typ      Positionstyp.
