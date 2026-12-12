@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Db {
 	/**
 	 * Kurznamen der Fachtabellen (ohne Präfix).
 	 */
-	public const TABELLEN = array( 'reisen', 'fahrtkosten', 'verpflegung', 'uebernachtungen', 'belege' );
+	public const TABELLEN = array( 'reisen', 'fahrtkosten', 'verpflegung', 'uebernachtungen', 'spesen', 'belege' );
 
 	/**
 	 * Kurzname der internen Log-Tabelle (zählt nicht als Fachdaten).

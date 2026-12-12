@@ -21,7 +21,10 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   Capability derzeit `manage_options`)
 - `includes/class-hbaes-reisekosten-db.php`: Tabellennamen immer über `Hbaes_Reisekosten_Db::tabelle( 'reisen' )`
   (→ `{prefix}rk_reisen`). Kopf-Tabelle `rk_reisen`, Positionen `rk_fahrtkosten`, `rk_verpflegung`,
-  `rk_uebernachtungen` und `rk_belege` hängen über `reise_id` daran
+  `rk_uebernachtungen`, `rk_spesen` und `rk_belege` hängen über `reise_id` daran. Alle Summen laufen über `Reisen::KOSTENARTEN`
+  (fahrtkosten, verpflegung, uebernachtungen, spesen). Eine neue Kostenart braucht dort einen Eintrag, in `POSITIONEN` (wenn frei erfassbar),
+  in `Db::TABELLEN`, eine weitere Unterabfrage in `suchen()`/`export_zeilen()` sowie Abschnitte in Detailseite, PDF und CSV.
+  Spesen haben kein Datum (`positionen()` sortiert sie nach `id`), der Beleg ist optional
 - `includes/class-hbaes-reisekosten-rollen.php`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`),
   Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung (+`hbaes_rk_erstatten`) und Reisekosten-Admin
   (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen außer Entwürfen lesen). WP-Administratoren haben alle Rechte.

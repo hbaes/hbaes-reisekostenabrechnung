@@ -21,7 +21,12 @@ final class Hbaes_Reisekosten_Reisen {
 	/**
 	 * Frei erfassbare Positionstypen (Verpflegung wird aus dem Zeitraum erzeugt).
 	 */
-	public const POSITIONEN = array( 'fahrtkosten', 'uebernachtungen' );
+	public const POSITIONEN = array( 'fahrtkosten', 'uebernachtungen', 'spesen' );
+
+	/**
+	 * Alle Kostenarten (Positionstabellen mit Spalte betrag), Grundlage aller Summen.
+	 */
+	public const KOSTENARTEN = array( 'fahrtkosten', 'verpflegung', 'uebernachtungen', 'spesen' );
 
 	/**
 	 * Maximale Reisedauer in Tagen.
@@ -140,7 +145,7 @@ final class Hbaes_Reisekosten_Reisen {
 
 		list( $bedingung, $werte ) = self::such_bedingung( $filter, $benutzer_id, $archiv );
 		$reisen_tabelle            = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
-		$positionen                = array( Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' ), Hbaes_Reisekosten_Db::tabelle( 'verpflegung' ), Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' ) );
+		$positionen                = array_map( array( 'Hbaes_Reisekosten_Db', 'tabelle' ), self::KOSTENARTEN );
 		$pro_seite                 = max( 1, min( 200, $pro_seite ) );
 		$versatz                   = ( max( 1, $seite ) - 1 ) * $pro_seite;
 
@@ -155,7 +160,8 @@ final class Hbaes_Reisekosten_Reisen {
 				"SELECT r.*,
 					(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id)
 					+ (SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id)
-					+ (SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS summe
+					+ (SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id)
+					+ (SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id) AS summe
 				FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
 				array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $pro_seite, $versatz ) )
 			)
@@ -224,7 +230,7 @@ final class Hbaes_Reisekosten_Reisen {
 	 * Alle Treffer für den CSV-Export, blockweise geladen, mit den Summen je Kostenart.
 	 *
 	 * Dieselben Filter und dieselbe Sichtbarkeit wie suchen(), aber ohne Seitenbegrenzung.
-	 * Jede Reise hat zusätzlich fahrtkosten, verpflegung, uebernachtungen und summe.
+	 * Jede Reise hat zusätzlich fahrtkosten, verpflegung, uebernachtungen, spesen und summe.
 	 *
 	 * @param array<string, mixed> $filter      Filterwerte.
 	 * @param int                  $benutzer_id Handelnder Benutzer.
@@ -237,7 +243,7 @@ final class Hbaes_Reisekosten_Reisen {
 
 		list( $bedingung, $werte ) = self::such_bedingung( $filter, $benutzer_id, $archiv );
 		$reisen_tabelle            = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
-		$positionen                = array( Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' ), Hbaes_Reisekosten_Db::tabelle( 'verpflegung' ), Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' ) );
+		$positionen                = array_map( array( 'Hbaes_Reisekosten_Db', 'tabelle' ), self::KOSTENARTEN );
 		$block                     = max( 1, $block );
 		$versatz                   = 0;
 
@@ -248,7 +254,8 @@ final class Hbaes_Reisekosten_Reisen {
 					"SELECT r.*,
 						(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id) AS fahrtkosten,
 						(SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id) AS verpflegung,
-						(SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS uebernachtungen
+						(SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS uebernachtungen,
+						(SELECT COALESCE(SUM(p4.betrag), 0) FROM %i p4 WHERE p4.reise_id = r.id) AS spesen
 					FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
 					array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $block, $versatz ) )
 				)
@@ -256,7 +263,7 @@ final class Hbaes_Reisekosten_Reisen {
 			// phpcs:enable
 
 			foreach ( (array) $reisen as $reise ) {
-				$reise->summe = round( (float) $reise->fahrtkosten + (float) $reise->verpflegung + (float) $reise->uebernachtungen, 2 );
+				$reise->summe = round( (float) $reise->fahrtkosten + (float) $reise->verpflegung + (float) $reise->uebernachtungen + (float) $reise->spesen, 2 );
 				yield $reise;
 			}
 			$versatz += $block;
@@ -440,7 +447,7 @@ final class Hbaes_Reisekosten_Reisen {
 		global $wpdb;
 
 		$summe = 0.0;
-		foreach ( array( 'fahrtkosten', 'verpflegung', 'uebernachtungen' ) as $typ ) {
+		foreach ( self::KOSTENARTEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$summe += (float) $wpdb->get_var(
 				$wpdb->prepare(
@@ -587,7 +594,7 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
-	 * Positionen einer Reise (fahrtkosten, uebernachtungen oder verpflegung).
+	 * Positionen einer Reise (fahrtkosten, uebernachtungen, spesen oder verpflegung). Spesen haben kein Datum.
 	 *
 	 * @param string $typ      Positionstyp.
 	 * @param int    $reise_id Reise-ID.
@@ -602,7 +609,11 @@ final class Hbaes_Reisekosten_Reisen {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d ORDER BY datum, id', Hbaes_Reisekosten_Db::tabelle( $typ ), $reise_id )
+			$wpdb->prepare(
+				'spesen' === $typ ? 'SELECT * FROM %i WHERE reise_id = %d ORDER BY id' : 'SELECT * FROM %i WHERE reise_id = %d ORDER BY datum, id',
+				Hbaes_Reisekosten_Db::tabelle( $typ ),
+				$reise_id
+			)
 		);
 	}
 
@@ -630,13 +641,13 @@ final class Hbaes_Reisekosten_Reisen {
 	 * Summen je Kategorie und gesamt.
 	 *
 	 * @param int $reise_id Reise-ID.
-	 * @return array{fahrtkosten: float, verpflegung: float, uebernachtungen: float, gesamt: float}
+	 * @return array{fahrtkosten: float, verpflegung: float, uebernachtungen: float, spesen: float, gesamt: float}
 	 */
 	public static function summen( int $reise_id ): array {
 		global $wpdb;
 
 		$summen = array();
-		foreach ( array( 'fahrtkosten', 'verpflegung', 'uebernachtungen' ) as $typ ) {
+		foreach ( self::KOSTENARTEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$summen[ $typ ] = round(
 				(float) $wpdb->get_var(
@@ -661,6 +672,7 @@ final class Hbaes_Reisekosten_Reisen {
 			'fahrtkosten'     => __( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ),
 			'uebernachtungen' => __( 'Übernachtung', 'hbaes-reisekostenabrechnung' ),
 			'verpflegung'     => __( 'Verpflegung', 'hbaes-reisekostenabrechnung' ),
+			'spesen'          => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
 		)[ $typ ] ?? $typ;
 	}
 
@@ -816,7 +828,7 @@ final class Hbaes_Reisekosten_Reisen {
 		$summen = self::summen( $id );
 		$belege = Hbaes_Reisekosten_Belege::alle_loeschen( $id );
 
-		foreach ( array( 'fahrtkosten', 'verpflegung', 'uebernachtungen' ) as $typ ) {
+		foreach ( self::KOSTENARTEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->delete( Hbaes_Reisekosten_Db::tabelle( $typ ), array( 'reise_id' => $id ), array( '%d' ) );
 		}
@@ -936,9 +948,9 @@ final class Hbaes_Reisekosten_Reisen {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * Legt eine Fahrt- oder Übernachtungsposition an bzw. ändert sie.
+	 * Legt eine Fahrt-, Übernachtungs- oder Spesenposition an bzw. ändert sie.
 	 *
-	 * @param string                $typ         fahrtkosten oder uebernachtungen.
+	 * @param string                $typ         fahrtkosten, uebernachtungen oder spesen.
 	 * @param int                   $reise_id    Reise-ID.
 	 * @param array<string, string> $eingabe     Formularwerte.
 	 * @param int                   $benutzer_id Handelnder Benutzer.
@@ -968,9 +980,11 @@ final class Hbaes_Reisekosten_Reisen {
 			}
 		}
 
-		$daten = 'fahrtkosten' === $typ
-			? self::fahrt_validieren( $eingabe, $reise )
-			: self::uebernachtung_validieren( $eingabe, $reise );
+		$daten = match ( $typ ) {
+			'fahrtkosten' => self::fahrt_validieren( $eingabe, $reise ),
+			'spesen'      => self::spesen_validieren( $eingabe, $reise ),
+			default       => self::uebernachtung_validieren( $eingabe, $reise ),
+		};
 		if ( is_wp_error( $daten ) ) {
 			return $daten;
 		}
@@ -1023,9 +1037,9 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
-	 * Löscht eine Fahrt- oder Übernachtungsposition.
+	 * Löscht eine Fahrt-, Übernachtungs- oder Spesenposition.
 	 *
-	 * @param string $typ         fahrtkosten oder uebernachtungen.
+	 * @param string $typ         fahrtkosten, uebernachtungen oder spesen.
 	 * @param int    $reise_id    Reise-ID.
 	 * @param int    $position_id Positions-ID.
 	 * @param int    $benutzer_id Handelnder Benutzer.
@@ -1348,6 +1362,40 @@ final class Hbaes_Reisekosten_Reisen {
 			'betrag'                => round( (float) $betrag, 2 ),
 			'fruehstueck_inklusive' => empty( $eingabe['fruehstueck_inklusive'] ) ? 0 : 1,
 			'beleg_id'              => $beleg_id,
+		);
+	}
+
+	/**
+	 * Validiert eine Spesenposition (Spesenart als Freitext, z. B. Startgeld; Beleg optional).
+	 *
+	 * @param array<string, string> $eingabe Formularwerte.
+	 * @param object                $reise   Reise.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private static function spesen_validieren( array $eingabe, object $reise ) {
+		$fehler    = array();
+		$spesenart = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
+		$betrag    = self::zahl( $eingabe['betrag'] ?? '' );
+		$beleg_id  = self::beleg_pruefen( $eingabe['beleg_id'] ?? 0, (int) $reise->id );
+
+		if ( '' === $spesenart ) {
+			$fehler[] = __( 'Bitte die Spesenart angeben (z. B. Startgeld).', 'hbaes-reisekostenabrechnung' );
+		}
+		if ( null === $betrag || $betrag <= 0 || $betrag > 1000000 ) {
+			$fehler[] = __( 'Bitte den Betrag der Spesen angeben.', 'hbaes-reisekostenabrechnung' );
+		}
+		if ( is_wp_error( $beleg_id ) ) {
+			$fehler[] = $beleg_id->get_error_message();
+		}
+
+		if ( ! empty( $fehler ) ) {
+			return new WP_Error( 'rk_eingabe', implode( ' ', $fehler ) );
+		}
+
+		return array(
+			'spesenart' => $spesenart,
+			'betrag'    => round( $betrag, 2 ),
+			'beleg_id'  => $beleg_id,
 		);
 	}
 

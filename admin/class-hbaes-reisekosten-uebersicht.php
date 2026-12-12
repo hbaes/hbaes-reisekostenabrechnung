@@ -428,6 +428,7 @@ final class Hbaes_Reisekosten_Uebersicht {
 				__( 'Fahrtkosten (EUR)', 'hbaes-reisekostenabrechnung' ),
 				__( 'Verpflegung (EUR)', 'hbaes-reisekostenabrechnung' ),
 				__( 'Übernachtung (EUR)', 'hbaes-reisekostenabrechnung' ),
+				__( 'Spesen (EUR)', 'hbaes-reisekostenabrechnung' ),
 				__( 'Summe (EUR)', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
@@ -457,6 +458,7 @@ final class Hbaes_Reisekosten_Uebersicht {
 					$this->csv_betrag( (float) $reise->fahrtkosten ),
 					$this->csv_betrag( (float) $reise->verpflegung ),
 					$this->csv_betrag( (float) $reise->uebernachtungen ),
+					$this->csv_betrag( (float) $reise->spesen ),
 					$this->csv_betrag( (float) $reise->summe ),
 				)
 			);

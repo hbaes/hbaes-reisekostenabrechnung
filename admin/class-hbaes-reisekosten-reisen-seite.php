@@ -518,6 +518,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		$this->abschnitt_fahrtkosten( $reise, $bearbeitbar, $belege );
 		$this->abschnitt_verpflegung( $reise, $bearbeitbar );
 		$this->abschnitt_uebernachtungen( $reise, $bearbeitbar, $belege );
+		$this->abschnitt_spesen( $reise, $bearbeitbar, $belege );
 		$this->abschnitt_belege( $reise, $bearbeitbar, $belege );
 		?>
 
@@ -527,6 +528,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 				<tr><td><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['fahrtkosten'] ) ); ?></td></tr>
 				<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
 				<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
+				<tr><td><?php esc_html_e( 'Spesen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['spesen'] ) ); ?></td></tr>
 				<tr><th><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th><th style="text-align:right"><?php echo esc_html( $this->geld( $summen['gesamt'] ) ); ?></th></tr>
 			</tbody>
 		</table>
@@ -732,6 +734,48 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	}
 
 	/**
+	 * Abschnitt Spesen (z. B. Startgeld), Beleg optional.
+	 *
+	 * @param object   $reise       Reise.
+	 * @param bool     $bearbeitbar Bearbeitung erlaubt.
+	 * @param object[] $belege      Belege der Reise.
+	 */
+	private function abschnitt_spesen( object $reise, bool $bearbeitbar, array $belege ): void {
+		$spesen = Hbaes_Reisekosten_Reisen::positionen( 'spesen', (int) $reise->id );
+		?>
+		<h2 id="rk-spesen"><?php esc_html_e( 'Spesen', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th style="text-align:right"><?php esc_html_e( 'Betrag', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<th><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php if ( $bearbeitbar ) : ?><th></th><?php endif; ?>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( empty( $spesen ) ) : ?>
+				<tr><td colspan="<?php echo $bearbeitbar ? 4 : 3; ?>"><?php esc_html_e( 'Keine Spesen erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $spesen as $spese ) : ?>
+				<tr>
+					<td><?php echo esc_html( $spese->spesenart ); ?></td>
+					<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $spese->betrag ) ); ?></td>
+					<td><?php $this->beleg_verweis( $spese->beleg_id, $belege ); ?></td>
+					<?php if ( $bearbeitbar ) : ?>
+						<td style="text-align:right"><?php $this->positions_aktionen( 'spesen', $reise, $spese ); ?></td>
+					<?php endif; ?>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+		if ( $bearbeitbar ) {
+			$this->positions_formular( 'spesen', $reise, null, $belege );
+		}
+	}
+
+	/**
 	 * Abschnitt Belege.
 	 *
 	 * @param object   $reise       Reise.
@@ -829,7 +873,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	}
 
 	/**
-	 * Formular für eine Fahrt- oder Übernachtungsposition (neu oder bearbeiten).
+	 * Formular für eine Fahrt-, Übernachtungs- oder Spesenposition (neu oder bearbeiten).
 	 *
 	 * @param string      $typ      Positionstyp.
 	 * @param object      $reise    Reise.
@@ -850,7 +894,12 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		$saetze  = Hbaes_Reisekosten_Berechnung::saetze();
 
 		if ( null === $position ) {
-			echo '<h3>' . esc_html( 'fahrtkosten' === $typ ? __( 'Fahrt hinzufügen', 'hbaes-reisekostenabrechnung' ) : __( 'Übernachtung hinzufügen', 'hbaes-reisekostenabrechnung' ) ) . '</h3>';
+			$titel = array(
+				'fahrtkosten'     => __( 'Fahrt hinzufügen', 'hbaes-reisekostenabrechnung' ),
+				'uebernachtungen' => __( 'Übernachtung hinzufügen', 'hbaes-reisekostenabrechnung' ),
+				'spesen'          => __( 'Spesen hinzufügen', 'hbaes-reisekostenabrechnung' ),
+			);
+			echo '<h3>' . esc_html( $titel[ $typ ] ?? '' ) . '</h3>';
 		}
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo 'fahrtkosten' === $typ ? ' class="hbaes-rk-fahrt"' : ''; ?>>
@@ -860,6 +909,16 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			<input type="hidden" name="pos_id" value="<?php echo esc_attr( (string) ( $position->id ?? 0 ) ); ?>">
 			<?php wp_nonce_field( 'hbaes_rk_position_speichern_' . $reise->id ); ?>
 			<table class="form-table" role="presentation">
+				<?php if ( 'spesen' === $typ ) : ?>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'spesenart' ) ); ?>"><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="text" id="<?php echo esc_attr( $feld_id( 'spesenart' ) ); ?>" name="spesenart" class="regular-text" maxlength="255" required placeholder="<?php esc_attr_e( 'z. B. Startgeld', 'hbaes-reisekostenabrechnung' ); ?>" value="<?php echo esc_attr( (string) ( $werte['spesenart'] ?? '' ) ); ?>"></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+						<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0.01" step="0.01" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>"></td>
+					</tr>
+				<?php else : ?>
 				<tr>
 					<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'fahrtkosten' === $typ ? __( 'Datum', 'hbaes-reisekostenabrechnung' ) : __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
 					<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( (string) ( $werte['datum'] ?? $von ) ); ?>"></td>
@@ -923,6 +982,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 							<p class="description"><?php esc_html_e( 'Dann bitte das Frühstück zusätzlich im Abschnitt Verpflegung als gestellt markieren.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
 					</tr>
 				<?php endif; ?>
+				<?php endif; ?>
 				<tr>
 					<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'beleg' ) ); ?>"><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></label></th>
 					<td>
@@ -934,6 +994,9 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 								</option>
 							<?php endforeach; ?>
 						</select>
+						<?php if ( 'spesen' === $typ ) : ?>
+							<p class="description"><?php esc_html_e( 'Optional – Spesen brauchen keinen Beleg.', 'hbaes-reisekostenabrechnung' ); ?></p>
+						<?php endif; ?>
 						<?php if ( empty( $belege ) ) : ?>
 							<p class="description"><?php esc_html_e( 'Belege zuerst unten im Abschnitt „Belege“ hochladen.', 'hbaes-reisekostenabrechnung' ); ?></p>
 						<?php endif; ?>
@@ -1062,6 +1125,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			'naechte'               => $this->post_text( 'naechte' ),
 			'unterkunft'            => $this->post_text( 'unterkunft' ),
 			'fruehstueck_inklusive' => $this->post_text( 'fruehstueck_inklusive' ),
+			'spesenart'             => $this->post_text( 'spesenart' ),
 			'beleg_id'              => $this->post_text( 'beleg_id' ),
 		);
 

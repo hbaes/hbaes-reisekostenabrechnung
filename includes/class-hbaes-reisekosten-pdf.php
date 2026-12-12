@@ -111,6 +111,7 @@ final class Hbaes_Reisekosten_Pdf {
 		self::fahrtkosten( $pdf, $id, $nummern );
 		self::verpflegung( $pdf, $id );
 		self::uebernachtungen( $pdf, $id, $nummern );
+		self::spesen( $pdf, $id, $nummern );
 		self::summen( $pdf, $id );
 		self::verlauf( $pdf, $reise );
 		self::belegliste( $pdf, $belege, $nummern );
@@ -360,6 +361,39 @@ final class Hbaes_Reisekosten_Pdf {
 	}
 
 	/**
+	 * Tabelle Spesen (Beleg optional).
+	 *
+	 * @param Hbaes_Reisekosten_Pdf_Dokument $pdf     Dokument.
+	 * @param int                            $id      Reise-ID.
+	 * @param array<int, string>             $nummern Beleg-ID => Belegnummer.
+	 */
+	private static function spesen( Hbaes_Reisekosten_Pdf_Dokument $pdf, int $id, array $nummern ): void {
+		$summe  = 0.0;
+		$zeilen = array();
+
+		foreach ( Hbaes_Reisekosten_Reisen::positionen( 'spesen', $id ) as $spese ) {
+			$summe   += (float) $spese->betrag;
+			$zeilen[] = array(
+				(string) $spese->spesenart,
+				self::geld( (float) $spese->betrag ),
+				$nummern[ (int) $spese->beleg_id ] ?? '–',
+			);
+		}
+
+		$pdf->ueberschrift( 'Spesen' );
+		$pdf->tabelle(
+			array(
+				array( 'titel' => 'Spesenart', 'breite' => 142 ),
+				array( 'titel' => 'Betrag', 'breite' => 24, 'ausrichtung' => 'R' ),
+				array( 'titel' => 'Beleg', 'breite' => 14, 'ausrichtung' => 'C' ),
+			),
+			$zeilen,
+			empty( $zeilen ) ? null : array( 'Summe Spesen', 1, self::geld( $summe ) ),
+			'Keine Spesen erfasst.'
+		);
+	}
+
+	/**
 	 * Zusammenfassung der Summen.
 	 *
 	 * @param Hbaes_Reisekosten_Pdf_Dokument $pdf Dokument.
@@ -378,6 +412,7 @@ final class Hbaes_Reisekosten_Pdf {
 				array( 'Fahrtkosten', self::geld( $summen['fahrtkosten'] ) ),
 				array( 'Verpflegungsmehraufwand', self::geld( $summen['verpflegung'] ) ),
 				array( 'Übernachtungen', self::geld( $summen['uebernachtungen'] ) ),
+				array( 'Spesen', self::geld( $summen['spesen'] ) ),
 			),
 			array( 'Erstattungsbetrag', 1, self::geld( $summen['gesamt'] ) )
 		);

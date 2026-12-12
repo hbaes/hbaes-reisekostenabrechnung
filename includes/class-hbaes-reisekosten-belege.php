@@ -302,7 +302,7 @@ final class Hbaes_Reisekosten_Belege {
 			wp_delete_file( $pfad );
 		}
 
-		foreach ( array( 'fahrtkosten', 'uebernachtungen' ) as $typ ) {
+		foreach ( Hbaes_Reisekosten_Reisen::POSITIONEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->update( Hbaes_Reisekosten_Db::tabelle( $typ ), array( 'beleg_id' => null ), array( 'beleg_id' => (int) $beleg->id ) );
 		}

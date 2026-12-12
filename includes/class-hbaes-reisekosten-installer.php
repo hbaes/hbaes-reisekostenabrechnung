@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Installer {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '7';
+	public const SCHEMA_VERSION = '8';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -194,6 +194,7 @@ final class Hbaes_Reisekosten_Installer {
 		$fahrtkosten     = Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' );
 		$verpflegung     = Hbaes_Reisekosten_Db::tabelle( 'verpflegung' );
 		$uebernachtungen = Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' );
+		$spesen          = Hbaes_Reisekosten_Db::tabelle( 'spesen' );
 		$belege          = Hbaes_Reisekosten_Db::tabelle( 'belege' );
 		$log             = Hbaes_Reisekosten_Db::tabelle( Hbaes_Reisekosten_Db::TABELLE_LOG );
 
@@ -263,6 +264,16 @@ final class Hbaes_Reisekosten_Installer {
 				unterkunft varchar(255) NOT NULL DEFAULT '',
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
 				fruehstueck_inklusive tinyint(1) NOT NULL DEFAULT 0,
+				beleg_id bigint(20) unsigned DEFAULT NULL,
+				PRIMARY KEY  (id),
+				KEY reise_id (reise_id)
+			) {$collate};",
+
+			"CREATE TABLE {$spesen} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				reise_id bigint(20) unsigned NOT NULL,
+				spesenart varchar(255) NOT NULL DEFAULT '',
+				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
 				beleg_id bigint(20) unsigned DEFAULT NULL,
 				PRIMARY KEY  (id),
 				KEY reise_id (reise_id)
