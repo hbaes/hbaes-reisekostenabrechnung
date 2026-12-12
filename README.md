@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.4.0 |
+| Version | 0.5.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -25,6 +25,12 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
   Auf der Detailseite wird genehmigt oder mit Pflicht-Begründung abgelehnt. Der Reiter *Erledigt* zeigt die entschiedenen Reisen
 - **Erstatten:** *Reisekosten → Zu erstatten* listet die genehmigten Reisen mit Gesamtsumme. Nach der Auszahlung markiert
   man sie als erstattet. Der Reiter *Erstattet* zeigt die abgeschlossenen Reisen
+- **Übersicht:** *Reisekosten → Übersicht* zeigt alle Reisen, die man einsehen darf, mit Status und Summe. Filter nach Status,
+  Jahr (Reisebeginn) und Antragsteller, Gesamtsumme der Treffer, 50 Einträge je Seite
+- **Archiv:** *Reisekosten → Archiv*. Am Jahresende löst die Abrechnung oder der Reisekosten-Admin den Jahresabschluss aus: Alle
+  erstatteten und abgelehnten Reisen mit Reisebeginn im Jahr werden archiviert. Sie sind danach schreibgeschützt und
+  erscheinen nur noch im Archiv (mit denselben Filtern). Offene Reisen bleiben und können später nachgeholt werden. Ein Archivjahr
+  kann nur der Reisekosten-Admin wieder öffnen
 - **PDF-Ausgabe:** Button „PDF herunterladen“ auf der Detailseite (für alle, die die Reise sehen dürfen). Das PDF enthält
   Kopfdaten, alle Positionen mit Belegnummern, Summen und den Verlauf. Danach folgen die Belege als Anlage: Bilder und klassische
   PDFs als Seiten. PDFs, die sich nicht übernehmen lassen (z. B. mit komprimierter Querverweistabelle ab PDF 1.5 oder
@@ -40,9 +46,9 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 | Rolle | Darf |
 |---|---|
 | Reisekosten: Nutzer | eigene Reisen erfassen, einreichen und zurückziehen |
-| Reisekosten: Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen |
-| Reisekosten: Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren |
-| Reisekosten: Admin | erfassen sowie Einstellungen und Protokoll verwalten |
+| Reisekosten: Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen; Übersicht und Archiv (alle außer Entwürfen) |
+| Reisekosten: Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren; Übersicht und Archiv (genehmigte und erstattete), Jahresabschluss |
+| Reisekosten: Admin | erfassen sowie Einstellungen und Protokoll verwalten; Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss, Archivjahr wieder öffnen |
 
 ```
 entwurf → eingereicht → genehmigt → erstattet
@@ -78,6 +84,12 @@ Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Datei
 - [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
 
 ## Changelog
+
+### 0.5.0
+- Übersicht aller Reisen mit Filtern nach Status, Jahr und Antragsteller, Gesamtsumme und Seitennavigation
+- Archiv mit Jahresabschluss (Abrechnung oder Reisekosten-Admin), archivierte Reisen sind schreibgeschützt
+- Archivjahr wieder öffnen (nur Reisekosten-Admin), alles im Protokoll
+- Reisekosten-Admin darf alle Reisen außer Entwürfen einsehen
 
 ### 0.4.0
 - PDF-Ausgabe der Reisekostenabrechnung mit Belegen als Anlage (FPDF/FPDI)

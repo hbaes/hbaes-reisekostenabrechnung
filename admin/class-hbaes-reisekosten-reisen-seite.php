@@ -15,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Hbaes_Reisekosten_Reisen_Seite {
 
+	use Hbaes_Reisekosten_Seiten_Hilfen;
+
 	/**
 	 * Slug der Hauptseite (Liste/Detail).
 	 */
@@ -50,13 +52,6 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		'hbaes_rk_beleg_herunterladen'  => 'beleg_herunterladen',
 		'hbaes_rk_pdf'                  => 'pdf_herunterladen',
 	);
-
-	/**
-	 * Eingaben aus einem fehlgeschlagenen Formular (zum erneuten Befüllen).
-	 *
-	 * @var array<string, mixed>
-	 */
-	private array $alte_eingabe = array();
 
 	/**
 	 * Hooks registrieren.
@@ -340,7 +335,7 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 					<td><strong><a href="<?php echo esc_url( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
 					<td><?php echo esc_html( $reise->reiseziel ); ?></td>
 					<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
-					<td><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></td>
+					<td><?php echo esc_html( ( $status[ $reise->status ] ?? $reise->status ) . ( Hbaes_Reisekosten_Status::ist_archiviert( $reise ) ? ' · ' . __( 'archiviert', 'hbaes-reisekostenabrechnung' ) : '' ) ); ?></td>
 					<td style="text-align:right"><?php echo esc_html( $this->geld( Hbaes_Reisekosten_Reisen::summen( (int) $reise->id )['gesamt'] ) ); ?></td>
 				</tr>
 			<?php endforeach; ?>
@@ -433,6 +428,9 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			<?php if ( ! empty( $reise->erstattet_am ) ) : ?>
 				<tr><th scope="row"><?php esc_html_e( 'Erstattet', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->erstattet_am ), $this->benutzername( (int) $reise->erstattet_von ) ) ); ?></td></tr>
 			<?php endif; ?>
+			<?php if ( Hbaes_Reisekosten_Status::ist_archiviert( $reise ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Archiviert', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->archiviert_am ), $this->benutzername( (int) $reise->archiviert_von ) ) ); ?></td></tr>
+			<?php endif; ?>
 			<?php if ( '' !== (string) $reise->bemerkung ) : ?>
 				<tr><th scope="row"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo nl2br( esc_html( $reise->bemerkung ) ); ?></td></tr>
 			<?php endif; ?>
@@ -497,6 +495,10 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			<?php $this->hinweis( 'info', __( 'Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip).', 'hbaes-reisekostenabrechnung' ) ); ?>
 		<?php endif; ?>
 
+		<?php if ( Hbaes_Reisekosten_Status::ist_archiviert( $reise ) ) : ?>
+			<?php $this->hinweis( 'info', __( 'Diese Reise ist archiviert (Jahresabschluss) und kann nicht mehr geändert werden.', 'hbaes-reisekostenabrechnung' ) ); ?>
+		<?php endif; ?>
+
 		<?php if ( ! $bearbeitbar && (int) $reise->benutzer_id === $uid && Hbaes_Reisekosten_Status::EINGEREICHT === $reise->status ) : ?>
 			<?php $this->hinweis( 'info', __( 'Die Reise ist eingereicht und gesperrt. Zum Ändern zuerst zurückziehen.', 'hbaes-reisekostenabrechnung' ) ); ?>
 		<?php endif; ?>
@@ -535,6 +537,18 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		}
 		if ( 'erstatten' === $von && current_user_can( Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN ) ) {
 			return admin_url( 'admin.php?page=' . self::SLUG_ERSTATTEN );
+		}
+		if ( in_array( $von, array( 'uebersicht', 'archiv' ), true ) && Hbaes_Reisekosten_Status::darf_uebersicht( get_current_user_id() ) ) {
+			// Filter der Liste wiederherstellen.
+			$parameter = array( 'page' => 'archiv' === $von ? Hbaes_Reisekosten_Uebersicht::SLUG_ARCHIV : Hbaes_Reisekosten_Uebersicht::SLUG );
+			foreach ( Hbaes_Reisekosten_Uebersicht::FILTER as $name ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Navigation.
+				$wert = isset( $_GET[ $name ] ) ? sanitize_key( wp_unslash( $_GET[ $name ] ) ) : '';
+				if ( '' !== $wert ) {
+					$parameter[ $name ] = $wert;
+				}
+			}
+			return add_query_arg( $parameter, admin_url( 'admin.php' ) );
 		}
 
 		return $this->url();
@@ -1280,72 +1294,6 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	}
 
 	/**
-	 * Bricht ab, wenn der Benutzer die Capability nicht hat.
-	 *
-	 * @param string $capability Benötigtes Recht.
-	 */
-	private function darf_oder_sterben( string $capability ): void {
-		if ( ! current_user_can( $capability ) ) {
-			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
-		}
-	}
-
-	/**
-	 * Merkt eine Meldung (und ggf. Eingaben) für die nächste Seite.
-	 *
-	 * @param string               $typ     success, error oder info.
-	 * @param string               $text    Meldung.
-	 * @param array<string, mixed> $eingabe Formularwerte zum erneuten Befüllen.
-	 */
-	private function merken( string $typ, string $text, array $eingabe = array() ): void {
-		set_transient(
-			'hbaes_rk_meldung_' . get_current_user_id(),
-			array(
-				'typ'     => $typ,
-				'text'    => $text,
-				'eingabe' => $eingabe,
-			),
-			5 * MINUTE_IN_SECONDS
-		);
-	}
-
-	/**
-	 * Gibt eine gemerkte Meldung aus und übernimmt gemerkte Eingaben.
-	 */
-	private function meldungen_ausgeben(): void {
-		$schluessel = 'hbaes_rk_meldung_' . get_current_user_id();
-		$meldung    = get_transient( $schluessel );
-
-		if ( ! is_array( $meldung ) ) {
-			return;
-		}
-
-		delete_transient( $schluessel );
-		$this->alte_eingabe = is_array( $meldung['eingabe'] ?? null ) ? $meldung['eingabe'] : array();
-		$this->hinweis( (string) $meldung['typ'], (string) $meldung['text'] );
-	}
-
-	/**
-	 * Admin-Hinweis.
-	 *
-	 * @param string $typ  success, error, warning oder info.
-	 * @param string $text Meldung.
-	 */
-	private function hinweis( string $typ, string $text ): void {
-		$typ = in_array( $typ, array( 'success', 'error', 'warning', 'info' ), true ) ? $typ : 'info';
-		printf( '<div class="notice notice-%s"><p>%s</p></div>', esc_attr( $typ ), esc_html( $text ) );
-	}
-
-	/**
-	 * Link „Zurück“.
-	 *
-	 * @param string $url Ziel.
-	 */
-	private function zurueck_link( string $url ): void {
-		printf( '<p><a href="%s">&larr; %s</a></p>', esc_url( $url ), esc_html__( 'Zurück', 'hbaes-reisekostenabrechnung' ) );
-	}
-
-	/**
 	 * URL zur Hauptseite mit Parametern.
 	 *
 	 * @param array<string, mixed> $parameter Query-Parameter.
@@ -1353,17 +1301,6 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	 */
 	private function url( array $parameter = array() ): string {
 		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $parameter ), admin_url( 'admin.php' ) );
-	}
-
-	/**
-	 * Weiterleiten und beenden.
-	 *
-	 * @param string $url Ziel.
-	 * @return never
-	 */
-	private function weiter( string $url ): never {
-		wp_safe_redirect( $url );
-		exit;
 	}
 
 	/**
@@ -1388,35 +1325,4 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		return isset( $_POST[ $name ] ) && is_scalar( $_POST[ $name ] ) ? absint( $_POST[ $name ] ) : 0;
 	}
 
-	/**
-	 * Betrag formatieren.
-	 *
-	 * @param float $betrag Betrag.
-	 * @return string
-	 */
-	private function geld( float $betrag ): string {
-		return number_format_i18n( $betrag, 2 ) . ' €';
-	}
-
-	/**
-	 * Zeitraum einer Reise.
-	 *
-	 * @param object $reise Reise.
-	 * @return string
-	 */
-	private function zeitraum( object $reise ): string {
-		return mysql2date( 'd.m.Y H:i', $reise->beginn ) . ' – ' . mysql2date( 'd.m.Y H:i', $reise->ende );
-	}
-
-	/**
-	 * Anzeigename eines Benutzers.
-	 *
-	 * @param int $benutzer_id Benutzer.
-	 * @return string
-	 */
-	private function benutzername( int $benutzer_id ): string {
-		$benutzer = get_userdata( $benutzer_id );
-
-		return $benutzer ? $benutzer->display_name : sprintf( '#%d', $benutzer_id );
-	}
 }

@@ -90,7 +90,8 @@ final class Hbaes_Reisekosten_Status {
 	 * @return bool
 	 */
 	public static function darf_bearbeiten( object $reise, int $benutzer_id ): bool {
-		return (int) $reise->benutzer_id === $benutzer_id
+		return ! self::ist_archiviert( $reise )
+			&& (int) $reise->benutzer_id === $benutzer_id
 			&& self::ist_bearbeitbar( (string) $reise->status )
 			&& user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERFASSEN );
 	}
@@ -98,7 +99,8 @@ final class Hbaes_Reisekosten_Status {
 	/**
 	 * Darf der Benutzer die Reise (inkl. Belege) ansehen?
 	 *
-	 * Ersteller: immer. Genehmiger: alles außer Entwürfen. Abrechnung: genehmigt und erstattet.
+	 * Ersteller: immer. Genehmiger und Reisekosten-Admin: alles außer Entwürfen. Abrechnung: genehmigt und erstattet.
+	 * Hbaes_Reisekosten_Reisen::sichtbarkeit_sql() bildet dieselbe Regel in SQL ab – bei Änderungen beide anpassen.
 	 *
 	 * @param object $reise       Datensatz mit benutzer_id und status.
 	 * @param int    $benutzer_id Handelnder Benutzer.
@@ -111,7 +113,7 @@ final class Hbaes_Reisekosten_Status {
 			return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERFASSEN );
 		}
 
-		if ( self::ENTWURF !== $status && user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) ) {
+		if ( self::ENTWURF !== $status && ( user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) || user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN ) ) ) {
 			return true;
 		}
 
@@ -130,7 +132,7 @@ final class Hbaes_Reisekosten_Status {
 	public static function darf_wechseln( object $reise, string $neu, int $benutzer_id ): bool {
 		$alt = (string) $reise->status;
 
-		if ( ! isset( self::UEBERGAENGE[ $alt ][ $neu ] ) ) {
+		if ( self::ist_archiviert( $reise ) || ! isset( self::UEBERGAENGE[ $alt ][ $neu ] ) ) {
 			return false;
 		}
 
@@ -147,5 +149,48 @@ final class Hbaes_Reisekosten_Status {
 
 		// Vier-Augen-Prinzip: eigene Reisen nicht selbst genehmigen, ablehnen oder erstatten.
 		return ! $ist_ersteller;
+	}
+
+	/**
+	 * Ist die Reise archiviert (Jahresabschluss)? Archivierte Reisen sind schreibgeschützt.
+	 *
+	 * @param object $reise Datensatz.
+	 * @return bool
+	 */
+	public static function ist_archiviert( object $reise ): bool {
+		return ! empty( $reise->archiviert_am );
+	}
+
+	/**
+	 * Darf der Benutzer die Übersicht aller Reisen und das Archiv sehen?
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return bool
+	 */
+	public static function darf_uebersicht( int $benutzer_id ): bool {
+		return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN )
+			|| user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN )
+			|| user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN );
+	}
+
+	/**
+	 * Darf der Benutzer einen Jahresabschluss (Archivierung) auslösen? Abrechnung und Reisekosten-Admin.
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return bool
+	 */
+	public static function darf_archivieren( int $benutzer_id ): bool {
+		return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN )
+			|| user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN );
+	}
+
+	/**
+	 * Darf der Benutzer ein Archivjahr wieder öffnen? Nur der Reisekosten-Admin (und WP-Administratoren).
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return bool
+	 */
+	public static function darf_archiv_oeffnen( int $benutzer_id ): bool {
+		return user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN );
 	}
 }

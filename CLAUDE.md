@@ -24,7 +24,7 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   `rk_uebernachtungen` und `rk_belege` hängen über `reise_id` daran
 - `includes/class-hbaes-reisekosten-rollen.php`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`),
   Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung (+`hbaes_rk_erstatten`) und Reisekosten-Admin
-  (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten). WP-Administratoren haben alle Rechte.
+  (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen außer Entwürfen lesen). WP-Administratoren haben alle Rechte.
   Rechte nur über die `CAP_*`-Konstanten prüfen. Neue Rollen/Caps brauchen eine höhere `SCHEMA_VERSION`,
   sonst werden sie auf bestehenden Installationen nicht angelegt
 - `admin/class-hbaes-reisekosten-einstellungen.php`: Settings-API-Seite *Reisekosten → Einstellungen*
@@ -34,7 +34,8 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf` (nur der Ersteller).
   **Jede Statusänderung und jede Bearbeitung muss über `darf_wechseln()` bzw. `darf_bearbeiten()` laufen.**
   Bearbeiten geht nur im Entwurf. Niemand genehmigt, lehnt ab oder erstattet die eigene Reise (Vier-Augen-Prinzip).
-  `abgelehnt` ist endgültig
+  `abgelehnt` ist endgültig. Archivierte Reisen (`archiviert_am` gesetzt) sind komplett schreibgeschützt (`ist_archiviert()`).
+  Die Leseregel `darf_ansehen()` gibt es zusätzlich als SQL in `Reisen::sichtbarkeit_sql()` (für Übersicht/Archiv): **beide gemeinsam ändern**
 - Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in
   `Installer::standard_saetze()`). Mahlzeitenkürzung in Prozent der 24-Std.-Pauschale
 - Belege: Ordner aus der Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php, gedacht für **außerhalb des Webroots**),
@@ -94,6 +95,12 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   Genehmiger und Abrechnung öffnen eine Reise über dieselbe Detailseite (`&von=genehmigen|erstatten` steuert nur den Zurück-Link).
   Welche Buttons erscheinen, entscheidet allein `darf_wechseln()`. Die Listen holen die Daten über `Reisen::nach_status()`, eigene Reisen
   sind dort ausgeschlossen. Die Menüpunkte werden nur bei passender Capability registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
+- `admin/class-hbaes-reisekosten-uebersicht.php`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den
+  GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged`. Daten über `Reisen::suchen()` und `filter_werte()`. Der Menüeintrag
+  braucht genau eine Capability, deshalb `menue_capability()` (erste von genehmigen/erstatten/verwalten). Jahresabschluss über `Reisen::archivieren()`
+  (Abrechnung oder Admin, nur `ARCHIV_STATUS` = erstattet/abgelehnt mit Reisebeginn im Jahr, kein zukünftiges Jahr), Wieder-Öffnen über `archiv_oeffnen()`
+  (nur verwalten). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten). Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im
+  Trait `admin/trait-hbaes-reisekosten-seiten-hilfen.php`
 - Testskripte löschen nur die eigenen Testdaten und die während des Tests entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart),
   nie das ganze Protokoll. Das Aufräumen per `register_shutdown_function()` registrieren, damit es auch nach einem Abbruch läuft.
   Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen

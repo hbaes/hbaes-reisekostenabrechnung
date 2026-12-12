@@ -401,6 +401,10 @@ final class Hbaes_Reisekosten_Pdf {
 			$felder[] = array( 'Erstattet', sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->erstattet_am ) . ' Uhr', self::benutzername( (int) $reise->erstattet_von ) ) );
 		}
 
+		if ( ! empty( $reise->archiviert_am ) ) {
+			$felder[] = array( 'Archiviert', sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->archiviert_am ) . ' Uhr', self::benutzername( (int) $reise->archiviert_von ) ) );
+		}
+
 		if ( empty( $felder ) ) {
 			return;
 		}

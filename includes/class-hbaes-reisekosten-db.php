@@ -29,7 +29,7 @@ final class Hbaes_Reisekosten_Db {
 	 * Spalten, die auf WordPress-Benutzer-IDs verweisen (für die Prüfung beim Restore).
 	 */
 	public const BENUTZER_SPALTEN = array(
-		'reisen' => array( 'benutzer_id', 'entschieden_von', 'erstattet_von' ),
+		'reisen' => array( 'benutzer_id', 'entschieden_von', 'erstattet_von', 'archiviert_von' ),
 		'belege' => array( 'benutzer_id' ),
 	);
 

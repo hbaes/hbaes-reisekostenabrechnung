@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Installer {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '4';
+	public const SCHEMA_VERSION = '5';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -210,11 +210,15 @@ final class Hbaes_Reisekosten_Installer {
 				ablehnungsgrund text,
 				erstattet_von bigint(20) unsigned DEFAULT NULL,
 				erstattet_am datetime DEFAULT NULL,
+				archiviert_von bigint(20) unsigned DEFAULT NULL,
+				archiviert_am datetime DEFAULT NULL,
 				erstellt_am datetime NOT NULL,
 				geaendert_am datetime NOT NULL,
 				PRIMARY KEY  (id),
 				KEY benutzer_id (benutzer_id),
-				KEY status (status)
+				KEY status (status),
+				KEY beginn (beginn),
+				KEY archiviert_am (archiviert_am)
 			) {$collate};",
 
 			"CREATE TABLE {$fahrtkosten} (

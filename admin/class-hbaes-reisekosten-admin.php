@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once HBAES_REISEKOSTEN_DIR . 'admin/trait-hbaes-reisekosten-seiten-hilfen.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-reisen-seite.php';
+require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-uebersicht.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-einstellungen.php';
 require_once HBAES_REISEKOSTEN_DIR . 'admin/class-hbaes-reisekosten-protokoll.php';
 
@@ -37,6 +39,13 @@ final class Hbaes_Reisekosten_Admin {
 	private Hbaes_Reisekosten_Reisen_Seite $reisen;
 
 	/**
+	 * Übersicht und Archiv.
+	 *
+	 * @var Hbaes_Reisekosten_Uebersicht
+	 */
+	private Hbaes_Reisekosten_Uebersicht $uebersicht;
+
+	/**
 	 * Einstellungsseite.
 	 *
 	 * @var Hbaes_Reisekosten_Einstellungen
@@ -55,6 +64,7 @@ final class Hbaes_Reisekosten_Admin {
 	 */
 	public function __construct() {
 		$this->reisen        = new Hbaes_Reisekosten_Reisen_Seite();
+		$this->uebersicht    = new Hbaes_Reisekosten_Uebersicht();
 		$this->einstellungen = new Hbaes_Reisekosten_Einstellungen();
 		$this->protokoll     = new Hbaes_Reisekosten_Protokoll();
 	}
@@ -65,6 +75,7 @@ final class Hbaes_Reisekosten_Admin {
 	public function registrieren(): void {
 		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
 		$this->reisen->registrieren();
+		$this->uebersicht->registrieren();
 		$this->einstellungen->registrieren();
 		$this->protokoll->registrieren();
 	}
@@ -123,6 +134,27 @@ final class Hbaes_Reisekosten_Admin {
 				Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN,
 				Hbaes_Reisekosten_Reisen_Seite::SLUG_ERSTATTEN,
 				array( $this->reisen, 'seite_erstatten' )
+			);
+		}
+
+		// Übersicht und Archiv: für Genehmiger, Abrechnung und Reisekosten-Admin (Menü braucht genau eine Capability).
+		$cap = Hbaes_Reisekosten_Uebersicht::menue_capability();
+		if ( null !== $cap ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ),
+				__( 'Übersicht', 'hbaes-reisekostenabrechnung' ),
+				$cap,
+				Hbaes_Reisekosten_Uebersicht::SLUG,
+				array( $this->uebersicht, 'seite_uebersicht' )
+			);
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisekosten – Archiv', 'hbaes-reisekostenabrechnung' ),
+				__( 'Archiv', 'hbaes-reisekostenabrechnung' ),
+				$cap,
+				Hbaes_Reisekosten_Uebersicht::SLUG_ARCHIV,
+				array( $this->uebersicht, 'seite_archiv' )
 			);
 		}
 

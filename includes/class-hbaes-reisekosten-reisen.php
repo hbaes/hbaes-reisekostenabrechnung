@@ -72,7 +72,7 @@ final class Hbaes_Reisekosten_Reisen {
 	}
 
 	/**
-	 * Reisen anderer Benutzer in bestimmten Status (für Genehmiger und Abrechnung).
+	 * Reisen anderer Benutzer in bestimmten Status (für Genehmiger und Abrechnung), ohne archivierte.
 	 *
 	 * @param string[] $status          Status-Werte.
 	 * @param int      $ausser_benutzer Reisen dieses Benutzers auslassen (Vier-Augen-Prinzip).
@@ -95,7 +95,7 @@ final class Hbaes_Reisekosten_Reisen {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter und Richtung sind fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d ORDER BY %i $richtung, id $richtung LIMIT %d",
+				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
 				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ) ), $status, array( $ausser_benutzer, $sortierung, $limit ) )
 			)
 		);
@@ -121,6 +121,386 @@ final class Hbaes_Reisekosten_Reisen {
 				$ausser_benutzer
 			)
 		);
+	}
+
+	/**
+	 * Gefilterte Reisen für Übersicht und Archiv, nur die für den Benutzer sichtbaren.
+	 *
+	 * Filter: status (Status-Wert), jahr (Jahr des Reisebeginns), antragsteller (Benutzer-ID).
+	 *
+	 * @param array<string, mixed> $filter      Filterwerte.
+	 * @param int                  $benutzer_id Handelnder Benutzer.
+	 * @param bool                 $archiv      True: nur archivierte, false: nur nicht archivierte.
+	 * @param int                  $seite       Seite (ab 1).
+	 * @param int                  $pro_seite   Einträge je Seite.
+	 * @return array{reisen: object[], anzahl: int, summe: float}
+	 */
+	public static function suchen( array $filter, int $benutzer_id, bool $archiv, int $seite = 1, int $pro_seite = 50 ): array {
+		global $wpdb;
+
+		list( $bedingung, $werte ) = self::such_bedingung( $filter, $benutzer_id, $archiv );
+		$reisen_tabelle            = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+		$positionen                = array( Hbaes_Reisekosten_Db::tabelle( 'fahrtkosten' ), Hbaes_Reisekosten_Db::tabelle( 'verpflegung' ), Hbaes_Reisekosten_Db::tabelle( 'uebernachtungen' ) );
+		$pro_seite                 = max( 1, min( 200, $pro_seite ) );
+		$versatz                   = ( max( 1, $seite ) - 1 ) * $pro_seite;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		$anzahl = (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT COUNT(*) FROM %i r WHERE $bedingung", array_merge( array( $reisen_tabelle ), $werte ) )
+		);
+
+		// Summe je Reise über korrelierte Unterabfragen (läuft auf MariaDB und SQLite).
+		$reisen = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT r.*,
+					(SELECT COALESCE(SUM(p1.betrag), 0) FROM %i p1 WHERE p1.reise_id = r.id)
+					+ (SELECT COALESCE(SUM(p2.betrag), 0) FROM %i p2 WHERE p2.reise_id = r.id)
+					+ (SELECT COALESCE(SUM(p3.betrag), 0) FROM %i p3 WHERE p3.reise_id = r.id) AS summe
+				FROM %i r WHERE $bedingung ORDER BY r.beginn DESC, r.id DESC LIMIT %d OFFSET %d",
+				array_merge( $positionen, array( $reisen_tabelle ), $werte, array( $pro_seite, $versatz ) )
+			)
+		);
+
+		// Gesamtsumme aller Treffer (nicht nur der aktuellen Seite).
+		$summe = 0.0;
+		foreach ( $positionen as $tabelle ) {
+			$summe += (float) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id IN (SELECT r.id FROM %i r WHERE $bedingung)",
+					array_merge( array( $tabelle, $reisen_tabelle ), $werte )
+				)
+			);
+		}
+		// phpcs:enable
+
+		return array(
+			'reisen' => $reisen,
+			'anzahl' => $anzahl,
+			'summe'  => round( $summe, 2 ),
+		);
+	}
+
+	/**
+	 * Werte für die Filter-Auswahl: vorhandene Jahre und Antragsteller unter den sichtbaren Reisen.
+	 *
+	 * @param int  $benutzer_id Handelnder Benutzer.
+	 * @param bool $archiv      Archiv oder laufende Reisen.
+	 * @return array{jahre: int[], antragsteller: int[]}
+	 */
+	public static function filter_werte( int $benutzer_id, bool $archiv ): array {
+		global $wpdb;
+
+		list( $bedingung, $werte ) = self::such_bedingung( array(), $benutzer_id, $archiv );
+		$tabelle                   = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		$jahre = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT SUBSTR(r.beginn, 1, 4) AS jahr FROM %i r WHERE $bedingung ORDER BY jahr DESC", array_merge( array( $tabelle ), $werte ) ) );
+		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT r.benutzer_id FROM %i r WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
+		// phpcs:enable
+
+		return array(
+			'jahre'         => array_map( 'intval', $jahre ),
+			'antragsteller' => array_map( 'intval', $ids ),
+		);
+	}
+
+	/**
+	 * WHERE-Bedingung (Tabellenalias r) aus Sichtbarkeit, Archiv-Zustand und Filtern.
+	 *
+	 * @param array<string, mixed> $filter      Filterwerte.
+	 * @param int                  $benutzer_id Handelnder Benutzer.
+	 * @param bool                 $archiv      Archiv oder laufende Reisen.
+	 * @return array{0: string, 1: array<int, mixed>}
+	 */
+	private static function such_bedingung( array $filter, int $benutzer_id, bool $archiv ): array {
+		list( $sicht, $werte ) = self::sichtbarkeit_sql( $benutzer_id );
+		$teile                 = array( $sicht, $archiv ? 'r.archiviert_am IS NOT NULL' : 'r.archiviert_am IS NULL' );
+
+		$status = (string) ( $filter['status'] ?? '' );
+		if ( Hbaes_Reisekosten_Status::ist_gueltig( $status ) ) {
+			$teile[] = 'r.status = %s';
+			$werte[] = $status;
+		}
+
+		$jahr = (int) ( $filter['jahr'] ?? 0 );
+		if ( $jahr >= 2000 && $jahr <= 2100 ) {
+			$teile[] = 'r.beginn >= %s AND r.beginn < %s';
+			$werte[] = sprintf( '%04d-01-01 00:00:00', $jahr );
+			$werte[] = sprintf( '%04d-01-01 00:00:00', $jahr + 1 );
+		}
+
+		$antragsteller = (int) ( $filter['antragsteller'] ?? 0 );
+		if ( $antragsteller > 0 ) {
+			$teile[] = 'r.benutzer_id = %d';
+			$werte[] = $antragsteller;
+		}
+
+		return array( implode( ' AND ', $teile ), $werte );
+	}
+
+	/**
+	 * Sichtbarkeit als SQL (Alias r) – dieselbe Regel wie Hbaes_Reisekosten_Status::darf_ansehen().
+	 *
+	 * @param int $benutzer_id Handelnder Benutzer.
+	 * @return array{0: string, 1: array<int, mixed>}
+	 */
+	public static function sichtbarkeit_sql( int $benutzer_id ): array {
+		$teile = array();
+		$werte = array();
+
+		if ( user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERFASSEN ) ) {
+			$teile[] = 'r.benutzer_id = %d';
+			$werte[] = $benutzer_id;
+		}
+		if ( user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_GENEHMIGEN ) || user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_VERWALTEN ) ) {
+			$teile[] = 'r.status <> %s';
+			$werte[] = Hbaes_Reisekosten_Status::ENTWURF;
+		}
+		if ( user_can( $benutzer_id, Hbaes_Reisekosten_Rollen::CAP_ERSTATTEN ) ) {
+			$teile[] = 'r.status IN (%s, %s)';
+			$werte[] = Hbaes_Reisekosten_Status::GENEHMIGT;
+			$werte[] = Hbaes_Reisekosten_Status::ERSTATTET;
+		}
+
+		return array( empty( $teile ) ? '1 = 0' : '(' . implode( ' OR ', $teile ) . ')', $werte );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Archiv (Jahresabschluss)
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Status, die beim Jahresabschluss archiviert werden (abgeschlossene Reisen).
+	 */
+	public const ARCHIV_STATUS = array( Hbaes_Reisekosten_Status::ERSTATTET, Hbaes_Reisekosten_Status::ABGELEHNT );
+
+	/**
+	 * Jahre mit noch nicht archivierten Reisen: abgeschlossene (archivierbar) und offene je Jahr.
+	 *
+	 * @return array<int, array{archivierbar: int, offen: int, summe: float}> Jahr => Werte, neuestes zuerst.
+	 */
+	public static function archiv_kandidaten(): array {
+		global $wpdb;
+
+		$tabelle = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$zeilen = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT SUBSTR(beginn, 1, 4) AS jahr,
+					SUM(CASE WHEN status IN (%s, %s) THEN 1 ELSE 0 END) AS archivierbar,
+					SUM(CASE WHEN status IN (%s, %s) THEN 0 ELSE 1 END) AS offen
+				FROM %i WHERE archiviert_am IS NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
+				self::ARCHIV_STATUS[0],
+				self::ARCHIV_STATUS[1],
+				self::ARCHIV_STATUS[0],
+				self::ARCHIV_STATUS[1],
+				$tabelle
+			)
+		);
+
+		$ergebnis = array();
+		foreach ( $zeilen as $zeile ) {
+			$ergebnis[ (int) $zeile->jahr ] = array(
+				'archivierbar' => (int) $zeile->archivierbar,
+				'offen'        => (int) $zeile->offen,
+				'summe'        => self::jahres_summe( (int) $zeile->jahr, false ),
+			);
+		}
+
+		return $ergebnis;
+	}
+
+	/**
+	 * Bereits archivierte Jahre mit Anzahl, Summe und letzter Archivierung.
+	 *
+	 * @return array<int, array{anzahl: int, summe: float, zuletzt_am: string, zuletzt_von: int}> Jahr => Werte.
+	 */
+	public static function archivjahre(): array {
+		global $wpdb;
+
+		$tabelle = Hbaes_Reisekosten_Db::tabelle( 'reisen' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$zeilen = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT SUBSTR(beginn, 1, 4) AS jahr, COUNT(*) AS anzahl, MAX(archiviert_am) AS zuletzt_am
+				FROM %i WHERE archiviert_am IS NOT NULL GROUP BY SUBSTR(beginn, 1, 4) ORDER BY jahr DESC',
+				$tabelle
+			)
+		);
+
+		$ergebnis = array();
+		foreach ( $zeilen as $zeile ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$von = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT archiviert_von FROM %i WHERE archiviert_am = %s ORDER BY id DESC LIMIT 1', $tabelle, $zeile->zuletzt_am ) );
+
+			$ergebnis[ (int) $zeile->jahr ] = array(
+				'anzahl'      => (int) $zeile->anzahl,
+				'summe'       => self::jahres_summe( (int) $zeile->jahr, true ),
+				'zuletzt_am'  => (string) $zeile->zuletzt_am,
+				'zuletzt_von' => $von,
+			);
+		}
+
+		return $ergebnis;
+	}
+
+	/**
+	 * Summe der abgeschlossenen bzw. archivierten Reisen eines Jahres.
+	 *
+	 * @param int  $jahr    Jahr des Reisebeginns.
+	 * @param bool $archiv  True: archivierte Reisen, false: archivierbare (noch nicht archiviert).
+	 * @return float
+	 */
+	private static function jahres_summe( int $jahr, bool $archiv ): float {
+		global $wpdb;
+
+		$summe = 0.0;
+		foreach ( array( 'fahrtkosten', 'verpflegung', 'uebernachtungen' ) as $typ ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$summe += (float) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id IN (
+						SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND status IN (%s, %s) AND ' . ( $archiv ? 'archiviert_am IS NOT NULL' : 'archiviert_am IS NULL' ) . '
+					)',
+					Hbaes_Reisekosten_Db::tabelle( $typ ),
+					Hbaes_Reisekosten_Db::tabelle( 'reisen' ),
+					sprintf( '%04d-01-01 00:00:00', $jahr ),
+					sprintf( '%04d-01-01 00:00:00', $jahr + 1 ),
+					self::ARCHIV_STATUS[0],
+					self::ARCHIV_STATUS[1]
+				)
+			);
+		}
+
+		return round( $summe, 2 );
+	}
+
+	/**
+	 * Jahresabschluss: archiviert alle abgeschlossenen Reisen (erstattet, abgelehnt) mit Reisebeginn im Jahr.
+	 *
+	 * Offene Reisen des Jahres bleiben unberührt und können mit einem weiteren Abschluss nachgeholt werden.
+	 *
+	 * @param int $jahr        Jahr des Reisebeginns.
+	 * @param int $benutzer_id Handelnder Benutzer.
+	 * @return int|WP_Error Anzahl archivierter Reisen.
+	 */
+	public static function archivieren( int $jahr, int $benutzer_id ) {
+		global $wpdb;
+
+		if ( ! Hbaes_Reisekosten_Status::darf_archivieren( $benutzer_id ) ) {
+			self::zugriff_verweigert( 'Jahr archivieren', 0, $benutzer_id, array( 'jahr' => $jahr ) );
+			return new WP_Error( 'rk_zugriff', __( 'Den Jahresabschluss dürfen nur die Abrechnung und der Reisekosten-Admin auslösen.', 'hbaes-reisekostenabrechnung' ) );
+		}
+		if ( $jahr < 2000 || $jahr > (int) wp_date( 'Y' ) ) {
+			return new WP_Error( 'rk_jahr', __( 'Ungültiges Jahr.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$ids = self::jahres_ids( $jahr, false );
+		if ( empty( $ids ) ) {
+			return new WP_Error( 'rk_archiv_leer', __( 'In diesem Jahr gibt es keine abgeschlossenen Reisen, die noch nicht archiviert sind.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$jetzt       = current_time( 'mysql' );
+		$platzhalter = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter sind fest.
+		$anzahl = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i SET archiviert_am = %s, archiviert_von = %d WHERE id IN ( $platzhalter ) AND archiviert_am IS NULL AND status IN (%s, %s)",
+				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $jetzt, $benutzer_id ), $ids, self::ARCHIV_STATUS )
+			)
+		);
+		// phpcs:enable
+
+		if ( false === $anzahl ) {
+			Hbaes_Reisekosten_Log::fehler( 'datenbank', sprintf( 'Jahresabschluss %d fehlgeschlagen.', $jahr ), array( 'fehler' => $wpdb->last_error ) );
+			return new WP_Error( 'rk_datenbank', __( 'Die Archivierung ist fehlgeschlagen.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$offen = self::archiv_kandidaten()[ $jahr ]['offen'] ?? 0;
+		Hbaes_Reisekosten_Log::info(
+			'archiv',
+			sprintf( 'Jahresabschluss %d: %d Reise(n) archiviert%s.', $jahr, $anzahl, $offen ? sprintf( ', %d noch offen', $offen ) : '' ),
+			array(
+				'jahr'     => $jahr,
+				'reise_ids' => $ids,
+				'offen'    => $offen,
+			)
+		);
+
+		return (int) $anzahl;
+	}
+
+	/**
+	 * Öffnet ein Archivjahr wieder (nur Reisekosten-Admin): Die Reisen erscheinen wieder in den Listen.
+	 *
+	 * @param int $jahr        Jahr des Reisebeginns.
+	 * @param int $benutzer_id Handelnder Benutzer.
+	 * @return int|WP_Error Anzahl wieder geöffneter Reisen.
+	 */
+	public static function archiv_oeffnen( int $jahr, int $benutzer_id ) {
+		global $wpdb;
+
+		if ( ! Hbaes_Reisekosten_Status::darf_archiv_oeffnen( $benutzer_id ) ) {
+			self::zugriff_verweigert( 'Archivjahr öffnen', 0, $benutzer_id, array( 'jahr' => $jahr ) );
+			return new WP_Error( 'rk_zugriff', __( 'Ein Archivjahr darf nur der Reisekosten-Admin wieder öffnen.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$ids = self::jahres_ids( $jahr, true );
+		if ( empty( $ids ) ) {
+			return new WP_Error( 'rk_archiv_leer', __( 'Für dieses Jahr gibt es keine archivierten Reisen.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$platzhalter = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter sind fest.
+		$anzahl = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i SET archiviert_am = NULL, archiviert_von = NULL WHERE id IN ( $platzhalter )",
+				array_merge( array( Hbaes_Reisekosten_Db::tabelle( 'reisen' ) ), $ids )
+			)
+		);
+		// phpcs:enable
+
+		if ( false === $anzahl ) {
+			Hbaes_Reisekosten_Log::fehler( 'datenbank', sprintf( 'Archivjahr %d konnte nicht geöffnet werden.', $jahr ), array( 'fehler' => $wpdb->last_error ) );
+			return new WP_Error( 'rk_datenbank', __( 'Das Archivjahr konnte nicht geöffnet werden.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		Hbaes_Reisekosten_Log::warnung(
+			'archiv',
+			sprintf( 'Archivjahr %d wieder geöffnet: %d Reise(n).', $jahr, $anzahl ),
+			array(
+				'jahr'      => $jahr,
+				'reise_ids' => $ids,
+			)
+		);
+
+		return (int) $anzahl;
+	}
+
+	/**
+	 * IDs der archivierbaren (bzw. archivierten) Reisen eines Jahres.
+	 *
+	 * @param int  $jahr   Jahr des Reisebeginns.
+	 * @param bool $archiv True: archivierte, false: abgeschlossene, noch nicht archivierte.
+	 * @return int[]
+	 */
+	private static function jahres_ids( int $jahr, bool $archiv ): array {
+		global $wpdb;
+
+		$von = sprintf( '%04d-01-01 00:00:00', $jahr );
+		$bis = sprintf( '%04d-01-01 00:00:00', $jahr + 1 );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$ids = $archiv
+			? $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NOT NULL ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis ) )
+			: $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE beginn >= %s AND beginn < %s AND archiviert_am IS NULL AND status IN (%s, %s) ORDER BY id', Hbaes_Reisekosten_Db::tabelle( 'reisen' ), $von, $bis, self::ARCHIV_STATUS[0], self::ARCHIV_STATUS[1] ) );
+		// phpcs:enable
+
+		return array_map( 'intval', $ids );
 	}
 
 	/**
