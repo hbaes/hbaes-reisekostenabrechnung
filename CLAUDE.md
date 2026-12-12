@@ -72,7 +72,9 @@ Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` 
   Eine Zeitraumänderung wird abgelehnt, wenn Fahrten oder Übernachtungen danach außerhalb lägen
 - `includes/class-hbaes-reisekosten-berechnung.php`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine,
   Zwischentage große Pauschale; Kürzung in Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für
-  `pkw_privat` und `motorrad_privat`). Sätze werden beim Speichern in die Position übernommen
+  `pkw_privat` und `motorrad_privat`). Sätze werden beim Speichern in die Position übernommen. Die Reisedauer wird nicht gespeichert,
+  sondern über `dauer_minuten()` (echte Zeitspanne in `wp_timezone()`, Sommerzeit beachtet) und `dauer_text()` berechnet.
+  Neue Kopffelder (z. B. `mitreisende`) gehören in `Reisen::KOPF_FELDER` und `kopf_validieren()`, damit sie gespeichert und mit Alt/Neu protokolliert werden
 - `includes/class-hbaes-reisekosten-belege.php`: Upload über `hochladen()` (prüft `is_uploaded_file`), Ablage über
   `ablegen()`. Geprüft wird der echte Dateityp per `wp_check_filetype_and_ext` (PDF, JPG, PNG, max. 10 MB). Auf der Platte
   liegt die Datei als `<Jahr>/<32 Zufallszeichen>.<ext>`. Ausgeliefert wird nur über `ausliefern()` mit `darf_ansehen()`,

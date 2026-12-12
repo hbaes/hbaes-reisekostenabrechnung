@@ -64,12 +64,12 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	}
 
 	/**
-	 * Lädt das Skript für die Betragsberechnung nur auf der Hauptseite (Detail/Position bearbeiten).
+	 * Lädt das Skript (Betragsberechnung, Dauer-Vorschau) nur auf der Hauptseite und auf „Neue Reise“.
 	 *
 	 * @param string $hook_suffix Kennung der Admin-Seite.
 	 */
 	public function skripte_laden( string $hook_suffix ): void {
-		if ( 'toplevel_page_' . self::SLUG !== $hook_suffix ) {
+		if ( 'toplevel_page_' . self::SLUG !== $hook_suffix && ! str_ends_with( $hook_suffix, '_page_' . self::SLUG_NEU ) ) {
 			return;
 		}
 
@@ -351,11 +351,12 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 	 */
 	private function formular( ?object $reise ): void {
 		$werte = ! empty( $this->alte_eingabe ) ? $this->alte_eingabe : array(
-			'zweck'     => $reise->zweck ?? '',
-			'reiseziel' => $reise->reiseziel ?? '',
-			'beginn'    => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->beginn ) : '',
-			'ende'      => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->ende ) : '',
-			'bemerkung' => $reise->bemerkung ?? '',
+			'zweck'       => $reise->zweck ?? '',
+			'reiseziel'   => $reise->reiseziel ?? '',
+			'mitreisende' => $reise->mitreisende ?? '',
+			'beginn'      => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->beginn ) : '',
+			'ende'        => $reise ? mysql2date( 'Y-m-d\TH:i', $reise->ende ) : '',
+			'bemerkung'   => $reise->bemerkung ?? '',
 		);
 		?>
 		<h1><?php echo esc_html( $reise ? __( 'Reise bearbeiten', 'hbaes-reisekostenabrechnung' ) : __( 'Neue Reise', 'hbaes-reisekostenabrechnung' ) ); ?></h1>
@@ -368,11 +369,16 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><label for="rk-zweck"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></label></th>
-					<td><input type="text" id="rk-zweck" name="zweck" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) $werte['zweck'] ); ?>"></td>
+					<td><input type="text" id="rk-zweck" name="zweck" class="regular-text" maxlength="255" required placeholder="<?php esc_attr_e( 'z. B. Wettkampf, Lehrgang, Tagung', 'hbaes-reisekostenabrechnung' ); ?>" value="<?php echo esc_attr( (string) $werte['zweck'] ); ?>"></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="rk-reiseziel"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></label></th>
 					<td><input type="text" id="rk-reiseziel" name="reiseziel" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) $werte['reiseziel'] ); ?>"></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="rk-mitreisende"><?php esc_html_e( 'Mitreisende', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+					<td><input type="text" id="rk-mitreisende" name="mitreisende" class="regular-text" maxlength="255" value="<?php echo esc_attr( (string) ( $werte['mitreisende'] ?? '' ) ); ?>">
+						<p class="description"><?php esc_html_e( 'Optional. Mehrere Namen durch Komma trennen.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="rk-beginn"><?php esc_html_e( 'Beginn', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -381,7 +387,8 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 				</tr>
 				<tr>
 					<th scope="row"><label for="rk-ende"><?php esc_html_e( 'Ende', 'hbaes-reisekostenabrechnung' ); ?></label></th>
-					<td><input type="datetime-local" id="rk-ende" name="ende" required value="<?php echo esc_attr( (string) $werte['ende'] ); ?>"></td>
+					<td><input type="datetime-local" id="rk-ende" name="ende" required value="<?php echo esc_attr( (string) $werte['ende'] ); ?>">
+						<p class="description hbaes-rk-dauer" aria-live="polite"></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="rk-bemerkung"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -411,7 +418,11 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 
 		<table class="form-table" role="presentation">
 			<tr><th scope="row"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->reiseziel ); ?></td></tr>
+			<?php if ( '' !== (string) ( $reise->mitreisende ?? '' ) ) : ?>
+				<tr><th scope="row"><?php esc_html_e( 'Mitreisende', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->mitreisende ); ?></td></tr>
+			<?php endif; ?>
 			<tr><th scope="row"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Dauer', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende ) ) ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th><td><strong><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></strong></td></tr>
 			<?php if ( (int) $reise->benutzer_id !== $uid ) : ?>
 				<tr><th scope="row"><?php esc_html_e( 'Erfasst von', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td></tr>
@@ -947,11 +958,12 @@ final class Hbaes_Reisekosten_Reisen_Seite {
 		$id      = $this->post_int( 'reise_id' );
 		$uid     = get_current_user_id();
 		$eingabe = array(
-			'zweck'     => $this->post_text( 'zweck' ),
-			'reiseziel' => $this->post_text( 'reiseziel' ),
-			'beginn'    => $this->post_text( 'beginn' ),
-			'ende'      => $this->post_text( 'ende' ),
-			'bemerkung' => isset( $_POST['bemerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bemerkung'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- In anfrage_pruefen() geprüft.
+			'zweck'       => $this->post_text( 'zweck' ),
+			'reiseziel'   => $this->post_text( 'reiseziel' ),
+			'mitreisende' => $this->post_text( 'mitreisende' ),
+			'beginn'      => $this->post_text( 'beginn' ),
+			'ende'        => $this->post_text( 'ende' ),
+			'bemerkung'   => isset( $_POST['bemerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bemerkung'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- In anfrage_pruefen() geprüft.
 		);
 
 		$ergebnis = $id > 0

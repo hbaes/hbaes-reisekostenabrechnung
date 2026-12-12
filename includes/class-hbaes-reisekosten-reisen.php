@@ -31,7 +31,7 @@ final class Hbaes_Reisekosten_Reisen {
 	/**
 	 * Felder der Reise, die über das Formular geändert werden.
 	 */
-	private const KOPF_FELDER = array( 'zweck', 'reiseziel', 'beginn', 'ende', 'bemerkung' );
+	private const KOPF_FELDER = array( 'zweck', 'reiseziel', 'mitreisende', 'beginn', 'ende', 'bemerkung' );
 
 	/* ---------------------------------------------------------------------
 	 * Lesen
@@ -1173,11 +1173,12 @@ final class Hbaes_Reisekosten_Reisen {
 	 */
 	private static function kopf_validieren( array $eingabe ) {
 		$kopf = array(
-			'zweck'     => mb_substr( sanitize_text_field( (string) ( $eingabe['zweck'] ?? '' ) ), 0, 255 ),
-			'reiseziel' => mb_substr( sanitize_text_field( (string) ( $eingabe['reiseziel'] ?? '' ) ), 0, 255 ),
-			'beginn'    => self::zeitpunkt( (string) ( $eingabe['beginn'] ?? '' ) ),
-			'ende'      => self::zeitpunkt( (string) ( $eingabe['ende'] ?? '' ) ),
-			'bemerkung' => sanitize_textarea_field( (string) ( $eingabe['bemerkung'] ?? '' ) ),
+			'zweck'       => mb_substr( sanitize_text_field( (string) ( $eingabe['zweck'] ?? '' ) ), 0, 255 ),
+			'reiseziel'   => mb_substr( sanitize_text_field( (string) ( $eingabe['reiseziel'] ?? '' ) ), 0, 255 ),
+			'mitreisende' => mb_substr( sanitize_text_field( (string) ( $eingabe['mitreisende'] ?? '' ) ), 0, 255 ),
+			'beginn'      => self::zeitpunkt( (string) ( $eingabe['beginn'] ?? '' ) ),
+			'ende'        => self::zeitpunkt( (string) ( $eingabe['ende'] ?? '' ) ),
+			'bemerkung'   => sanitize_textarea_field( (string) ( $eingabe['bemerkung'] ?? '' ) ),
 		);
 
 		$fehler = array();

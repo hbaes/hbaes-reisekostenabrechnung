@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.6.0 |
+| Version | 0.7.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -14,7 +14,8 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 ## Funktionen
 
-- **Reisen erfassen:** Zweck, Ziel, Beginn und Ende. Dazu Fahrtkosten, Verpflegung, Übernachtungen und Belege
+- **Reisen erfassen:** Zweck (z. B. Wettkampf, Lehrgang, Tagung), Ziel, Mitreisende (optional), Beginn und Ende. Die Dauer in Stunden
+  wird daraus berechnet (Detailseite, PDF, CSV; im Formular als Vorschau). Dazu Fahrtkosten, Verpflegung, Übernachtungen und Belege
 - **Verpflegung:** Die Tage werden aus dem Reisezeitraum erzeugt (eintägig über 8 Std. sowie An- und Abreisetag 14 €,
   volle Tage 28 €). Gestellte Mahlzeiten werden gekürzt (Frühstück 20 %, Mittag- und Abendessen je 40 % der 24-Std.-Pauschale, höchstens bis 0 €)
 - **Fahrtkosten:** km-Geld für Privat-Pkw (0,30 €/km) und Privat-Motorrad (0,20 €/km) mit dem Button
@@ -87,6 +88,9 @@ Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Datei
 - [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
 
 ## Changelog
+
+### 0.7.0
+- Kopfdaten: Feld „Mitreisende“ (Schema 6), Beispiele beim Reisezweck, berechnete Dauer (Beginn bis Ende) auf Detailseite, im PDF und im CSV
 
 ### 0.6.0
 - CSV-Export für Übersicht und Archiv (alle Treffer der aktuellen Filter, mit Summen je Kostenart), Export im Protokoll

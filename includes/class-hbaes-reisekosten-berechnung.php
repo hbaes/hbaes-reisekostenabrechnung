@@ -101,6 +101,34 @@ final class Hbaes_Reisekosten_Berechnung {
 	}
 
 	/**
+	 * Dauer einer Reise in Minuten (echte Zeitspanne in der WP-Zeitzone, Sommerzeit berücksichtigt).
+	 *
+	 * @param string $beginn Lokale Zeit „Y-m-d H:i:s“.
+	 * @param string $ende   Lokale Zeit „Y-m-d H:i:s“.
+	 * @return int Minuten (0, wenn das Ende nicht nach dem Beginn liegt).
+	 */
+	public static function dauer_minuten( string $beginn, string $ende ): int {
+		$zeitzone = wp_timezone();
+		$start    = new DateTimeImmutable( $beginn, $zeitzone );
+		$schluss  = new DateTimeImmutable( $ende, $zeitzone );
+
+		return max( 0, intdiv( $schluss->getTimestamp() - $start->getTimestamp(), MINUTE_IN_SECONDS ) );
+	}
+
+	/**
+	 * Dauer als Text, z. B. „10 Std. 30 Min.“ oder „52 Std.“.
+	 *
+	 * @param int $minuten Minuten.
+	 * @return string
+	 */
+	public static function dauer_text( int $minuten ): string {
+		$stunden = intdiv( $minuten, 60 );
+		$rest    = $minuten % 60;
+
+		return 0 === $rest ? sprintf( '%d Std.', $stunden ) : sprintf( '%d Std. %d Min.', $stunden, $rest );
+	}
+
+	/**
 	 * Verpflegungstage für einen Reisezeitraum.
 	 *
 	 * Eintägig: Pauschale nur bei mehr als 8 Stunden Abwesenheit.

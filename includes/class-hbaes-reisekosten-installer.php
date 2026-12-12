@@ -18,7 +18,7 @@ final class Hbaes_Reisekosten_Installer {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '5';
+	public const SCHEMA_VERSION = '6';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -200,6 +200,7 @@ final class Hbaes_Reisekosten_Installer {
 				benutzer_id bigint(20) unsigned NOT NULL,
 				zweck varchar(255) NOT NULL DEFAULT '',
 				reiseziel varchar(255) NOT NULL DEFAULT '',
+				mitreisende varchar(255) NOT NULL DEFAULT '',
 				beginn datetime NOT NULL,
 				ende datetime NOT NULL,
 				status varchar(20) NOT NULL DEFAULT 'entwurf',

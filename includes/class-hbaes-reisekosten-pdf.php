@@ -210,9 +210,16 @@ final class Hbaes_Reisekosten_Pdf {
 		$felder = array(
 			array( 'Antragsteller', self::benutzername( (int) $reise->benutzer_id ) ),
 			array( 'Reiseziel', (string) $reise->reiseziel ),
+		);
+		if ( '' !== trim( (string) ( $reise->mitreisende ?? '' ) ) ) {
+			$felder[] = array( 'Mitreisende', (string) $reise->mitreisende );
+		}
+		array_push(
+			$felder,
 			array( 'Beginn', mysql2date( 'd.m.Y, H:i', $reise->beginn ) . ' Uhr' ),
 			array( 'Ende', mysql2date( 'd.m.Y, H:i', $reise->ende ) . ' Uhr' ),
-			array( 'Reise-Nr.', '#' . (int) $reise->id ),
+			array( 'Dauer', Hbaes_Reisekosten_Berechnung::dauer_text( Hbaes_Reisekosten_Berechnung::dauer_minuten( $reise->beginn, $reise->ende ) ) ),
+			array( 'Reise-Nr.', '#' . (int) $reise->id )
 		);
 		if ( '' !== trim( (string) $reise->bemerkung ) ) {
 			$felder[] = array( 'Bemerkung', (string) $reise->bemerkung );

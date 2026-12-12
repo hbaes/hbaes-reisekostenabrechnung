@@ -4,6 +4,7 @@
  * Button „Betrag berechnen“: Kilometer × Satz des gewählten Privatfahrzeugs.
  * Der Satz steht als data-km-satz an der <option>. Der Server rechnet beim
  * Speichern selbst nach – das hier ist nur eine Vorschau für die Eingabe.
+ * Außerdem: Dauer der Reise (Beginn bis Ende) unter dem Feld „Ende“.
  */
 ( function () {
 	'use strict';
@@ -115,4 +116,34 @@
 
 		aktualisieren( form );
 	} );
+
+	/**
+	 * Kopfdaten: Dauer zwischen Beginn und Ende als Vorschau (der Server rechnet bei der Anzeige selbst).
+	 */
+	( function () {
+		var beginn = document.getElementById( 'rk-beginn' );
+		var ende = document.getElementById( 'rk-ende' );
+		var ausgabe = document.querySelector( '.hbaes-rk-dauer' );
+
+		if ( ! beginn || ! ende || ! ausgabe ) {
+			return;
+		}
+
+		function dauer() {
+			var minuten = ( new Date( ende.value ) - new Date( beginn.value ) ) / 60000;
+
+			if ( ! beginn.value || ! ende.value || isNaN( minuten ) ) {
+				ausgabe.textContent = '';
+			} else if ( minuten <= 0 ) {
+				ausgabe.textContent = 'Das Ende muss nach dem Beginn liegen.';
+			} else {
+				minuten = Math.floor( minuten );
+				ausgabe.textContent = 'Dauer: ' + Math.floor( minuten / 60 ) + ' Std.' + ( minuten % 60 ? ' ' + ( minuten % 60 ) + ' Min.' : '' );
+			}
+		}
+
+		beginn.addEventListener( 'input', dauer );
+		ende.addEventListener( 'input', dauer );
+		dauer();
+	}() );
 }() );
