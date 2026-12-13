@@ -1,6 +1,6 @@
 <?php
 /**
- * Internes Protokoll (Tabelle hbaes_rk_log).
+ * Schreibt und liest Protokolleinträge (Tabelle hbaes_rk_log, Zeitpunkt in UTC).
  *
  * @package HbaesReisekosten
  */
@@ -13,12 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Schreibt und liest Protokolleinträge.
+ * Schreibt und liest Protokolleinträge (Tabelle hbaes_rk_log, Zeitpunkt in UTC).
  */
 final class Log {
 
 	public const INFO    = 'info';
+
 	public const WARNUNG = 'warnung';
+
 	public const FEHLER  = 'fehler';
 
 	/**
@@ -27,13 +29,22 @@ final class Log {
 	public const AUFBEWAHRUNG_TAGE = 90;
 
 	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param Datenbank $db Datenbankzugriff.
+	 */
+	public function __construct(
+		private readonly Datenbank $db,
+	) {}
+
+	/**
 	 * Löscht Einträge, die älter als AUFBEWAHRUNG_TAGE sind.
 	 *
 	 * @param int|null $jetzt Zeitpunkt für den Vergleich (für Tests), Standard: time().
 	 * @return int Anzahl gelöschter Einträge.
 	 */
-	public static function aufraeumen( ?int $jetzt = null ): int {
-		global $wpdb;
+	public function aufraeumen( ?int $jetzt = null ): int {
+		$wpdb = $this->db->wpdb;
 
 		$grenze = gmdate( 'Y-m-d H:i:s', ( $jetzt ?? time() ) - self::AUFBEWAHRUNG_TAGE * DAY_IN_SECONDS );
 
@@ -41,13 +52,13 @@ final class Log {
 		$anzahl = (int) $wpdb->query(
 			$wpdb->prepare(
 				'DELETE FROM %i WHERE zeitpunkt < %s',
-				Db::tabelle( Db::TABELLE_LOG ),
+				$this->db->tabelle( Datenbank::TABELLE_LOG ),
 				$grenze
 			)
 		);
 
 		if ( $anzahl > 0 ) {
-			self::info( 'wartung', sprintf( '%d Protokolleinträge gelöscht (älter als %d Tage).', $anzahl, self::AUFBEWAHRUNG_TAGE ) );
+			$this->info( 'wartung', sprintf( '%d Protokolleinträge gelöscht (älter als %d Tage).', $anzahl, self::AUFBEWAHRUNG_TAGE ) );
 		}
 
 		return $anzahl;
@@ -61,12 +72,12 @@ final class Log {
 	 * @param string               $nachricht Lesbare Meldung.
 	 * @param array<string, mixed> $kontext   Zusätzliche Daten (als JSON gespeichert).
 	 */
-	public static function schreiben( string $stufe, string $bereich, string $nachricht, array $kontext = array() ): void {
-		global $wpdb;
+	public function schreiben( string $stufe, string $bereich, string $nachricht, array $kontext = array() ): void {
+		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->insert(
-			Db::tabelle( Db::TABELLE_LOG ),
+			$this->db->tabelle( Datenbank::TABELLE_LOG ),
 			array(
 				'zeitpunkt'   => current_time( 'mysql', true ),
 				'stufe'       => $stufe,
@@ -86,8 +97,8 @@ final class Log {
 	 * @param string               $nachricht Meldung.
 	 * @param array<string, mixed> $kontext   Kontext.
 	 */
-	public static function info( string $bereich, string $nachricht, array $kontext = array() ): void {
-		self::schreiben( self::INFO, $bereich, $nachricht, $kontext );
+	public function info( string $bereich, string $nachricht, array $kontext = array() ): void {
+		$this->schreiben( self::INFO, $bereich, $nachricht, $kontext );
 	}
 
 	/**
@@ -97,8 +108,8 @@ final class Log {
 	 * @param string               $nachricht Meldung.
 	 * @param array<string, mixed> $kontext   Kontext.
 	 */
-	public static function warnung( string $bereich, string $nachricht, array $kontext = array() ): void {
-		self::schreiben( self::WARNUNG, $bereich, $nachricht, $kontext );
+	public function warnung( string $bereich, string $nachricht, array $kontext = array() ): void {
+		$this->schreiben( self::WARNUNG, $bereich, $nachricht, $kontext );
 	}
 
 	/**
@@ -108,8 +119,8 @@ final class Log {
 	 * @param string               $nachricht Meldung.
 	 * @param array<string, mixed> $kontext   Kontext.
 	 */
-	public static function fehler( string $bereich, string $nachricht, array $kontext = array() ): void {
-		self::schreiben( self::FEHLER, $bereich, $nachricht, $kontext );
+	public function fehler( string $bereich, string $nachricht, array $kontext = array() ): void {
+		$this->schreiben( self::FEHLER, $bereich, $nachricht, $kontext );
 	}
 
 	/**
@@ -118,15 +129,15 @@ final class Log {
 	 * @param int $anzahl Maximale Anzahl.
 	 * @return object[]
 	 */
-	public static function eintraege( int $anzahl = 200 ): array {
-		global $wpdb;
+	public function eintraege( int $anzahl = 200 ): array {
+		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				// Nach Zeitpunkt, da wiederhergestellte Einträge ihre alten IDs behalten.
 				'SELECT * FROM %i ORDER BY zeitpunkt DESC, id DESC LIMIT %d',
-				Db::tabelle( Db::TABELLE_LOG ),
+				$this->db->tabelle( Datenbank::TABELLE_LOG ),
 				$anzahl
 			)
 		);

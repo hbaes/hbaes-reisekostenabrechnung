@@ -1,7 +1,6 @@
 <?php
 /**
- * Backup bei Deinstallation, Wiederherstellung bei erneuter Installation
- * und automatisches Aufräumen alter Backups.
+ * Sichert Tabellen, Einstellungen und Belege vor dem Uninstall und spielt sie bei der Aktivierung wieder ein.
  *
  * @package HbaesReisekosten
  */
@@ -11,9 +10,11 @@ namespace Hbaes\Reisekosten\Installation;
 use DateTimeImmutable;
 use DateTimeZone;
 use FilesystemIterator;
-use Hbaes\Reisekosten\Infrastruktur\Db;
+use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
-use Hbaes\Reisekosten\Reisen\Reisen;
+use Hbaes\Reisekosten\Infrastruktur\Pfade;
+use Hbaes\Reisekosten\Reisen\ReiseRepository;
+use Hbaes\Reisekosten\Reisen\Saetze;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -23,18 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Sichert Tabellen, Einstellungen und Belege nach uploads/hbaes-reisekosten-backup/<Zeitstempel>/.
+ * Sichert Tabellen, Einstellungen und Belege vor dem Uninstall und spielt sie bei der Aktivierung wieder ein.
  *
  * Aufbau eines Backups:
  *   daten.json – Tabelleninhalte, Sätze, Benutzerzuordnung (ID => Login), Versionen
  *   belege/    – der verschobene Belegordner
  */
 final class Backup {
-
-	/**
-	 * Name des Backup-Ordners unterhalb von uploads.
-	 */
-	public const ORDNER = 'hbaes-reisekosten-backup';
 
 	/**
 	 * Dateiname der Datenbanksicherung.
@@ -67,39 +63,35 @@ final class Backup {
 	public const OPTION_WARNUNGEN = 'hbaes_reisekosten_restore_warnungen';
 
 	/**
-	 * Absoluter Pfad zum Backup-Basisordner (mit abschließendem Slash).
+	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * Konstante HBAES_REISEKOSTEN_BACKUP_DIR, sonst neben dem Belegordner – damit Backups
-	 * nicht im Webroot landen, wenn die Belege außerhalb liegen.
-	 *
-	 * @return string
+	 * @param Datenbank       $db     Datenbankzugriff.
+	 * @param Log             $log    Protokoll.
+	 * @param Pfade           $pfade  Beleg- und Backup-Ordner.
+	 * @param Saetze          $saetze Pauschalen und km-Sätze.
+	 * @param ReiseRepository $reisen Lesezugriff auf Reisen und Positionen.
 	 */
-	public static function basis_verzeichnis(): string {
-		$konstante = Installer::pfad_aus_konstante( 'HBAES_REISEKOSTEN_BACKUP_DIR' );
-		if ( null !== $konstante ) {
-			return $konstante;
-		}
-
-		return trailingslashit( dirname( untrailingslashit( Installer::belege_verzeichnis() ) ) ) . self::ORDNER . '/';
-	}
-
-	/* ---------------------------------------------------------------------
-	 * Backup erstellen
-	 * ------------------------------------------------------------------ */
+	public function __construct(
+		private readonly Datenbank $db,
+		private readonly Log $log,
+		private readonly Pfade $pfade,
+		private readonly Saetze $saetze,
+		private readonly ReiseRepository $reisen,
+	) {}
 
 	/**
 	 * Erstellt ein Backup. Nur bei Erfolg darf anschließend gelöscht werden.
 	 *
 	 * @return bool
 	 */
-	public static function erstellen(): bool {
-		global $wpdb;
+	public function erstellen(): bool {
+		$wpdb = $this->db->wpdb;
 
-		$basis = self::basis_verzeichnis();
+		$basis = $this->pfade->backup_verzeichnis();
 		if ( ! wp_mkdir_p( $basis ) ) {
 			return false;
 		}
-		Installer::verzeichnis_schuetzen( $basis );
+		$this->pfade->verzeichnis_schuetzen( $basis );
 
 		$ziel = $basis . gmdate( self::ZEITFORMAT ) . '/';
 		if ( ! wp_mkdir_p( $ziel ) ) {
@@ -109,18 +101,18 @@ final class Backup {
 		// 1. Datenbank als JSON sichern.
 		$daten = array(
 			'plugin_version' => defined( 'HBAES_REISEKOSTEN_VERSION' ) ? HBAES_REISEKOSTEN_VERSION : '',
-			'schema_version' => (string) get_option( Installer::OPTION_SCHEMA, '' ),
+			'schema_version' => (string) get_option( Schema::OPTION_SCHEMA, '' ),
 			'erstellt_am'    => gmdate( 'c' ),
-			'saetze'         => get_option( Installer::OPTION_SAETZE, array() ),
+			'saetze'         => get_option( Saetze::OPTION, array() ),
 			'tabellen'       => array(),
 			'benutzer'       => array(),
 		);
 
-		foreach ( Db::alle_tabellen() as $kurzname ) {
-			$tabelle = Db::tabelle( $kurzname );
+		foreach ( $this->db->alle_tabellen() as $kurzname ) {
+			$tabelle = $this->db->tabelle( $kurzname );
 
 			// Fehlende Tabelle (z. B. nie installiert) ist kein Fehler.
-			if ( ! self::tabelle_existiert( $tabelle ) ) {
+			if ( ! $this->tabelle_existiert( $tabelle ) ) {
 				$daten['tabellen'][ $kurzname ] = array();
 				continue;
 			}
@@ -134,7 +126,7 @@ final class Backup {
 		}
 
 		// Benutzerzuordnung ID => Login, damit beim Restore Abweichungen erkannt werden.
-		foreach ( array_keys( self::benutzer_referenzen( $daten['tabellen'] ) ) as $id ) {
+		foreach ( array_keys( $this->benutzer_referenzen( $daten['tabellen'] ) ) as $id ) {
 			$benutzer                          = get_userdata( $id );
 			$daten['benutzer'][ (string) $id ] = $benutzer ? $benutzer->user_login : null;
 		}
@@ -146,7 +138,7 @@ final class Backup {
 		}
 
 		// 2. Belegordner verschieben (falls vorhanden).
-		$belege = untrailingslashit( Installer::belege_verzeichnis() );
+		$belege = untrailingslashit( $this->pfade->belege_verzeichnis() );
 		if ( is_dir( $belege ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
 			if ( ! rename( $belege, $ziel . 'belege' ) ) {
@@ -157,17 +149,13 @@ final class Backup {
 		return true;
 	}
 
-	/* ---------------------------------------------------------------------
-	 * Wiederherstellen
-	 * ------------------------------------------------------------------ */
-
 	/**
 	 * Pfad zum neuesten, noch nicht wiederhergestellten Backup oder null.
 	 *
 	 * @return string|null
 	 */
-	public static function neuestes_backup(): ?string {
-		foreach ( self::backups() as $pfad => $info ) {
+	public function neuestes_backup(): ?string {
+		foreach ( $this->backups() as $pfad => $info ) {
 			if ( ! $info['wiederhergestellt'] && is_file( $pfad . self::DATEI_DATEN ) ) {
 				return $pfad;
 			}
@@ -181,31 +169,31 @@ final class Backup {
 	 *
 	 * @return bool True, wenn ein Backup eingespielt wurde.
 	 */
-	public static function wiederherstellen(): bool {
-		global $wpdb;
+	public function wiederherstellen(): bool {
+		$wpdb = $this->db->wpdb;
 
-		$backup = self::neuestes_backup();
-		if ( null === $backup || ! self::installation_ist_leer() ) {
+		$backup = $this->neuestes_backup();
+		if ( null === $backup || ! $this->installation_ist_leer() ) {
 			return false;
 		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$daten = json_decode( (string) file_get_contents( $backup . self::DATEI_DATEN ), true );
 		if ( ! is_array( $daten ) || ! isset( $daten['tabellen'] ) || ! is_array( $daten['tabellen'] ) ) {
-			Log::fehler( 'wiederherstellung', 'Backup ist unlesbar und wurde nicht eingespielt.', array( 'backup' => basename( $backup ) ) );
+			$this->log->fehler( 'wiederherstellung', 'Backup ist unlesbar und wurde nicht eingespielt.', array( 'backup' => basename( $backup ) ) );
 			return false;
 		}
 
 		// 1. Tabellen in einer Transaktion einspielen (inkl. früherer Log-Einträge).
 		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-		foreach ( Db::alle_tabellen() as $kurzname ) {
+		foreach ( $this->db->alle_tabellen() as $kurzname ) {
 			$zeilen = $daten['tabellen'][ $kurzname ] ?? array();
 			if ( empty( $zeilen ) || ! is_array( $zeilen ) ) {
 				continue;
 			}
 
-			$tabelle = Db::tabelle( $kurzname );
+			$tabelle = $this->db->tabelle( $kurzname );
 			// Nur Spalten übernehmen, die es im aktuellen Schema gibt.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$spalten = array_flip( $wpdb->get_col( $wpdb->prepare( 'DESCRIBE %i', $tabelle ) ) );
@@ -214,7 +202,7 @@ final class Backup {
 				$zeile = array_intersect_key( (array) $zeile, $spalten );
 
 				// Log-Einträge neu nummerieren: Die neue Installation hat evtl. schon eigene Einträge.
-				if ( Db::TABELLE_LOG === $kurzname ) {
+				if ( Datenbank::TABELLE_LOG === $kurzname ) {
 					unset( $zeile['id'] );
 				}
 
@@ -222,7 +210,7 @@ final class Backup {
 				if ( empty( $zeile ) || false === $wpdb->insert( $tabelle, $zeile ) ) {
 					$fehler = $wpdb->last_error;
 					$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					Log::fehler(
+					$this->log->fehler(
 						'wiederherstellung',
 						'Wiederherstellung abgebrochen, keine Daten übernommen.',
 						array(
@@ -239,41 +227,41 @@ final class Backup {
 		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		// Backups vor Schema 7 haben keine gespeicherte Dauer.
-		Reisen::dauer_nachtragen();
+		$this->reisen->dauer_nachtragen();
 
 		// 2. Sätze übernehmen.
 		if ( ! empty( $daten['saetze'] ) && is_array( $daten['saetze'] ) ) {
 			update_option(
-				Installer::OPTION_SAETZE,
-				array_merge( Installer::standard_saetze(), $daten['saetze'] ),
+				Saetze::OPTION,
+				array_merge( $this->saetze->standard(), $daten['saetze'] ),
 				false
 			);
 		}
 
 		// 3. Belegordner zurückverschieben (leeren Neuordner vorher entfernen).
 		if ( is_dir( $backup . 'belege' ) ) {
-			$belege = untrailingslashit( Installer::belege_verzeichnis() );
+			$belege = untrailingslashit( $this->pfade->belege_verzeichnis() );
 			if ( is_dir( $belege ) ) {
-				self::verzeichnis_loeschen( $belege );
+				$this->verzeichnis_loeschen( $belege );
 			}
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
 			if ( ! rename( $backup . 'belege', $belege ) ) {
-				Log::fehler( 'wiederherstellung', 'Belegordner konnte nicht zurückverschoben werden.', array( 'backup' => basename( $backup ) ) );
+				$this->log->fehler( 'wiederherstellung', 'Belegordner konnte nicht zurückverschoben werden.', array( 'backup' => basename( $backup ) ) );
 			}
 		}
 
 		// 4. Benutzer-IDs gegen Benutzernamen prüfen.
-		$warnungen = self::benutzer_pruefen( $daten );
+		$warnungen = $this->benutzer_pruefen( $daten );
 
 		// 5. Backup als wiederhergestellt markieren (bleibt bis zum Aufräumen erhalten).
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
 		rename( untrailingslashit( $backup ), untrailingslashit( $backup ) . self::SUFFIX_WIEDERHERGESTELLT );
 
 		$anzahl = array();
-		foreach ( Db::TABELLEN as $kurzname ) {
+		foreach ( Datenbank::TABELLEN as $kurzname ) {
 			$anzahl[ $kurzname ] = count( $daten['tabellen'][ $kurzname ] ?? array() );
 		}
-		Log::info(
+		$this->log->info(
 			'wiederherstellung',
 			sprintf( 'Backup %s wiederhergestellt (%d Warnungen).', basename( $backup ), $warnungen ),
 			array(
@@ -295,15 +283,15 @@ final class Backup {
 	 * @param array<string, mixed> $daten Dekodierte daten.json.
 	 * @return int Anzahl der Warnungen.
 	 */
-	private static function benutzer_pruefen( array $daten ): int {
-		$referenzen = self::benutzer_referenzen( $daten['tabellen'] );
+	private function benutzer_pruefen( array $daten ): int {
+		$referenzen = $this->benutzer_referenzen( $daten['tabellen'] );
 		if ( empty( $referenzen ) ) {
 			return 0;
 		}
 
 		// Backups vor Einführung der Zuordnung haben keinen Schlüssel „benutzer“.
 		if ( ! isset( $daten['benutzer'] ) || ! is_array( $daten['benutzer'] ) ) {
-			Log::warnung(
+			$this->log->warnung(
 				'wiederherstellung',
 				'Das Backup enthält keine Benutzerzuordnung, die Benutzer-IDs konnten nicht geprüft werden.',
 				array( 'benutzer_ids' => array_keys( $referenzen ) )
@@ -326,7 +314,7 @@ final class Backup {
 			);
 
 			if ( null === $login_backup ) {
-				Log::warnung(
+				$this->log->warnung(
 					'wiederherstellung',
 					sprintf( 'Zur Benutzer-ID %d ist im Backup kein Benutzername hinterlegt (%s), Zuordnung ungeprüft.', $id, $betrifft ),
 					$kontext
@@ -351,7 +339,7 @@ final class Backup {
 				? sprintf( 'Benutzer-ID %d („%s“) existiert nicht mehr, betrifft %s.', $id, $login_backup, $betrifft )
 				: sprintf( 'Benutzer-ID %d gehört jetzt „%s“ statt „%s“, betrifft %s.', $id, $login_aktuell, $login_backup, $betrifft );
 
-			Log::warnung( 'wiederherstellung', $nachricht . $hinweis, $kontext );
+			$this->log->warnung( 'wiederherstellung', $nachricht . $hinweis, $kontext );
 			++$warnungen;
 		}
 
@@ -364,10 +352,10 @@ final class Backup {
 	 * @param array<string, array<int, array<string, mixed>>> $tabellen Tabelleninhalte.
 	 * @return array<int, int> Benutzer-ID => Anzahl Datensätze.
 	 */
-	private static function benutzer_referenzen( array $tabellen ): array {
+	private function benutzer_referenzen( array $tabellen ): array {
 		$referenzen = array();
 
-		foreach ( Db::BENUTZER_SPALTEN as $kurzname => $spalten ) {
+		foreach ( Datenbank::BENUTZER_SPALTEN as $kurzname => $spalten ) {
 			foreach ( $tabellen[ $kurzname ] ?? array() as $zeile ) {
 				foreach ( $spalten as $spalte ) {
 					$id = (int) ( $zeile[ $spalte ] ?? 0 );
@@ -387,18 +375,18 @@ final class Backup {
 	 *
 	 * @return bool
 	 */
-	private static function installation_ist_leer(): bool {
-		global $wpdb;
+	private function installation_ist_leer(): bool {
+		$wpdb = $this->db->wpdb;
 
-		foreach ( Db::TABELLEN as $kurzname ) {
-			$tabelle = Db::tabelle( $kurzname );
+		foreach ( Datenbank::TABELLEN as $kurzname ) {
+			$tabelle = $this->db->tabelle( $kurzname );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $tabelle ) ) > 0 ) {
 				return false;
 			}
 		}
 
-		$belege = Installer::belege_verzeichnis();
+		$belege = $this->pfade->belege_verzeichnis();
 		if ( ! is_dir( $belege ) ) {
 			return true;
 		}
@@ -415,19 +403,15 @@ final class Backup {
 		return true;
 	}
 
-	/* ---------------------------------------------------------------------
-	 * Aufräumen (über Wartung)
-	 * ------------------------------------------------------------------ */
-
 	/**
 	 * Löscht Backups, die älter als AUFBEWAHRUNG sind. Das neueste bleibt immer erhalten.
 	 *
 	 * @param int|null $jetzt Zeitpunkt für den Vergleich (für Tests), Standard: time().
 	 * @return int Anzahl gelöschter Backups.
 	 */
-	public static function aufraeumen( ?int $jetzt = null ): int {
+	public function aufraeumen( ?int $jetzt = null ): int {
 		$jetzt     = $jetzt ?? time();
-		$backups   = self::backups();
+		$backups   = $this->backups();
 		$geloescht = 0;
 
 		// Das erste Element ist das neueste – überspringen.
@@ -436,14 +420,14 @@ final class Backup {
 				continue;
 			}
 
-			self::verzeichnis_loeschen( untrailingslashit( $pfad ) );
+			$this->verzeichnis_loeschen( untrailingslashit( $pfad ) );
 
 			if ( is_dir( $pfad ) ) {
-				Log::fehler( 'backup', sprintf( 'Altes Backup %s konnte nicht gelöscht werden.', basename( $pfad ) ) );
+				$this->log->fehler( 'backup', sprintf( 'Altes Backup %s konnte nicht gelöscht werden.', basename( $pfad ) ) );
 				continue;
 			}
 
-			Log::info(
+			$this->log->info(
 				'backup',
 				sprintf( 'Altes Backup %s gelöscht (älter als %d Tage).', basename( $pfad ), (int) ( self::AUFBEWAHRUNG / DAY_IN_SECONDS ) )
 			);
@@ -458,10 +442,10 @@ final class Backup {
 	 *
 	 * @return array<string, array{zeit: int, wiederhergestellt: bool}> Pfad (mit Slash) => Infos.
 	 */
-	private static function backups(): array {
+	private function backups(): array {
 		$backups = array();
 
-		foreach ( glob( self::basis_verzeichnis() . '*', GLOB_ONLYDIR ) ?: array() as $pfad ) {
+		foreach ( glob( $this->pfade->backup_verzeichnis() . '*', GLOB_ONLYDIR ) ?: array() as $pfad ) {
 			if ( ! preg_match( self::MUSTER_ORDNER, basename( $pfad ), $treffer ) ) {
 				continue;
 			}
@@ -479,18 +463,14 @@ final class Backup {
 		return $backups;
 	}
 
-	/* ---------------------------------------------------------------------
-	 * Hilfen
-	 * ------------------------------------------------------------------ */
-
 	/**
 	 * Prüft, ob eine Tabelle existiert.
 	 *
 	 * @param string $tabelle Vollständiger Tabellenname.
 	 * @return bool
 	 */
-	private static function tabelle_existiert( string $tabelle ): bool {
-		global $wpdb;
+	private function tabelle_existiert( string $tabelle ): bool {
+		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $tabelle === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $tabelle ) ) );
@@ -501,7 +481,7 @@ final class Backup {
 	 *
 	 * @param string $pfad Verzeichnis.
 	 */
-	private static function verzeichnis_loeschen( string $pfad ): void {
+	private function verzeichnis_loeschen( string $pfad ): void {
 		global $wp_filesystem;
 
 		require_once ABSPATH . 'wp-admin/includes/file.php';

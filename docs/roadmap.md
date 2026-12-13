@@ -81,6 +81,15 @@ Stand: Version 0.10.0.
 - [x] Papierkorb mit Wiederherstellen (Reisekosten-Admin), endgültiges Löschen nach 30 Tagen
 - [x] Veralteten Hinweis in `CLAUDE.md` korrigiert: Das Menü nutzt `hbaes_rk_erfassen` statt `manage_options`
 
+### Modernisierung der Code-Struktur (nach 0.10.0, ohne fachliche Änderung)
+
+- [x] Composer mit PSR-4-Autoloader, Namespace `Hbaes\Reisekosten\`, Klassen unter `src/`
+- [x] FPDF/FPDI per Composer, mit eigenem Skript nach `vendor-prefixed/` präfixiert (Konflikte mit anderen Plugins ausgeschlossen)
+- [x] Große Klassen aufgeteilt (Reisen → Repository, Services, Validierung, Archiv, Papierkorb; Installer → Schema, Migration, Deinstallation; Belege und PDF je nach Aufgabe)
+- [x] Instanzen mit Konstruktor-Injektion und kleinem Container statt statischer Klassen
+- [x] Admin: Seiten und Formular-Handler getrennt, HTML in Vorlagen unter `templates/admin/`
+- [x] Uninstall-Logik als Klasse `Installation\Deinstallation`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln

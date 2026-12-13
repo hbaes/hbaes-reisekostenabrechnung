@@ -1,6 +1,6 @@
 <?php
 /**
- * Berechnungen nach deutschem Reisekostenrecht (Inland).
+ * Verpflegungspauschalen, Mahlzeitenkürzung, Kilometergeld und Reisedauer (Regeln für Deutschland).
  *
  * @package HbaesReisekosten
  */
@@ -8,7 +8,6 @@
 namespace Hbaes\Reisekosten\Reisen;
 
 use DateTimeImmutable;
-use Hbaes\Reisekosten\Installation\Installer;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,13 +15,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Verpflegungspauschalen, Mahlzeitenkürzung und Kilometergeld.
+ * Verpflegungspauschalen, Mahlzeitenkürzung, Kilometergeld und Reisedauer (Regeln für Deutschland).
  */
 final class Berechnung {
 
 	public const TAGESART_EINTAEGIG = 'eintaegig';
+
 	public const TAGESART_ANREISE   = 'anreise';
+
 	public const TAGESART_ABREISE   = 'abreise';
+
 	public const TAGESART_VOLL      = 'voller_tag';
 
 	/**
@@ -34,25 +36,20 @@ final class Berechnung {
 	);
 
 	/**
-	 * Aktuelle Sätze (Einstellungen, ergänzt um Standardwerte).
+	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @return array<string, float>
+	 * @param Saetze $saetze Pauschalen und km-Sätze.
 	 */
-	public static function saetze(): array {
-		$gespeichert = get_option( Installer::OPTION_SAETZE, array() );
-
-		return array_map(
-			'floatval',
-			array_merge( Installer::standard_saetze(), is_array( $gespeichert ) ? $gespeichert : array() )
-		);
-	}
+	public function __construct(
+		private readonly Saetze $saetze,
+	) {}
 
 	/**
 	 * Anzeigenamen der Verkehrsmittel.
 	 *
 	 * @return array<string, string>
 	 */
-	public static function verkehrsmittel(): array {
+	public function verkehrsmittel(): array {
 		return array(
 			'pkw_privat'      => __( 'Privat-Pkw', 'hbaes-reisekostenabrechnung' ),
 			'motorrad_privat' => __( 'Privat-Motorrad/-Roller', 'hbaes-reisekostenabrechnung' ),
@@ -70,7 +67,7 @@ final class Berechnung {
 	 *
 	 * @return array<string, string>
 	 */
-	public static function tagesarten(): array {
+	public function tagesarten(): array {
 		return array(
 			self::TAGESART_EINTAEGIG => __( 'Eintägig', 'hbaes-reisekostenabrechnung' ),
 			self::TAGESART_ANREISE   => __( 'Anreisetag', 'hbaes-reisekostenabrechnung' ),
@@ -85,7 +82,7 @@ final class Berechnung {
 	 * @param string $verkehrsmittel Schlüssel.
 	 * @return bool
 	 */
-	public static function ist_km_abrechnung( string $verkehrsmittel ): bool {
+	public function ist_km_abrechnung( string $verkehrsmittel ): bool {
 		return isset( self::KM_VERKEHRSMITTEL[ $verkehrsmittel ] );
 	}
 
@@ -96,8 +93,8 @@ final class Berechnung {
 	 * @param float  $kilometer      Gefahrene Kilometer.
 	 * @return array{km_satz: float, betrag: float}
 	 */
-	public static function kilometergeld( string $verkehrsmittel, float $kilometer ): array {
-		$satz = self::saetze()[ self::KM_VERKEHRSMITTEL[ $verkehrsmittel ] ] ?? 0.0;
+	public function kilometergeld( string $verkehrsmittel, float $kilometer ): array {
+		$satz = $this->saetze->alle()[ self::KM_VERKEHRSMITTEL[ $verkehrsmittel ] ] ?? 0.0;
 
 		return array(
 			'km_satz' => round( $satz, 2 ),
@@ -112,7 +109,7 @@ final class Berechnung {
 	 * @param string $ende   Lokale Zeit „Y-m-d H:i:s“.
 	 * @return int Minuten (0, wenn das Ende nicht nach dem Beginn liegt).
 	 */
-	public static function dauer_minuten( string $beginn, string $ende ): int {
+	public function dauer_minuten( string $beginn, string $ende ): int {
 		$zeitzone = wp_timezone();
 		$start    = new DateTimeImmutable( $beginn, $zeitzone );
 		$schluss  = new DateTimeImmutable( $ende, $zeitzone );
@@ -126,7 +123,7 @@ final class Berechnung {
 	 * @param int $minuten Minuten.
 	 * @return string
 	 */
-	public static function dauer_text( int $minuten ): string {
+	public function dauer_text( int $minuten ): string {
 		$stunden = intdiv( $minuten, 60 );
 		$rest    = $minuten % 60;
 
@@ -143,11 +140,11 @@ final class Berechnung {
 	 * @param string $ende   Lokale Zeit „Y-m-d H:i:s“.
 	 * @return array<string, array{tagesart: string, pauschale: float}> Datum (Y-m-d) => Tag.
 	 */
-	public static function verpflegungstage( string $beginn, string $ende ): array {
+	public function verpflegungstage( string $beginn, string $ende ): array {
 		$zeitzone = wp_timezone();
 		$start    = new DateTimeImmutable( $beginn, $zeitzone );
 		$schluss  = new DateTimeImmutable( $ende, $zeitzone );
-		$saetze   = self::saetze();
+		$saetze   = $this->saetze->alle();
 
 		if ( $schluss <= $start ) {
 			return array();
@@ -203,8 +200,8 @@ final class Berechnung {
 	 * @param float $pauschale   Tagespauschale.
 	 * @return float
 	 */
-	public static function kuerzung( bool $fruehstueck, bool $mittagessen, bool $abendessen, float $pauschale ): float {
-		$saetze = self::saetze();
+	public function kuerzung( bool $fruehstueck, bool $mittagessen, bool $abendessen, float $pauschale ): float {
+		$saetze = $this->saetze->alle();
 		$basis  = $saetze['verpflegung_24h'];
 
 		$kuerzung = ( $fruehstueck ? $basis * $saetze['kuerzung_fruehstueck_pct'] / 100 : 0 )

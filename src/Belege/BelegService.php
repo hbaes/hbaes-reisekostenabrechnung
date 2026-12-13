@@ -1,17 +1,18 @@
 <?php
 /**
- * Belege: Upload, geschützte Ablage, Download, Löschen.
+ * Ablage, Prüfung und Löschen von Belegdateien im geschützten Belegordner.
  *
  * @package HbaesReisekosten
  */
 
 namespace Hbaes\Reisekosten\Belege;
 
-use Hbaes\Reisekosten\Infrastruktur\Db;
+use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
-use Hbaes\Reisekosten\Installation\Installer;
-use Hbaes\Reisekosten\Reisen\Reisen;
-use Hbaes\Reisekosten\Reisen\Status;
+use Hbaes\Reisekosten\Infrastruktur\Pfade;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
+use Hbaes\Reisekosten\Reisen\Fehler;
+use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use WP_Error;
 
 // Direkten Aufruf der Datei verhindern.
@@ -20,9 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Verwaltet Belegdateien im geschützten Ordner und die Tabelle hbaes_rk_belege.
+ * Ablage, Prüfung und Löschen von Belegdateien im geschützten Belegordner.
  */
-final class Belege {
+final class BelegService {
 
 	/**
 	 * Maximale Dateigröße.
@@ -32,41 +33,32 @@ final class Belege {
 	/**
 	 * Erlaubte Dateitypen (Endungen => MIME-Typ) für wp_check_filetype_and_ext().
 	 */
-	private const MIME_TYPEN = array(
+	public const MIME_TYPEN = array(
 		'pdf'          => 'application/pdf',
 		'jpg|jpeg|jpe' => 'image/jpeg',
 		'png'          => 'image/png',
 	);
 
 	/**
-	 * Belege einer Reise.
+	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param int $reise_id Reise-ID.
-	 * @return object[]
+	 * @param Datenbank       $db     Datenbankzugriff.
+	 * @param Log             $log    Protokoll.
+	 * @param Pfade           $pfade  Beleg- und Backup-Ordner.
+	 * @param Berechtigungen  $rechte Rechteprüfung.
+	 * @param ReiseRepository $reisen Lesezugriff auf Reisen und Positionen.
+	 * @param Fehler          $fehler Fehlermeldungen der Fachlogik.
+	 * @param BelegRepository $belege Lesezugriff auf Belege.
 	 */
-	public static function fuer_reise( int $reise_id ): array {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY hochgeladen_am, id', Db::tabelle( 'belege' ), $reise_id )
-		);
-	}
-
-	/**
-	 * Ein Beleg oder null.
-	 *
-	 * @param int $id Beleg-ID.
-	 * @return object|null
-	 */
-	public static function holen( int $id ): ?object {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$beleg = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', Db::tabelle( 'belege' ), $id ) );
-
-		return $beleg ?: null;
-	}
+	public function __construct(
+		private readonly Datenbank $db,
+		private readonly Log $log,
+		private readonly Pfade $pfade,
+		private readonly Berechtigungen $rechte,
+		private readonly ReiseRepository $reisen,
+		private readonly Fehler $fehler,
+		private readonly BelegRepository $belege,
+	) {}
 
 	/**
 	 * Verarbeitet einen Upload aus $_FILES.
@@ -77,10 +69,10 @@ final class Belege {
 	 * @param int                  $benutzer_id  Handelnder Benutzer.
 	 * @return int|WP_Error Beleg-ID.
 	 */
-	public static function hochladen( int $reise_id, array $datei, string $beschreibung, int $benutzer_id ) {
+	public function hochladen( int $reise_id, array $datei, string $beschreibung, int $benutzer_id ) {
 		$fehler = (int) ( $datei['error'] ?? UPLOAD_ERR_NO_FILE );
 		if ( UPLOAD_ERR_OK !== $fehler ) {
-			return new WP_Error( 'rk_upload', self::upload_fehlertext( $fehler ) );
+			return new WP_Error( 'rk_upload', $this->upload_fehlertext( $fehler ) );
 		}
 
 		$tmp = (string) ( $datei['tmp_name'] ?? '' );
@@ -88,7 +80,7 @@ final class Belege {
 			return new WP_Error( 'rk_upload', __( 'Ungültiger Upload.', 'hbaes-reisekostenabrechnung' ) );
 		}
 
-		return self::ablegen( $reise_id, $tmp, (string) ( $datei['name'] ?? '' ), $beschreibung, $benutzer_id, true );
+		return $this->ablegen( $reise_id, $tmp, (string) ( $datei['name'] ?? '' ), $beschreibung, $benutzer_id, true );
 	}
 
 	/**
@@ -102,15 +94,15 @@ final class Belege {
 	 * @param bool   $ist_upload   True: move_uploaded_file(), sonst copy().
 	 * @return int|WP_Error Beleg-ID.
 	 */
-	public static function ablegen( int $reise_id, string $quelle, string $originalname, string $beschreibung, int $benutzer_id, bool $ist_upload = false ) {
-		global $wpdb;
+	public function ablegen( int $reise_id, string $quelle, string $originalname, string $beschreibung, int $benutzer_id, bool $ist_upload = false ) {
+		$wpdb = $this->db->wpdb;
 
-		$reise = Reisen::holen( $reise_id );
+		$reise = $this->reisen->holen( $reise_id );
 		if ( null === $reise ) {
 			return new WP_Error( 'rk_nicht_gefunden', __( 'Die Reise wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
 		}
-		if ( ! Status::darf_bearbeiten( $reise, $benutzer_id ) ) {
-			return Reisen::zugriff_verweigert( 'Beleg hochladen', $reise_id, $benutzer_id );
+		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
+			return $this->fehler->zugriff_verweigert( 'Beleg hochladen', $reise_id, $benutzer_id );
 		}
 
 		$groesse = is_file( $quelle ) ? (int) filesize( $quelle ) : 0;
@@ -133,7 +125,7 @@ final class Belege {
 
 		// Ablage unter <Jahr>/<Zufallsname>.<Endung> – nie unter dem Originalnamen.
 		$unterordner = gmdate( 'Y' );
-		$verzeichnis = Installer::belege_verzeichnis() . $unterordner . '/';
+		$verzeichnis = $this->pfade->belege_verzeichnis() . $unterordner . '/';
 		if ( ! wp_mkdir_p( $verzeichnis ) ) {
 			return new WP_Error( 'rk_upload', __( 'Der Belegordner konnte nicht angelegt werden.', 'hbaes-reisekostenabrechnung' ) );
 		}
@@ -158,16 +150,16 @@ final class Belege {
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		if ( false === $wpdb->insert( Db::tabelle( 'belege' ), $daten ) ) {
+		if ( false === $wpdb->insert( $this->db->tabelle( 'belege' ), $daten ) ) {
 			wp_delete_file( $ziel );
-			Log::fehler( 'datenbank', 'Beleg konnte nicht gespeichert werden.', array( 'fehler' => $wpdb->last_error ) );
+			$this->log->fehler( 'datenbank', 'Beleg konnte nicht gespeichert werden.', array( 'fehler' => $wpdb->last_error ) );
 			return new WP_Error( 'rk_datenbank', __( 'Der Beleg konnte nicht gespeichert werden.', 'hbaes-reisekostenabrechnung' ) );
 		}
 
 		$id = (int) $wpdb->insert_id;
-		Reisen::beruehren( $reise_id );
+		$this->reisen->beruehren( $reise_id );
 
-		Log::info(
+		$this->log->info(
 			'beleg',
 			sprintf( 'Beleg #%d „%s“ zu Reise #%d hochgeladen (%s).', $id, $name, $reise_id, size_format( $groesse ) ),
 			array( 'beleg_id' => $id ) + $daten
@@ -182,69 +174,15 @@ final class Belege {
 	 * @param object $beleg Beleg.
 	 * @return string|null
 	 */
-	public static function pfad( object $beleg ): ?string {
-		$basis = realpath( Installer::belege_verzeichnis() );
-		$pfad  = realpath( Installer::belege_verzeichnis() . $beleg->dateipfad );
+	public function pfad( object $beleg ): ?string {
+		$basis = realpath( $this->pfade->belege_verzeichnis() );
+		$pfad  = realpath( $this->pfade->belege_verzeichnis() . $beleg->dateipfad );
 
 		if ( false === $basis || false === $pfad || ! str_starts_with( $pfad, $basis . DIRECTORY_SEPARATOR ) || ! is_file( $pfad ) ) {
 			return null;
 		}
 
 		return $pfad;
-	}
-
-	/**
-	 * Liefert einen Beleg nach Rechteprüfung als Download aus und beendet die Anfrage.
-	 *
-	 * @param int $id          Beleg-ID.
-	 * @param int $benutzer_id Handelnder Benutzer.
-	 */
-	public static function ausliefern( int $id, int $benutzer_id ): void {
-		$beleg = self::holen( $id );
-		$reise = $beleg ? Reisen::holen( (int) $beleg->reise_id ) : null;
-
-		if ( null === $beleg || null === $reise ) {
-			wp_die( esc_html__( 'Beleg nicht gefunden.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 404 ) );
-		}
-
-		if ( ! Status::darf_ansehen( $reise, $benutzer_id ) ) {
-			Reisen::zugriff_verweigert( 'Beleg herunterladen', (int) $reise->id, $benutzer_id, array( 'beleg_id' => $id ) );
-			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
-		}
-
-		$pfad = self::pfad( $beleg );
-		if ( null === $pfad ) {
-			Log::fehler(
-				'beleg',
-				sprintf( 'Belegdatei zu Beleg #%d fehlt.', $id ),
-				array(
-					'reise_id'  => (int) $reise->id,
-					'dateipfad' => $beleg->dateipfad,
-				)
-			);
-			wp_die( esc_html__( 'Die Belegdatei ist nicht vorhanden.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 404 ) );
-		}
-
-		Log::info(
-			'beleg',
-			sprintf( 'Beleg #%d „%s“ der Reise #%d heruntergeladen.', $id, $beleg->dateiname_original, (int) $reise->id ),
-			array(
-				'reise_id' => (int) $reise->id,
-				'beleg_id' => $id,
-			)
-		);
-
-		$dateiname = str_replace( array( '"', "\r", "\n", '\\' ), '', $beleg->dateiname_original );
-
-		nocache_headers();
-		header( 'Content-Type: ' . ( in_array( $beleg->mime_typ, self::MIME_TYPEN, true ) ? $beleg->mime_typ : 'application/octet-stream' ) );
-		header( 'Content-Disposition: attachment; filename="' . $dateiname . '"; filename*=UTF-8\'\'' . rawurlencode( $dateiname ) );
-		header( 'Content-Length: ' . (string) filesize( $pfad ) );
-		header( 'X-Content-Type-Options: nosniff' );
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
-		readfile( $pfad );
-		exit;
 	}
 
 	/**
@@ -256,21 +194,21 @@ final class Belege {
 	 * @param int $benutzer_id Handelnder Benutzer.
 	 * @return true|WP_Error
 	 */
-	public static function loeschen( int $reise_id, int $id, int $benutzer_id ) {
-		$reise = Reisen::holen( $reise_id );
-		$beleg = self::holen( $id );
+	public function loeschen( int $reise_id, int $id, int $benutzer_id ) {
+		$reise = $this->reisen->holen( $reise_id );
+		$beleg = $this->belege->holen( $id );
 
 		if ( null === $reise || null === $beleg || (int) $beleg->reise_id !== $reise_id ) {
 			return new WP_Error( 'rk_nicht_gefunden', __( 'Beleg nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
 		}
-		if ( ! Status::darf_bearbeiten( $reise, $benutzer_id ) ) {
-			return Reisen::zugriff_verweigert( 'Beleg löschen', $reise_id, $benutzer_id, array( 'beleg_id' => $id ) );
+		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
+			return $this->fehler->zugriff_verweigert( 'Beleg löschen', $reise_id, $benutzer_id, array( 'beleg_id' => $id ) );
 		}
 
-		self::entfernen( $beleg );
-		Reisen::beruehren( $reise_id );
+		$this->entfernen( $beleg );
+		$this->reisen->beruehren( $reise_id );
 
-		Log::info(
+		$this->log->info(
 			'beleg',
 			sprintf( 'Beleg #%d „%s“ der Reise #%d gelöscht.', $id, $beleg->dateiname_original, $reise_id ),
 			array(
@@ -287,35 +225,35 @@ final class Belege {
 	 *
 	 * @param object $beleg Beleg.
 	 */
-	private static function entfernen( object $beleg ): void {
-		global $wpdb;
+	private function entfernen( object $beleg ): void {
+		$wpdb = $this->db->wpdb;
 
-		foreach ( Reisen::POSITIONEN as $typ ) {
+		foreach ( ReiseRepository::POSITIONEN as $typ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->update( Db::tabelle( $typ ), array( 'beleg_id' => null ), array( 'beleg_id' => (int) $beleg->id ) );
+			$wpdb->update( $this->db->tabelle( $typ ), array( 'beleg_id' => null ), array( 'beleg_id' => (int) $beleg->id ) );
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->update( Db::tabelle( 'belege' ), array( 'geloescht_am' => current_time( 'mysql' ) ), array( 'id' => (int) $beleg->id ), array( '%s' ), array( '%d' ) );
+		$wpdb->update( $this->db->tabelle( 'belege' ), array( 'geloescht_am' => current_time( 'mysql' ) ), array( 'id' => (int) $beleg->id ), array( '%s' ), array( '%d' ) );
 	}
 
 	/**
-	 * Löscht Belege endgültig (Datei und Datensatz). Nur für Reisen::papierkorb_leeren(), ohne Rechteprüfung.
+	 * Löscht Belege endgültig (Datei und Datensatz). Nur für Papierkorb::papierkorb_leeren(), ohne Rechteprüfung.
 	 *
 	 * @param string            $bedingung Feste WHERE-Bedingung mit Platzhaltern, z. B. 'reise_id = %d'.
 	 * @param array<int, mixed> $werte     Werte für die Platzhalter.
 	 * @return int Anzahl gelöschter Datensätze.
 	 */
-	public static function endgueltig_loeschen( string $bedingung, array $werte ): int {
-		global $wpdb;
+	public function endgueltig_loeschen( string $bedingung, array $werte ): int {
+		$wpdb = $this->db->wpdb;
 
-		$tabelle = Db::tabelle( 'belege' );
+		$tabelle = $this->db->tabelle( 'belege' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bedingung ist fest im Code.
 		$belege = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
 		$anzahl = 0;
 
 		foreach ( $belege as $beleg ) {
-			$pfad = self::pfad( $beleg );
+			$pfad = $this->pfad( $beleg );
 			if ( null !== $pfad ) {
 				wp_delete_file( $pfad );
 			}
@@ -332,7 +270,7 @@ final class Belege {
 	 * @param int $code UPLOAD_ERR_*.
 	 * @return string
 	 */
-	private static function upload_fehlertext( int $code ): string {
+	private function upload_fehlertext( int $code ): string {
 		return match ( $code ) {
 			UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => __( 'Die Datei ist zu groß.', 'hbaes-reisekostenabrechnung' ),
 			UPLOAD_ERR_PARTIAL                        => __( 'Die Datei wurde nur teilweise hochgeladen.', 'hbaes-reisekostenabrechnung' ),

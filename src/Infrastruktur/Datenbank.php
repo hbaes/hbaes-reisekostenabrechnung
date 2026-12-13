@@ -1,6 +1,6 @@
 <?php
 /**
- * Tabellennamen und Datenbank-Hilfen.
+ * Zugriff auf $wpdb und die Namen der eigenen Tabellen.
  *
  * @package HbaesReisekosten
  */
@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten\Infrastruktur;
 
 use InvalidArgumentException;
+use wpdb;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,9 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Zentrale Stelle für die Namen der eigenen Tabellen.
+ * Zugriff auf $wpdb und die Namen der eigenen Tabellen.
  */
-final class Db {
+final class Datenbank {
 
 	/**
 	 * Präfix der eigenen Tabellen nach dem WP-Präfix (ab Schema 9).
@@ -48,11 +49,18 @@ final class Db {
 	);
 
 	/**
+	 * Konstruktor.
+	 *
+	 * @param wpdb $wpdb WordPress-Datenbankobjekt.
+	 */
+	public function __construct( public readonly wpdb $wpdb ) {}
+
+	/**
 	 * Alle eigenen Tabellen inkl. Log (für Backup und Deinstallation).
 	 *
 	 * @return string[]
 	 */
-	public static function alle_tabellen(): array {
+	public function alle_tabellen(): array {
 		return array_merge( self::TABELLEN, array( self::TABELLE_LOG ) );
 	}
 
@@ -63,10 +71,10 @@ final class Db {
 	 * @return string
 	 * @throws InvalidArgumentException Bei unbekanntem Kurznamen.
 	 */
-	public static function tabelle( string $kurzname ): string {
-		global $wpdb;
+	public function tabelle( string $kurzname ): string {
+		$wpdb = $this->wpdb;
 
-		if ( ! in_array( $kurzname, self::alle_tabellen(), true ) ) {
+		if ( ! in_array( $kurzname, $this->alle_tabellen(), true ) ) {
 			throw new InvalidArgumentException( 'Unbekannte Tabelle: ' . esc_html( $kurzname ) );
 		}
 
@@ -80,10 +88,10 @@ final class Db {
 	 * @return string
 	 * @throws InvalidArgumentException Bei unbekanntem Kurznamen.
 	 */
-	public static function alte_tabelle( string $kurzname ): string {
-		global $wpdb;
+	public function alte_tabelle( string $kurzname ): string {
+		$wpdb = $this->wpdb;
 
-		if ( ! in_array( $kurzname, self::alle_tabellen(), true ) ) {
+		if ( ! in_array( $kurzname, $this->alle_tabellen(), true ) ) {
 			throw new InvalidArgumentException( 'Unbekannte Tabelle: ' . esc_html( $kurzname ) );
 		}
 
@@ -96,8 +104,8 @@ final class Db {
 	 * @param string $tabelle Vollständiger Tabellenname.
 	 * @return bool
 	 */
-	public static function existiert( string $tabelle ): bool {
-		global $wpdb;
+	public function existiert( string $tabelle ): bool {
+		$wpdb = $this->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $tabelle === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $tabelle ) ) );

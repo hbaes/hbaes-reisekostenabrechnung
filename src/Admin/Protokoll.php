@@ -1,6 +1,6 @@
 <?php
 /**
- * Protokollseite (internes Log).
+ * Zeigt die neuesten Einträge aus hbaes_rk_log und den Hinweis nach einer Wiederherstellung.
  *
  * @package HbaesReisekosten
  */
@@ -21,6 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Protokoll {
 
+	use Vorlagen;
+
 	/**
 	 * Slug der Protokollseite.
 	 */
@@ -30,6 +32,15 @@ final class Protokoll {
 	 * Anzahl angezeigter Einträge.
 	 */
 	private const ANZAHL = 200;
+
+	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param Log $log Protokoll.
+	 */
+	public function __construct(
+		private readonly Log $log,
+	) {}
 
 	/**
 	 * Hooks registrieren.
@@ -80,63 +91,13 @@ final class Protokoll {
 
 		delete_option( Backup::OPTION_WARNUNGEN );
 
-		$eintraege = Log::eintraege( self::ANZAHL );
+		$eintraege = $this->log->eintraege( self::ANZAHL );
 		$stufen    = array(
 			Log::INFO    => __( 'Info', 'hbaes-reisekostenabrechnung' ),
 			Log::WARNUNG => __( 'Warnung', 'hbaes-reisekostenabrechnung' ),
 			Log::FEHLER  => __( 'Fehler', 'hbaes-reisekostenabrechnung' ),
 		);
-		?>
-		<div class="wrap">
-			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<p>
-				<?php
-				/* translators: %d: Anzahl Einträge. */
-				echo esc_html( sprintf( __( 'Die neuesten %d Einträge.', 'hbaes-reisekostenabrechnung' ), self::ANZAHL ) );
-				?>
-			</p>
-			<table class="widefat striped">
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'Zeitpunkt', 'hbaes-reisekostenabrechnung' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Stufe', 'hbaes-reisekostenabrechnung' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Bereich', 'hbaes-reisekostenabrechnung' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Meldung', 'hbaes-reisekostenabrechnung' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Ausgelöst von', 'hbaes-reisekostenabrechnung' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-				<?php if ( empty( $eintraege ) ) : ?>
-					<tr><td colspan="5"><?php esc_html_e( 'Keine Einträge vorhanden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
-				<?php endif; ?>
-				<?php foreach ( $eintraege as $eintrag ) : ?>
-					<?php
-					$benutzer = (int) $eintrag->benutzer_id > 0 ? get_userdata( (int) $eintrag->benutzer_id ) : false;
-					$farbe    = array(
-						Log::WARNUNG => '#996800',
-						Log::FEHLER  => '#d63638',
-					)[ $eintrag->stufe ] ?? 'inherit';
-					?>
-					<tr>
-						<td><?php echo esc_html( get_date_from_gmt( $eintrag->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
-						<td style="color: <?php echo esc_attr( $farbe ); ?>; font-weight: 600;">
-							<?php echo esc_html( $stufen[ $eintrag->stufe ] ?? $eintrag->stufe ); ?>
-						</td>
-						<td><?php echo esc_html( $eintrag->bereich ); ?></td>
-						<td>
-							<?php echo esc_html( $eintrag->nachricht ); ?>
-							<?php if ( ! empty( $eintrag->kontext ) ) : ?>
-								<details><summary><?php esc_html_e( 'Details', 'hbaes-reisekostenabrechnung' ); ?></summary>
-									<pre style="white-space: pre-wrap;"><?php echo esc_html( (string) wp_json_encode( json_decode( $eintrag->kontext ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ); ?></pre>
-								</details>
-							<?php endif; ?>
-						</td>
-						<td><?php echo esc_html( $benutzer ? $benutzer->user_login : __( 'System', 'hbaes-reisekostenabrechnung' ) ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php
+
+		$this->vorlage( 'protokoll/seite-ausgeben', get_defined_vars() );
 	}
 }

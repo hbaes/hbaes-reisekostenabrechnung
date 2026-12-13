@@ -1,6 +1,6 @@
 <?php
 /**
- * Tägliche Wartung per WP-Cron.
+ * Täglicher Cron: alte Backups, alte Protokolleinträge und abgelaufene Einträge im Papierkorb löschen.
  *
  * @package HbaesReisekosten
  */
@@ -8,7 +8,7 @@
 namespace Hbaes\Reisekosten\Installation;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
-use Hbaes\Reisekosten\Reisen\Reisen;
+use Hbaes\Reisekosten\Reisen\Papierkorb;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Räumt täglich alte Backups und alte Protokolleinträge auf.
+ * Täglicher Cron: alte Backups, alte Protokolleinträge und abgelaufene Einträge im Papierkorb löschen.
  */
 final class Wartung {
 
@@ -31,9 +31,22 @@ final class Wartung {
 	private const ALTER_HOOK = 'hbaes_reisekosten_backups_aufraeumen';
 
 	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param Log        $log        Protokoll.
+	 * @param Papierkorb $papierkorb Gelöschte Reisen.
+	 * @param Backup     $backup     Backup und Wiederherstellung.
+	 */
+	public function __construct(
+		private readonly Log $log,
+		private readonly Papierkorb $papierkorb,
+		private readonly Backup $backup,
+	) {}
+
+	/**
 	 * Plant die tägliche Wartung ein, falls noch nicht geschehen.
 	 */
-	public static function planen(): void {
+	public function planen(): void {
 		if ( wp_next_scheduled( self::ALTER_HOOK ) ) {
 			wp_clear_scheduled_hook( self::ALTER_HOOK );
 		}
@@ -46,7 +59,7 @@ final class Wartung {
 	/**
 	 * Entfernt alle geplanten Termine (Deaktivierung/Deinstallation).
 	 */
-	public static function planung_entfernen(): void {
+	public function planung_entfernen(): void {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::ALTER_HOOK );
 	}
@@ -54,9 +67,9 @@ final class Wartung {
 	/**
 	 * Führt die Wartung aus.
 	 */
-	public static function ausfuehren(): void {
-		Backup::aufraeumen();
-		Log::aufraeumen();
-		Reisen::papierkorb_leeren();
+	public function ausfuehren(): void {
+		$this->backup->aufraeumen();
+		$this->log->aufraeumen();
+		$this->papierkorb->papierkorb_leeren();
 	}
 }

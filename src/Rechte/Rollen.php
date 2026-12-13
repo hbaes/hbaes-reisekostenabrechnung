@@ -1,6 +1,6 @@
 <?php
 /**
- * Rollen und Capabilities.
+ * Rechtegruppen Nutzer, Genehmiger, Abrechnung und Reisekosten-Admin.
  *
  * @package HbaesReisekosten
  */
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Definiert die Rechtegruppen Nutzer, Genehmiger, Abrechnung und Admin.
+ * Rechtegruppen Nutzer, Genehmiger, Abrechnung und Reisekosten-Admin.
  */
 final class Rollen {
 
@@ -30,8 +30,11 @@ final class Rollen {
 	public const CAP_VERWALTEN = 'hbaes_rk_verwalten';
 
 	public const ROLLE_NUTZER     = 'hbaes_rk_nutzer';
+
 	public const ROLLE_GENEHMIGER = 'hbaes_rk_genehmiger';
+
 	public const ROLLE_ABRECHNUNG = 'hbaes_rk_abrechnung';
+
 	public const ROLLE_ADMIN      = 'hbaes_rk_admin';
 
 	/**
@@ -88,7 +91,7 @@ final class Rollen {
 	/**
 	 * Legt Rollen an bzw. ergänzt fehlende Capabilities. Bestehende Anpassungen bleiben erhalten.
 	 */
-	public static function einrichten(): void {
+	public function einrichten(): void {
 		foreach ( self::rollen() as $slug => $definition ) {
 			$rolle = get_role( $slug );
 
@@ -116,7 +119,7 @@ final class Rollen {
 	/**
 	 * Entfernt Rollen und Capabilities (nur bei Deinstallation).
 	 */
-	public static function entfernen(): void {
+	public function entfernen(): void {
 		foreach ( array_keys( self::rollen() ) as $slug ) {
 			remove_role( $slug );
 		}

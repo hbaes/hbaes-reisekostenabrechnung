@@ -29,7 +29,7 @@ define( 'HBAES_REISEKOSTEN_URL', plugin_dir_url( __FILE__ ) );
 // Composer-Autoloader (PSR-4 für src/, präfixierte FPDF/FPDI aus vendor-prefixed/).
 require_once HBAES_REISEKOSTEN_DIR . 'vendor/autoload.php';
 
-register_activation_hook( __FILE__, array( \Hbaes\Reisekosten\Installation\Installer::class, 'aktivieren' ) );
-register_deactivation_hook( __FILE__, array( \Hbaes\Reisekosten\Installation\Installer::class, 'deaktivieren' ) );
+register_activation_hook( __FILE__, array( \Hbaes\Reisekosten\Plugin::instanz(), 'aktivieren' ) );
+register_deactivation_hook( __FILE__, array( \Hbaes\Reisekosten\Plugin::instanz(), 'deaktivieren' ) );
 
 \Hbaes\Reisekosten\Plugin::instanz()->starten();

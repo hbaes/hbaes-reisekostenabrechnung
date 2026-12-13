@@ -1,0 +1,120 @@
+<?php
+/**
+ * Vorlage: ReisenSeite::positions_formular()
+ *
+ * Wird über vorlage() im Kontext der Seite eingebunden: $this ist die Seite,
+ * die lokalen Variablen der Methode stehen zur Verfügung.
+ *
+ * @package HbaesReisekosten
+ */
+
+namespace Hbaes\Reisekosten\Admin;
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo 'fahrtkosten' === $typ ? ' class="hbaes-rk-fahrt"' : ''; ?>>
+	<input type="hidden" name="action" value="hbaes_rk_position_speichern">
+	<input type="hidden" name="typ" value="<?php echo esc_attr( $typ ); ?>">
+	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
+	<input type="hidden" name="pos_id" value="<?php echo esc_attr( (string) ( $position->id ?? 0 ) ); ?>">
+	<?php wp_nonce_field( 'hbaes_rk_position_speichern_' . $reise->id ); ?>
+	<table class="form-table" role="presentation">
+		<?php if ( 'spesen' === $typ ) : ?>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'spesenart' ) ); ?>"><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="text" id="<?php echo esc_attr( $feld_id( 'spesenart' ) ); ?>" name="spesenart" class="regular-text" maxlength="255" required placeholder="<?php esc_attr_e( 'z. B. Startgeld', 'hbaes-reisekostenabrechnung' ); ?>" value="<?php echo esc_attr( (string) ( $werte['spesenart'] ?? '' ) ); ?>"></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0.01" step="0.01" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>"></td>
+			</tr>
+		<?php else : ?>
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'fahrtkosten' === $typ ? __( 'Datum', 'hbaes-reisekostenabrechnung' ) : __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
+			<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( (string) ( $werte['datum'] ?? $von ) ); ?>"></td>
+		</tr>
+		<?php if ( 'fahrtkosten' === $typ ) : ?>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'verkehrsmittel' ) ); ?>"><?php esc_html_e( 'Verkehrsmittel', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td>
+					<select id="<?php echo esc_attr( $feld_id( 'verkehrsmittel' ) ); ?>" name="verkehrsmittel">
+						<?php foreach ( $this->berechnung->verkehrsmittel() as $schluessel => $name ) : ?>
+							<?php $km_satz = $this->berechnung->ist_km_abrechnung( $schluessel ) ? $this->berechnung->kilometergeld( $schluessel, 1 )['km_satz'] : null; ?>
+							<option value="<?php echo esc_attr( $schluessel ); ?>"<?php echo null !== $km_satz ? ' data-km-satz="' . esc_attr( number_format( $km_satz, 2, '.', '' ) ) . '"' : ''; ?> <?php selected( (string) ( $werte['verkehrsmittel'] ?? 'pkw_privat' ), $schluessel ); ?>><?php echo esc_html( $name ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'strecke' ) ); ?>"><?php esc_html_e( 'Strecke', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="text" id="<?php echo esc_attr( $feld_id( 'strecke' ) ); ?>" name="strecke" class="regular-text" maxlength="255" required placeholder="<?php esc_attr_e( 'z. B. Linz – München', 'hbaes-reisekostenabrechnung' ); ?>" value="<?php echo esc_attr( (string) ( $werte['strecke'] ?? '' ) ); ?>"></td>
+			</tr>
+			<tr class="hbaes-rk-km-zeile">
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>"><?php esc_html_e( 'Kilometer', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>" name="kilometer" min="0" step="0.1" class="small-text" value="<?php echo esc_attr( (string) ( $werte['kilometer'] ?? '' ) ); ?>">
+					<button type="button" class="button hbaes-rk-berechnen" hidden
+						data-vorlage="<?php /* translators: Platzhalter %km, %satz, %betrag – bitte unverändert lassen. */ esc_attr_e( '%km km × %satz €/km = %betrag €', 'hbaes-reisekostenabrechnung' ); ?>"><?php esc_html_e( 'Betrag berechnen', 'hbaes-reisekostenabrechnung' ); ?></button>
+					<span class="hbaes-rk-berechnung" aria-live="polite" style="margin-left:.5em;font-weight:600"></span>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: Satz Pkw, 2: Satz Motorrad. */
+								__( 'Nur bei Privatfahrzeug: Betrag = Kilometer × Satz (Pkw %1$s €/km, Motorrad %2$s €/km).', 'hbaes-reisekostenabrechnung' ),
+								number_format_i18n( $saetze['km_pkw'], 2 ),
+								number_format_i18n( $saetze['km_motorrad'], 2 )
+							)
+						);
+						?>
+					</p></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0" step="0.01" class="small-text" value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>">
+					<p class="description"><?php esc_html_e( 'Bei Bahn, Flug, Taxi usw.: Betrag laut Beleg. Bei Privatfahrzeug wird der Betrag beim Speichern immer aus Kilometern × Satz berechnet.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+			</tr>
+		<?php else : ?>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'naechte' ) ); ?>"><?php esc_html_e( 'Nächte', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'naechte' ) ); ?>" name="naechte" min="1" step="1" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['naechte'] ?? 1 ) ); ?>"></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'unterkunft' ) ); ?>"><?php esc_html_e( 'Unterkunft', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="text" id="<?php echo esc_attr( $feld_id( 'unterkunft' ) ); ?>" name="unterkunft" class="regular-text" maxlength="255" required value="<?php echo esc_attr( (string) ( $werte['unterkunft'] ?? '' ) ); ?>"></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>"><?php esc_html_e( 'Betrag (€)', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0" step="0.01" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>"></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Frühstück', 'hbaes-reisekostenabrechnung' ); ?></th>
+				<td><label><input type="checkbox" name="fruehstueck_inklusive" value="1" <?php checked( ! empty( $werte['fruehstueck_inklusive'] ) ); ?>> <?php esc_html_e( 'im Preis enthalten', 'hbaes-reisekostenabrechnung' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Dann bitte das Frühstück zusätzlich im Abschnitt Verpflegung als gestellt markieren.', 'hbaes-reisekostenabrechnung' ); ?></p></td>
+			</tr>
+		<?php endif; ?>
+		<?php endif; ?>
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'beleg' ) ); ?>"><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+			<td>
+				<select id="<?php echo esc_attr( $feld_id( 'beleg' ) ); ?>" name="beleg_id">
+					<option value="0"><?php esc_html_e( '– kein Beleg –', 'hbaes-reisekostenabrechnung' ); ?></option>
+					<?php foreach ( $belege as $beleg ) : ?>
+						<option value="<?php echo esc_attr( (string) $beleg->id ); ?>" <?php selected( (int) ( $werte['beleg_id'] ?? 0 ), (int) $beleg->id ); ?>>
+							<?php echo esc_html( $beleg->dateiname_original . ( '' !== $beleg->beschreibung ? ' – ' . $beleg->beschreibung : '' ) ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+				<?php if ( 'spesen' === $typ ) : ?>
+					<p class="description"><?php esc_html_e( 'Optional – Spesen brauchen keinen Beleg.', 'hbaes-reisekostenabrechnung' ); ?></p>
+				<?php endif; ?>
+				<?php if ( empty( $belege ) ) : ?>
+					<p class="description"><?php esc_html_e( 'Belege zuerst unten im Abschnitt „Belege“ hochladen.', 'hbaes-reisekostenabrechnung' ); ?></p>
+				<?php endif; ?>
+			</td>
+		</tr>
+	</table>
+	<?php submit_button( $position ? __( 'Position speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Hinzufügen', 'hbaes-reisekostenabrechnung' ), $position ? 'primary' : 'secondary' ); ?>
+</form>

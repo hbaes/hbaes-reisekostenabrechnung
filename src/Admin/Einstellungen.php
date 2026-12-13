@@ -1,15 +1,16 @@
 <?php
 /**
- * Einstellungsseite (Pauschalen und Kilometersätze).
+ * Settings-API-Seite für die Grundeinstellungen der Reisekostenabrechnung.
  *
  * @package HbaesReisekosten
  */
 
 namespace Hbaes\Reisekosten\Admin;
 
-use Hbaes\Reisekosten\Installation\Installer;
+use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Rechte\Rollen;
+use Hbaes\Reisekosten\Reisen\Saetze;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Einstellungen {
 
+	use Vorlagen;
+
 	/**
 	 * Slug der Einstellungsseite.
 	 */
@@ -30,6 +33,19 @@ final class Einstellungen {
 	 * Settings-API-Gruppe (option_page).
 	 */
 	public const GRUPPE = 'hbaes_reisekosten_einstellungen';
+
+	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param Pfade       $pfade       Beleg- und Backup-Ordner.
+	 * @param Saetze      $saetze      Pauschalen und km-Sätze.
+	 * @param Speicherort $speicherort Umzug der Ordner.
+	 */
+	public function __construct(
+		private readonly Pfade $pfade,
+		private readonly Saetze $saetze,
+		private readonly Speicherort $speicherort,
+	) {}
 
 	/**
 	 * Hooks registrieren.
@@ -58,7 +74,7 @@ final class Einstellungen {
 	}
 
 	/**
-	 * Felddefinitionen. Schlüssel entsprechen denen aus Installer::standard_saetze().
+	 * Felddefinitionen. Schlüssel entsprechen denen aus Saetze::standard().
 	 *
 	 * @return array<string, array{label: string, abschnitt: string, einheit: string, max: float|null, hinweis: string}>
 	 */
@@ -124,11 +140,11 @@ final class Einstellungen {
 	public function einstellungen_registrieren(): void {
 		register_setting(
 			self::GRUPPE,
-			Installer::OPTION_SAETZE,
+			Saetze::OPTION,
 			array(
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'bereinigen' ),
-				'default'           => Installer::standard_saetze(),
+				'default'           => $this->saetze->standard(),
 				'show_in_rest'      => false,
 			)
 		);
@@ -158,10 +174,10 @@ final class Einstellungen {
 	 * @return array<string, float>
 	 */
 	private function saetze(): array {
-		$gespeichert = get_option( Installer::OPTION_SAETZE, array() );
+		$gespeichert = get_option( Saetze::OPTION, array() );
 
 		return array_merge(
-			Installer::standard_saetze(),
+			$this->saetze->standard(),
 			is_array( $gespeichert ) ? $gespeichert : array()
 		);
 	}
@@ -179,7 +195,7 @@ final class Einstellungen {
 		printf(
 			'<input type="number" id="%1$s" name="%2$s[%3$s]" value="%4$s" min="0"%5$s step="0.01" class="small-text"> %6$s',
 			esc_attr( $args['label_for'] ),
-			esc_attr( Installer::OPTION_SAETZE ),
+			esc_attr( Saetze::OPTION ),
 			esc_attr( $schluessel ),
 			esc_attr( number_format( (float) $wert, 2, '.', '' ) ),
 			null !== $feld['max'] ? ' max="' . esc_attr( (string) $feld['max'] ) . '"' : '',
@@ -222,7 +238,7 @@ final class Einstellungen {
 
 		if ( ! empty( $fehler ) ) {
 			add_settings_error(
-				Installer::OPTION_SAETZE,
+				Saetze::OPTION,
 				'hbaes_rk_ungueltig',
 				sprintf(
 					/* translators: %s: Liste der Feldnamen. */
@@ -242,21 +258,8 @@ final class Einstellungen {
 		if ( ! current_user_can( Rollen::CAP_VERWALTEN ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ) );
 		}
-		?>
-		<div class="wrap">
-			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<?php settings_errors(); ?>
-			<p><?php esc_html_e( 'Die Sätze gelten für neu erfasste Positionen. Bereits gespeicherte Positionen behalten ihre Werte.', 'hbaes-reisekostenabrechnung' ); ?></p>
-			<form action="options.php" method="post">
-				<?php
-				settings_fields( self::GRUPPE );
-				do_settings_sections( self::SEITEN_SLUG );
-				submit_button();
-				?>
-			</form>
-			<?php $this->speicherorte_ausgeben(); ?>
-		</div>
-		<?php
+
+		$this->vorlage( 'einstellungen/seite-ausgeben', get_defined_vars() );
 	}
 
 	/**
@@ -273,46 +276,8 @@ final class Einstellungen {
 				'konstante' => 'HBAES_REISEKOSTEN_BACKUP_DIR',
 			),
 		);
-		$pfade = Speicherort::aktuelle_pfade();
-		?>
-		<h2><?php esc_html_e( 'Speicherorte', 'hbaes-reisekostenabrechnung' ); ?></h2>
-		<p><?php esc_html_e( 'Festgelegt in wp-config.php. Bei einer Änderung werden vorhandene Dateien beim nächsten Aufruf des Backends automatisch verschoben.', 'hbaes-reisekostenabrechnung' ); ?></p>
-		<table class="widefat striped" style="max-width:900px">
-			<tbody>
-			<?php foreach ( $orte as $art => $ort ) : ?>
-				<?php
-				$pfad        = $pfade[ $art ];
-				$im_webroot  = Speicherort::im_webroot( $pfad );
-				$schreibbar  = Speicherort::beschreibbar( $pfad );
-				$aus_konst   = null !== Installer::pfad_aus_konstante( $ort['konstante'] );
-				?>
-				<tr>
-					<th scope="row" style="width:160px"><?php echo esc_html( $ort['titel'] ); ?></th>
-					<td>
-						<code><?php echo esc_html( $pfad ); ?></code><br>
-						<span style="color:<?php echo $im_webroot ? '#d63638' : '#00a32a'; ?>">
-							<?php echo esc_html( $im_webroot ? __( '✗ innerhalb des Webroots', 'hbaes-reisekostenabrechnung' ) : __( '✓ außerhalb des Webroots', 'hbaes-reisekostenabrechnung' ) ); ?>
-						</span>
-						&middot;
-						<span style="color:<?php echo $schreibbar ? '#00a32a' : '#d63638'; ?>">
-							<?php echo esc_html( $schreibbar ? __( '✓ beschreibbar', 'hbaes-reisekostenabrechnung' ) : __( '✗ nicht beschreibbar', 'hbaes-reisekostenabrechnung' ) ); ?>
-						</span>
-						&middot;
-						<span class="description">
-							<?php
-							echo esc_html(
-								$aus_konst
-									/* translators: %s: Name der Konstante. */
-									? sprintf( __( 'aus %s', 'hbaes-reisekostenabrechnung' ), $ort['konstante'] )
-									: ( 'belege' === $art ? __( 'Standard (uploads)', 'hbaes-reisekostenabrechnung' ) : __( 'neben dem Belegordner', 'hbaes-reisekostenabrechnung' ) )
-							);
-							?>
-						</span>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
+		$pfade = $this->speicherort->aktuelle_pfade();
+
+		$this->vorlage( 'einstellungen/speicherorte-ausgeben', get_defined_vars() );
 	}
 }

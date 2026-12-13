@@ -1,6 +1,6 @@
 <?php
 /**
- * Zentrale Plugin-Klasse: registriert alle Hooks.
+ * Zentrale Plugin-Klasse: baut den Container und registriert alle Hooks.
  *
  * @package HbaesReisekosten
  */
@@ -9,9 +9,12 @@ namespace Hbaes\Reisekosten;
 
 use Hbaes\Reisekosten\Admin\Admin;
 use Hbaes\Reisekosten\Infrastruktur\Ereignisse;
+use Hbaes\Reisekosten\Installation\Deinstallation;
 use Hbaes\Reisekosten\Installation\Installer;
+use Hbaes\Reisekosten\Installation\Schema;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Installation\Wartung;
+use wpdb;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Bootstrap des Plugins (Singleton).
+ * Einstiegspunkt des Plugins (Singleton). Alle übrigen Objekte kommen aus dem Container.
  */
 final class Plugin {
 
@@ -29,6 +32,13 @@ final class Plugin {
 	 * @var Plugin|null
 	 */
 	private static ?Plugin $instanz = null;
+
+	/**
+	 * Container mit allen Diensten.
+	 *
+	 * @var Container
+	 */
+	private Container $container;
 
 	/**
 	 * Liefert die einzige Instanz.
@@ -46,7 +56,36 @@ final class Plugin {
 	/**
 	 * Privater Konstruktor – Instanz nur über instanz().
 	 */
-	private function __construct() {}
+	private function __construct() {
+		$this->container = new Container();
+		$this->container->fabrik(
+			wpdb::class,
+			static function (): wpdb {
+				global $wpdb;
+				return $wpdb;
+			}
+		);
+	}
+
+	/**
+	 * Container mit allen Diensten (z. B. für Tests oder Erweiterungen).
+	 *
+	 * @return Container
+	 */
+	public function container(): Container {
+		return $this->container;
+	}
+
+	/**
+	 * Kurzform für $this->container()->holen().
+	 *
+	 * @template T of object
+	 * @param class-string<T> $klasse Klasse.
+	 * @return T
+	 */
+	public function holen( string $klasse ): object {
+		return $this->container->holen( $klasse );
+	}
 
 	/**
 	 * Hängt das Plugin in WordPress ein.
@@ -55,21 +94,42 @@ final class Plugin {
 		add_action( 'init', array( $this, 'textdomain_laden' ) );
 
 		// Schema nach Plugin-Updates nachziehen (Aktivierungs-Hook läuft bei Updates nicht).
-		add_action( 'plugins_loaded', array( Installer::class, 'schema_pruefen' ) );
+		add_action( 'plugins_loaded', fn() => $this->holen( Schema::class )->schema_pruefen() );
 
-		// Tägliche Wartung: alte Backups und alte Protokolleinträge löschen.
-		add_action( Wartung::CRON_HOOK, array( Wartung::class, 'ausfuehren' ) );
-		add_action( 'init', array( Wartung::class, 'planen' ) );
+		// Tägliche Wartung: alte Backups, alte Protokolleinträge und abgelaufene Einträge im Papierkorb löschen.
+		add_action( Wartung::CRON_HOOK, fn() => $this->holen( Wartung::class )->ausfuehren() );
+		add_action( 'init', fn() => $this->holen( Wartung::class )->planen() );
 
 		// Ereignisse außerhalb der Datenschicht protokollieren (Einstellungen, Rollen, Benutzer).
-		Ereignisse::registrieren();
+		$this->holen( Ereignisse::class )->registrieren();
 
 		// Speicherorte überwachen (Umzug bei geänderter Konstante, Hinweise).
-		Speicherort::registrieren();
+		$this->holen( Speicherort::class )->registrieren();
 
 		if ( is_admin() ) {
-			( new Admin() )->registrieren();
+			$this->holen( Admin::class )->registrieren();
 		}
+	}
+
+	/**
+	 * Aktivierungs-Hook.
+	 */
+	public function aktivieren(): void {
+		$this->holen( Installer::class )->aktivieren();
+	}
+
+	/**
+	 * Deaktivierungs-Hook.
+	 */
+	public function deaktivieren(): void {
+		$this->holen( Installer::class )->deaktivieren();
+	}
+
+	/**
+	 * Deinstallation (aus uninstall.php): Backup, danach alle Daten entfernen.
+	 */
+	public function deinstallieren(): void {
+		$this->holen( Deinstallation::class )->ausfuehren();
 	}
 
 	/**

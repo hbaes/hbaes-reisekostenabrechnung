@@ -8,14 +8,13 @@
 namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Rechte\Rollen;
-use Hbaes\Reisekosten\Reisen\Reisen;
+use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Status;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
 
 /**
  * Registriert das Admin-Menü „Reisekosten“ mit Unterseiten.
@@ -33,57 +32,33 @@ final class Admin {
 	public const CAPABILITY = Rollen::CAP_ERFASSEN;
 
 	/**
-	 * Erfassung von Reisen.
+	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @var ReisenSeite
+	 * @param ReisenSeite     $reisen_seite  Erfassung, Genehmigen, Erstatten.
+	 * @param ReisenAktionen  $aktionen      Formular-Handler (admin-post.php).
+	 * @param Uebersicht      $uebersicht    Übersicht und Archiv.
+	 * @param Einstellungen   $einstellungen Einstellungsseite.
+	 * @param Protokoll       $protokoll     Protokollseite.
+	 * @param PapierkorbSeite $papierkorb    Papierkorb.
+	 * @param ReiseRepository $reisen        Lesezugriff auf Reisen (Zähler im Menü).
 	 */
-	private ReisenSeite $reisen;
-
-	/**
-	 * Übersicht und Archiv.
-	 *
-	 * @var Uebersicht
-	 */
-	private Uebersicht $uebersicht;
-
-	/**
-	 * Einstellungsseite.
-	 *
-	 * @var Einstellungen
-	 */
-	private Einstellungen $einstellungen;
-
-	/**
-	 * Protokollseite.
-	 *
-	 * @var Protokoll
-	 */
-	private Protokoll $protokoll;
-
-	/**
-	 * Papierkorb.
-	 *
-	 * @var Papierkorb
-	 */
-	private Papierkorb $papierkorb;
-
-	/**
-	 * Konstruktor.
-	 */
-	public function __construct() {
-		$this->reisen        = new ReisenSeite();
-		$this->uebersicht    = new Uebersicht();
-		$this->einstellungen = new Einstellungen();
-		$this->protokoll     = new Protokoll();
-		$this->papierkorb    = new Papierkorb();
-	}
+	public function __construct(
+		private readonly ReisenSeite $reisen_seite,
+		private readonly ReisenAktionen $aktionen,
+		private readonly Uebersicht $uebersicht,
+		private readonly Einstellungen $einstellungen,
+		private readonly Protokoll $protokoll,
+		private readonly PapierkorbSeite $papierkorb,
+		private readonly ReiseRepository $reisen,
+	) {}
 
 	/**
 	 * Hooks registrieren.
 	 */
 	public function registrieren(): void {
 		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
-		$this->reisen->registrieren();
+		$this->reisen_seite->registrieren();
+		$this->aktionen->registrieren();
 		$this->uebersicht->registrieren();
 		$this->einstellungen->registrieren();
 		$this->protokoll->registrieren();
@@ -99,7 +74,7 @@ final class Admin {
 			__( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			self::MENU_SLUG,
-			array( $this->reisen, 'seite_ausgeben' ),
+			array( $this->reisen_seite, 'seite_ausgeben' ),
 			'dashicons-car',
 			30
 		);
@@ -111,7 +86,7 @@ final class Admin {
 			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			self::MENU_SLUG,
-			array( $this->reisen, 'seite_ausgeben' )
+			array( $this->reisen_seite, 'seite_ausgeben' )
 		);
 
 		add_submenu_page(
@@ -120,7 +95,7 @@ final class Admin {
 			__( 'Neue Reise', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			ReisenSeite::SLUG_NEU,
-			array( $this->reisen, 'seite_neu' )
+			array( $this->reisen_seite, 'seite_neu' )
 		);
 
 		$uid = get_current_user_id();
@@ -129,10 +104,10 @@ final class Admin {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Reisen::anzahl_nach_status( Status::EINGEREICHT, $uid ) ),
+				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $uid ) ),
 				Rollen::CAP_GENEHMIGEN,
 				ReisenSeite::SLUG_GENEHMIGEN,
-				array( $this->reisen, 'seite_genehmigen' )
+				array( $this->reisen_seite, 'seite_genehmigen' )
 			);
 		}
 
@@ -140,15 +115,15 @@ final class Admin {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Reisen::anzahl_nach_status( Status::GENEHMIGT, $uid ) ),
+				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $uid ) ),
 				Rollen::CAP_ERSTATTEN,
 				ReisenSeite::SLUG_ERSTATTEN,
-				array( $this->reisen, 'seite_erstatten' )
+				array( $this->reisen_seite, 'seite_erstatten' )
 			);
 		}
 
 		// Übersicht und Archiv: für Genehmiger, Abrechnung und Reisekosten-Admin (Menü braucht genau eine Capability).
-		$cap = Uebersicht::menue_capability();
+		$cap = $this->uebersicht->menue_capability();
 		if ( null !== $cap ) {
 			add_submenu_page(
 				self::MENU_SLUG,
@@ -182,7 +157,7 @@ final class Admin {
 			__( 'Reisekosten – Papierkorb', 'hbaes-reisekostenabrechnung' ),
 			__( 'Papierkorb', 'hbaes-reisekostenabrechnung' ),
 			Rollen::CAP_VERWALTEN,
-			Papierkorb::SEITEN_SLUG,
+			PapierkorbSeite::SEITEN_SLUG,
 			array( $this->papierkorb, 'seite_ausgeben' )
 		);
 

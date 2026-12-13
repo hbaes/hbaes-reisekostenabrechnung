@@ -35,47 +35,74 @@ mit dem Präfix `{wp_prefix}hbaes_rk_`, die Belegdateien in einem Ordner, der m�
 Browser ──► admin.php / admin-post.php
               │
               ▼
-        Admin-Seiten (admin/)          nur Anzeige, Formulare, Redirects
+        Controller (src/Admin/)        Seiten aufbereiten, Formulare entgegennehmen, Redirects
+        Vorlagen (templates/admin/)    nur HTML-Ausgabe
               │
               ▼
-        Fachlogik (includes/)          Rechte, Validierung, Berechnung, Protokoll
+        Dienste (src/Reisen, Belege,   Rechte, Validierung, Berechnung, Protokoll
+                 Pdf, Rechte)
               │
               ▼
-        $wpdb ──► MariaDB (live) / SQLite (lokal, WordPress Studio)
+        Infrastruktur (src/Infrastruktur)  $wpdb ──► MariaDB (live) / SQLite (lokal, WordPress Studio)
 ```
+
+Alle Klassen liegen im Namespace `Hbaes\Reisekosten\` unter `src/` (PSR-4, Composer-Autoloader). Sie sind Instanzen mit
+Konstruktor-Injektion; der `Container` erzeugt sie per Autowiring (eine geteilte Instanz je Klasse). `Plugin` ist der einzige
+Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 
 ## Schichten und Klassen
 
-| Schicht | Klasse | Aufgabe |
+| Bereich | Klasse | Aufgabe |
 |---|---|---|
-| Einstieg | `hbaes-reisekostenabrechnung.php` | Konstanten, Aktivierung/Deaktivierung, Start des Plugins |
-| | `Hbaes_Reisekosten_Plugin` | Singleton, registriert alle Hooks, lädt Admin-Code nur bei `is_admin()` |
-| Installation | `Hbaes_Reisekosten_Installer` | Schema per `dbDelta()`, Schema-Versionierung, Standard-Sätze, Belegordner |
-| Datenzugriff | `Hbaes_Reisekosten_Db` | Tabellennamen (`tabelle()`), Liste der Fach- und Benutzer-ID-Spalten |
-| Fachlogik | `Hbaes_Reisekosten_Reisen` | **einzige Schreibstelle** für Reisen und Positionen; Suche, Summen, Archiv |
-| | `Hbaes_Reisekosten_Status` | Workflow, Übergänge, Lese-/Schreibrechte, Vier-Augen-Prinzip |
-| | `Hbaes_Reisekosten_Berechnung` | Verpflegungspauschalen, Kürzungen, km-Geld, Reisedauer |
-| | `Hbaes_Reisekosten_Belege` | Upload, Ablage, Auslieferung und Löschen von Belegdateien |
-| | `Hbaes_Reisekosten_Pdf` (+ `_Pdf_Dokument`) | PDF-Ausgabe mit FPDF/FPDI, Belege als Anlage |
-| Querschnitt | `Hbaes_Reisekosten_Rollen` | Rollen und Capabilities |
-| | `Hbaes_Reisekosten_Log` | internes Protokoll (`hbaes_rk_log`) |
-| | `Hbaes_Reisekosten_Ereignisse` | protokolliert WordPress-Ereignisse (Rollen, Benutzer löschen, Sätze) |
-| | `Hbaes_Reisekosten_Backup` | Backup vor dem Uninstall, Wiederherstellung bei der Aktivierung |
-| | `Hbaes_Reisekosten_Speicherort` | verschiebt Beleg-/Backup-Ordner bei geänderten Pfaden |
-| | `Hbaes_Reisekosten_Wartung` | täglicher Cron: alte Backups und Protokolleinträge löschen |
-| Oberfläche | `Hbaes_Reisekosten_Admin` | Menü „Reisekosten“ |
-| | `Hbaes_Reisekosten_Reisen_Seite` | Meine Reisen, Neue Reise, Detail, Positionen, Zu genehmigen, Zu erstatten |
-| | `Hbaes_Reisekosten_Uebersicht` | Übersicht, Archiv, Jahresabschluss, CSV-Export |
-| | `Hbaes_Reisekosten_Einstellungen` | Pauschalen und km-Sätze |
-| | `Hbaes_Reisekosten_Protokoll` | Anzeige des Protokolls |
-| | `Hbaes_Reisekosten_Papierkorb` | gelöschte Reisen ansehen und wiederherstellen |
-| | Trait `Hbaes_Reisekosten_Seiten_Hilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
+| Einstieg | `hbaes-reisekostenabrechnung.php` | Konstanten, Autoloader, Aktivierung/Deaktivierung, Start des Plugins |
+| | `Plugin` | Singleton, baut den Container, registriert alle Hooks, Admin-Code nur bei `is_admin()` |
+| | `Container` | Autowiring per Reflection, Fabrik für `wpdb`, erkennt zyklische Abhängigkeiten |
+| Infrastruktur | `Infrastruktur\Datenbank` | `$wpdb`, Tabellennamen (`tabelle()`), Liste der Fach- und Benutzer-ID-Spalten |
+| | `Infrastruktur\Log` | internes Protokoll (`hbaes_rk_log`) |
+| | `Infrastruktur\Pfade` | Beleg- und Backup-Ordner, Schutzdateien, Prüfung auf Webroot |
+| | `Infrastruktur\Ereignisse` | protokolliert WordPress-Ereignisse (Rollen, Benutzer löschen, Sätze) |
+| Rechte | `Rechte\Rollen` | Rollen und Capabilities |
+| | `Rechte\Berechtigungen` | Lese-/Schreib-/Workflow-Rechte, Vier-Augen-Prinzip, Sichtbarkeit als SQL |
+| Reisen | `Reisen\Status` | Status-Konstanten, Übergänge, Bearbeitungssperre (reine Regeln) |
+| | `Reisen\Saetze` | Pauschalen und km-Sätze (Option, Standardwerte) |
+| | `Reisen\Berechnung` | Verpflegungspauschalen, Kürzungen, km-Geld, Reisedauer |
+| | `Reisen\ReiseRepository` | Lesen: Reisen, Positionen, Suche, Summen, CSV-Zeilen |
+| | `Reisen\Validierung` | Prüfung und Normalisierung der Eingaben |
+| | `Reisen\ReiseService` | Schreiben: Reise anlegen, ändern, löschen, Statuswechsel, Verpflegungstage |
+| | `Reisen\PositionService` | Schreiben: Fahrten, Übernachtungen, Spesen, gestellte Mahlzeiten |
+| | `Reisen\Archiv` | Jahresabschluss, Archivjahr öffnen |
+| | `Reisen\Papierkorb` | gelöschte Reisen auflisten, wiederherstellen, nach der Frist endgültig löschen |
+| | `Reisen\Fehler` | einheitliche `WP_Error`, verweigerte Zugriffe ins Protokoll |
+| Belege | `Belege\BelegRepository` | Lesen der Belege |
+| | `Belege\BelegService` | Upload, Ablage, Löschen von Belegdateien |
+| | `Belege\BelegDownload` | Auslieferung mit Rechteprüfung |
+| PDF | `Pdf\PdfExport` | Auslieferung mit Rechteprüfung, Dateiname |
+| | `Pdf\PdfErzeuger` | Aufbau des Dokuments (Kopf, Positionen, Summen, Verlauf, Belegliste) |
+| | `Pdf\PdfAnlagen` | Belege als Bild, als übernommene PDF-Seiten oder als Dateianhang |
+| | `Pdf\PdfDokument` | Layout auf Basis des präfixierten FPDI (`vendor-prefixed/`) |
+| Installation | `Installation\Installer` | Aktivierung/Deaktivierung |
+| | `Installation\Schema` | Schema per `dbDelta()`, Schema-Versionierung, Sperre |
+| | `Installation\Migration` | Übernahme der alten Tabellen `{prefix}rk_…` |
+| | `Installation\Backup` | Backup vor dem Uninstall, Wiederherstellung bei der Aktivierung |
+| | `Installation\Deinstallation` | Uninstall: Backup, danach Tabellen, Optionen, Rollen entfernen |
+| | `Installation\Speicherort` | verschiebt Beleg-/Backup-Ordner bei geänderten Pfaden |
+| | `Installation\Wartung` | täglicher Cron: alte Backups, Protokolleinträge und Papierkorb |
+| Oberfläche | `Admin\Admin` | Menü „Reisekosten“ |
+| | `Admin\ReisenSeite` | Meine Reisen, Neue Reise, Detail, Positionen, Zu genehmigen, Zu erstatten |
+| | `Admin\ReisenAktionen` | alle `admin-post.php`-Handler für Reisen, Positionen, Belege und PDF |
+| | `Admin\Uebersicht` | Übersicht, Archiv, Jahresabschluss, CSV-Export |
+| | `Admin\Einstellungen` | Pauschalen und km-Sätze |
+| | `Admin\Protokoll` | Anzeige des Protokolls |
+| | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
+| | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
+| | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
 
 Regeln:
 
-- Jede Änderung an Reisen und Positionen läuft über `Hbaes_Reisekosten_Reisen`. Dort werden die Rechte über
-  `Hbaes_Reisekosten_Status` geprüft, die Eingaben validiert und die Änderung protokolliert.
-- Admin-Handler (`admin-post.php`) enthalten keine Fachlogik: Nonce prüfen → Fachlogik aufrufen → Meldung merken → Redirect.
+- Reisen und Positionen werden nur über `ReiseService`, `PositionService`, `Archiv` und `Papierkorb` geändert. Dort werden die
+  Rechte über `Berechtigungen` geprüft, die Eingaben über `Validierung` geprüft und die Änderung protokolliert.
+- Admin-Handler (`admin-post.php`) enthalten keine Fachlogik: Nonce prüfen → Dienst aufrufen → Meldung merken → Redirect.
+- Vorlagen enthalten nur Ausgabe. Daten bereitet die Controller-Methode auf und übergibt sie per `get_defined_vars()`.
 
 ## Datenbank
 
@@ -84,10 +111,10 @@ Regeln:
 - **Engines:** live MariaDB, lokal SQLite (über die MySQL-Emulation von WordPress Studio). Deshalb nur portables SQL:
   keine `FULLTEXT`-Indizes, keine Benutzervariablen, kein `FIND_IN_SET`, keine Stored Procedures, Jahresfilter als
   Datumsbereich statt `YEAR()`.
-- **Anlegen/Ändern:** ausschließlich per `dbDelta()` in `Installer::tabellen_sql()`. Bei jeder Schemaänderung wird
-  `Installer::SCHEMA_VERSION` erhöht; `schema_pruefen()` zieht das Schema bei `plugins_loaded` nach.
-- **Tabellennamen:** immer über `Hbaes_Reisekosten_Db::tabelle( 'reisen' )` → `{prefix}hbaes_rk_reisen`. Bis Schema 8 hießen
-  die Tabellen `{prefix}rk_…`; `Installer::tabellen_migrieren()` kopiert sie beim Update samt IDs und löscht sie erst nach
+- **Anlegen/Ändern:** ausschließlich per `dbDelta()` in `Schema::tabellen_sql()`. Bei jeder Schemaänderung wird
+  `Schema::SCHEMA_VERSION` erhöht; `schema_pruefen()` zieht das Schema bei `plugins_loaded` nach.
+- **Tabellennamen:** immer über `Datenbank::tabelle( 'reisen' )` → `{prefix}hbaes_rk_reisen`. Bis Schema 8 hießen
+  die Tabellen `{prefix}rk_…`; `Migration::tabellen_migrieren()` kopiert sie beim Update samt IDs und löscht sie erst nach
   einem Zeilenvergleich. Eine Sperre (Option `hbaes_reisekosten_schema_sperre`) verhindert parallele Aktualisierungen.
 - **IDs:** Primärschlüssel und alle ID-Spalten als vorzeichenbehaftetes `int(11)`, nirgends `UNSIGNED` (Access über ODBC
   sieht `INT UNSIGNED` als `BIGINT`). WordPress selbst speichert `wp_users.ID` als `bigint`, die Werte passen aber in `INT`.
@@ -96,7 +123,7 @@ Regeln:
 - **Beträge:** `DECIMAL(10,2)`, nie `FLOAT`.
 - **Zeichensatz:** `$wpdb->get_charset_collate()` (in der Regel `utf8mb4`).
 - **Fremdschlüssel:** Es gibt **keine** physischen Foreign Keys (dbDelta und SQLite unterstützen sie nicht zuverlässig).
-  Die Beziehungen sind logisch und werden im Code durchgesetzt, z. B. markiert `Reisen::loeschen()` auch alle Positionen und
+  Die Beziehungen sind logisch und werden im Code durchgesetzt, z. B. markiert `ReiseService::loeschen()` auch alle Positionen und
   Belege der Reise als gelöscht, und ein einzeln gelöschter Beleg setzt `beleg_id` in allen Positionen auf `NULL`.
 - **Zeitstempel:** Fachdaten in **lokaler Zeit** der WordPress-Zeitzone (`current_time( 'mysql' )`), das Protokoll in
   **UTC** (`current_time( 'mysql', true )`).
@@ -121,7 +148,7 @@ erDiagram
 ```
 
 Die Kostenarten `fahrtkosten`, `verpflegung`, `uebernachtungen` und `spesen` haben alle eine Spalte `betrag`.
-Die Summe einer Reise ist die Summe dieser vier Tabellen (`Reisen::KOSTENARTEN`).
+Die Summe einer Reise ist die Summe dieser vier Tabellen (`ReiseRepository::KOSTENARTEN`).
 
 ### hbaes_rk_reisen
 
@@ -166,7 +193,7 @@ Indizes:
 Hinweise:
 
 - `dauer_minuten` wird in `kopf_validieren()` berechnet und beim Anlegen sowie bei jeder Änderung von Beginn/Ende
-  gespeichert. `Reisen::dauer_nachtragen()` füllt fehlende Werte (Schema-Update, Wiederherstellung älterer Backups).
+  gespeichert. `ReiseRepository::dauer_nachtragen()` füllt fehlende Werte (Schema-Update, Wiederherstellung älterer Backups).
 - Statuswechsel laufen mit `WHERE status = <alter Status>` (Schutz vor parallelen Änderungen).
 - Bearbeiten ist nur im Status `entwurf` und ohne `archiviert_am` möglich.
 
@@ -266,7 +293,7 @@ Indizes: `PRIMARY (id)`, `reise_id (reise_id)`, `geloescht_am (geloescht_am)`.
 
 ### hbaes_rk_log
 
-Internes Protokoll aller Aktivitäten. Zählt nicht zu den Fachtabellen (`Db::TABELLE_LOG`), wird aber mitgesichert.
+Internes Protokoll aller Aktivitäten. Zählt nicht zu den Fachtabellen (`Datenbank::TABELLE_LOG`), wird aber mitgesichert.
 Einträge älter als 90 Tage löscht der tägliche Cron.
 
 | Spalte | Typ | Null | Standard | Bedeutung |
@@ -330,7 +357,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 | `hbaes_reisekosten_schema_sperre` | Sperre während einer Schema-Aktualisierung (Zeitstempel, nach 5 Minuten verwaist) |
 | Transient `hbaes_rk_meldung_<Benutzer-ID>` | Meldung und Formulareingaben für die Seite nach einem Redirect |
 
-Standardwerte von `hbaes_reisekosten_saetze` (`Installer::standard_saetze()`):
+Standardwerte von `hbaes_reisekosten_saetze` (`Saetze::standard()`):
 
 | Schlüssel | Wert | Bedeutung |
 |---|---|---|
@@ -359,17 +386,17 @@ wirken deshalb nicht rückwirkend.
 
 Checkliste für eine Schemaänderung:
 
-1. `CREATE TABLE` in `Installer::tabellen_sql()` anpassen (dbDelta-Regeln: jedes Feld in eigener Zeile, zwei Leerzeichen
+1. `CREATE TABLE` in `Schema::tabellen_sql()` anpassen (dbDelta-Regeln: jedes Feld in eigener Zeile, zwei Leerzeichen
    nach `PRIMARY KEY`, `KEY` statt `INDEX`).
-2. `Installer::SCHEMA_VERSION` erhöhen.
-3. Neue Tabelle in `Db::TABELLEN` (Backup, Restore, Uninstall), Spalten mit Benutzer-IDs in `Db::BENUTZER_SPALTEN`.
-4. Neue Kostenart zusätzlich in `Reisen::KOSTENARTEN` (und `POSITIONEN`, wenn frei erfassbar) sowie in den
+2. `Schema::SCHEMA_VERSION` erhöhen.
+3. Neue Tabelle in `Datenbank::TABELLEN` (Backup, Restore, Uninstall), Spalten mit Benutzer-IDs in `Datenbank::BENUTZER_SPALTEN`.
+4. Neue Kostenart zusätzlich in `ReiseRepository::KOSTENARTEN` (und `POSITIONEN`, wenn frei erfassbar) sowie in den
    Unterabfragen von `suchen()` und `export_zeilen()`.
 5. Neue Fachtabellen bekommen `geloescht_am` samt Index; alle Abfragen darauf filtern `geloescht_am IS NULL`.
 
 ### Papierkorb
 
-Gelöscht wird nur logisch (`geloescht_am`), endgültig erst nach 30 Tagen (`Reisen::PAPIERKORB_TAGE`).
+Gelöscht wird nur logisch (`geloescht_am`), endgültig erst nach 30 Tagen (`Papierkorb::PAPIERKORB_TAGE`).
 
 | Aktion | Wirkung |
 |---|---|
@@ -378,7 +405,7 @@ Gelöscht wird nur logisch (`geloescht_am`), endgültig erst nach 30 Tagen (`Rei
 | Beleg löschen | `geloescht_am` setzen, `beleg_id` in allen Positionen auf `NULL`; die Datei bleibt bis zum endgültigen Löschen liegen, ist aber nicht mehr abrufbar |
 | Zeitraum verkürzen | wegfallende Verpflegungstage bekommen `geloescht_am`; wird der Zeitraum wieder verlängert, wird die Zeile ohne Mahlzeiten wiederbelebt (eindeutiger Schlüssel `reise_id, datum`) |
 | Wiederherstellen (*Reisekosten → Papierkorb*, nur Reisekosten-Admin) | alle Zeilen der Reise mit genau ihrem `geloescht_am` zurück; vorher einzeln Gelöschtes bleibt gelöscht |
-| Täglicher Cron (`Reisen::papierkorb_leeren()`) | löscht Reisen und einzelne Zeilen mit `geloescht_am` älter als 30 Tage physisch, samt Belegdateien |
+| Täglicher Cron (`Papierkorb::papierkorb_leeren()`) | löscht Reisen und einzelne Zeilen mit `geloescht_am` älter als 30 Tage physisch, samt Belegdateien |
 
 ## Workflow und Rechte
 
@@ -406,8 +433,8 @@ stateDiagram-v2
 | Reisekosten: Admin (`hbaes_rk_admin`) | `hbaes_rk_erfassen` + `hbaes_rk_verwalten` | alle außer fremden Entwürfen |
 | WordPress-Administrator | alle | alle außer fremden Entwürfen |
 
-Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Status::darf_ansehen()` (einzelne Reise) und
-`Reisen::sichtbarkeit_sql()` (Listen, Übersicht, Archiv, CSV).
+Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berechtigungen::darf_ansehen()` (einzelne Reise) und
+`Berechtigungen::sichtbarkeit_sql()` (Listen, Übersicht, Archiv, CSV).
 
 ## Dateien außerhalb der Datenbank
 
@@ -415,7 +442,8 @@ Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Status
 |---|---|---|
 | Belege | Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php), sonst `uploads/hbaes-reisekosten-belege/` | `hbaes_rk_belege.dateipfad` ist relativ, ein Umzug braucht keine DB-Änderung |
 | Backups | Konstante `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst neben dem Belegordner `…/hbaes-reisekosten-backup/` | je Backup ein Ordner `JJJJMMTT-HHMMSS` mit `daten.json` (alle `hbaes_rk_`-Tabellen, Sätze, Zuordnung Benutzer-ID → Login) und `belege/` |
-| Bibliotheken | `lib/fpdf`, `lib/fpdi` | unverändert mitgeliefert, nur zur PDF-Erzeugung geladen |
+| Bibliotheken | `vendor-prefixed/setasign/` | FPDF/FPDI per Composer, durch `tools/vendor-praefixieren.php` präfixiert, vom Autoloader erst bei der PDF-Erzeugung geladen |
+| Vorlagen | `templates/admin/` | HTML der Admin-Seiten |
 
 ## Typische Abfragen
 
@@ -454,5 +482,5 @@ GROUP BY s.spesenart
 ORDER BY summe DESC;
 ```
 
-Der Präfix `wp_` steht für `$wpdb->prefix`; im Code immer `Hbaes_Reisekosten_Db::tabelle()` verwenden.
+Der Präfix `wp_` steht für `$wpdb->prefix`; im Code immer `Datenbank::tabelle()` verwenden.
 Gelöschte Einträge (Papierkorb) fehlen nur wegen `geloescht_am IS NULL`, diese Bedingung gehört in jede Auswertung.

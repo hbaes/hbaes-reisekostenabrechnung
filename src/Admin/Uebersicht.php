@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin-Seiten „Übersicht“ (alle Reisen mit Filtern) und „Archiv“ (Jahresabschluss).
+ * Übersicht aller sichtbaren Reisen, Archiv und die Handler für Jahresabschluss und Wieder-Öffnen.
  *
  * @package HbaesReisekosten
  */
@@ -8,8 +8,10 @@
 namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
-use Hbaes\Reisekosten\Reisen\Reisen;
+use Hbaes\Reisekosten\Reisen\Archiv;
+use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Status;
 
 // Direkten Aufruf der Datei verhindern.
@@ -23,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Uebersicht {
 
 	use SeitenHilfen;
+	use Vorlagen;
 
 	/**
 	 * Slug der Übersicht.
@@ -45,6 +48,21 @@ final class Uebersicht {
 	public const FILTER = array( 'status', 'jahr', 'antragsteller', 'paged' );
 
 	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param Log             $log    Protokoll.
+	 * @param Berechtigungen  $rechte Rechteprüfung.
+	 * @param ReiseRepository $reisen Lesezugriff auf Reisen und Positionen.
+	 * @param Archiv          $archiv Jahresabschluss.
+	 */
+	public function __construct(
+		private readonly Log $log,
+		private readonly Berechtigungen $rechte,
+		private readonly ReiseRepository $reisen,
+		private readonly Archiv $archiv,
+	) {}
+
+	/**
 	 * Hooks registrieren.
 	 */
 	public function registrieren(): void {
@@ -58,7 +76,7 @@ final class Uebersicht {
 	 *
 	 * @return string|null
 	 */
-	public static function menue_capability(): ?string {
+	public function menue_capability(): ?string {
 		foreach ( array( Rollen::CAP_GENEHMIGEN, Rollen::CAP_ERSTATTEN, Rollen::CAP_VERWALTEN ) as $cap ) {
 			if ( current_user_can( $cap ) ) {
 				return $cap;
@@ -67,10 +85,6 @@ final class Uebersicht {
 
 		return null;
 	}
-
-	/* =====================================================================
-	 * Seiten
-	 * ================================================================== */
 
 	/**
 	 * Seite „Übersicht“: alle Reisen, die der Benutzer sehen darf (ohne archivierte).
@@ -86,8 +100,8 @@ final class Uebersicht {
 		printf( '<h1>%s</h1>', esc_html__( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ) );
 		echo '<p class="description">' . esc_html__( 'Alle Reisen, die du einsehen darfst. Archivierte Reisen findest du im Archiv.', 'hbaes-reisekostenabrechnung' ) . '</p>';
 
-		$this->filterformular( self::SLUG, $filter, Reisen::filter_werte( $uid, false ), array_keys( Status::bezeichnungen() ) );
-		$this->ergebnis( Reisen::suchen( $filter, $uid, false, (int) $filter['paged'], self::PRO_SEITE ), 'uebersicht', $filter, self::SLUG );
+		$this->filterformular( self::SLUG, $filter, $this->reisen->filter_werte( $uid, false ), array_keys( Status::bezeichnungen() ) );
+		$this->ergebnis( $this->reisen->suchen( $filter, $uid, false, (int) $filter['paged'], self::PRO_SEITE ), 'uebersicht', $filter, self::SLUG );
 		echo '</div>';
 	}
 
@@ -104,14 +118,14 @@ final class Uebersicht {
 		$this->meldungen_ausgeben();
 		printf( '<h1>%s</h1>', esc_html__( 'Archiv', 'hbaes-reisekostenabrechnung' ) );
 
-		if ( Status::darf_archivieren( $uid ) ) {
+		if ( $this->rechte->darf_archivieren( $uid ) ) {
 			$this->jahresabschluss();
 		}
 		$this->archivjahre( $uid );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Reisen', 'hbaes-reisekostenabrechnung' ) );
-		$this->filterformular( self::SLUG_ARCHIV, $filter, Reisen::filter_werte( $uid, true ), Reisen::ARCHIV_STATUS );
-		$this->ergebnis( Reisen::suchen( $filter, $uid, true, (int) $filter['paged'], self::PRO_SEITE ), 'archiv', $filter, self::SLUG_ARCHIV );
+		$this->filterformular( self::SLUG_ARCHIV, $filter, $this->reisen->filter_werte( $uid, true ), Archiv::ARCHIV_STATUS );
+		$this->ergebnis( $this->reisen->suchen( $filter, $uid, true, (int) $filter['paged'], self::PRO_SEITE ), 'archiv', $filter, self::SLUG_ARCHIV );
 		echo '</div>';
 	}
 
@@ -119,7 +133,7 @@ final class Uebersicht {
 	 * Abschnitt Jahresabschluss: archivierbare Jahre mit Vorschau und Button.
 	 */
 	private function jahresabschluss(): void {
-		$kandidaten = array_filter( Reisen::archiv_kandidaten(), static fn( array $werte ): bool => $werte['archivierbar'] > 0 );
+		$kandidaten = array_filter( $this->archiv->archiv_kandidaten(), static fn( array $werte ): bool => $werte['archivierbar'] > 0 );
 		$aktuell    = (int) wp_date( 'Y' );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Jahresabschluss', 'hbaes-reisekostenabrechnung' ) );
@@ -129,49 +143,8 @@ final class Uebersicht {
 			$this->hinweis( 'info', __( 'Zurzeit gibt es keine abgeschlossenen Reisen, die archiviert werden können.', 'hbaes-reisekostenabrechnung' ) );
 			return;
 		}
-		?>
-		<table class="widefat striped" style="max-width:820px">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Abgeschlossen', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Noch offen', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"></th>
-				</tr>
-			</thead>
-			<tbody>
-			<?php foreach ( $kandidaten as $jahr => $werte ) : ?>
-				<?php
-				/* translators: 1: Anzahl Reisen, 2: Jahr. */
-				$rueckfrage = sprintf( __( '%1$d abgeschlossene Reise(n) des Jahres %2$d archivieren? Sie sind danach schreibgeschützt und erscheinen nur noch im Archiv.', 'hbaes-reisekostenabrechnung' ), $werte['archivierbar'], $jahr );
-				if ( $werte['offen'] > 0 ) {
-					/* translators: %d: Anzahl offener Reisen. */
-					$rueckfrage .= ' ' . sprintf( __( '%d Reise(n) dieses Jahres sind noch offen und werden nicht archiviert.', 'hbaes-reisekostenabrechnung' ), $werte['offen'] );
-				}
-				if ( $jahr >= $aktuell ) {
-					$rueckfrage .= ' ' . __( 'Achtung: Das Jahr ist noch nicht zu Ende.', 'hbaes-reisekostenabrechnung' );
-				}
-				?>
-				<tr>
-					<td><strong><?php echo esc_html( (string) $jahr ); ?></strong></td>
-					<td style="text-align:right"><?php echo esc_html( number_format_i18n( $werte['archivierbar'] ) ); ?></td>
-					<td style="text-align:right"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
-					<td style="text-align:right"><?php echo $werte['offen'] > 0 ? '<span style="color:#b32d2e">' . esc_html( number_format_i18n( $werte['offen'] ) ) . '</span>' : '0'; ?></td>
-					<td style="text-align:right">
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
-							<input type="hidden" name="action" value="hbaes_rk_archivieren">
-							<input type="hidden" name="jahr" value="<?php echo esc_attr( (string) $jahr ); ?>">
-							<?php wp_nonce_field( 'hbaes_rk_archivieren_' . $jahr ); ?>
-							<?php /* translators: %d: Jahr. */ ?>
-							<button type="submit" class="button <?php echo $jahr < $aktuell ? 'button-primary' : ''; ?>"><?php echo esc_html( sprintf( __( 'Jahr %d archivieren', 'hbaes-reisekostenabrechnung' ), $jahr ) ); ?></button>
-						</form>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
+
+		$this->vorlage( 'uebersicht/jahresabschluss', get_defined_vars() );
 	}
 
 	/**
@@ -180,51 +153,16 @@ final class Uebersicht {
 	 * @param int $uid Benutzer.
 	 */
 	private function archivjahre( int $uid ): void {
-		$jahre  = Reisen::archivjahre();
-		$oeffnen = Status::darf_archiv_oeffnen( $uid );
+		$jahre  = $this->archiv->archivjahre();
+		$oeffnen = $this->rechte->darf_archiv_oeffnen( $uid );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Jahre', 'hbaes-reisekostenabrechnung' ) );
 		if ( empty( $jahre ) ) {
 			echo '<p>' . esc_html__( 'Noch kein Jahr archiviert.', 'hbaes-reisekostenabrechnung' ) . '</p>';
 			return;
 		}
-		?>
-		<table class="widefat striped" style="max-width:820px">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Reisen', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Zuletzt archiviert', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"></th>
-				</tr>
-			</thead>
-			<tbody>
-			<?php foreach ( $jahre as $jahr => $werte ) : ?>
-				<tr>
-					<td><strong><a href="<?php echo esc_url( add_query_arg( array( 'page' => self::SLUG_ARCHIV, 'jahr' => $jahr ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( (string) $jahr ); ?></a></strong></td>
-					<td style="text-align:right"><?php echo esc_html( number_format_i18n( $werte['anzahl'] ) ); ?></td>
-					<td style="text-align:right"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
-					<td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $werte['zuletzt_am'] ), $this->benutzername( $werte['zuletzt_von'] ) ) ); ?></td>
-					<td style="text-align:right">
-						<?php if ( $oeffnen ) : ?>
-							<?php
-							/* translators: 1: Jahr, 2: Anzahl Reisen. */
-							$rueckfrage = sprintf( __( 'Archivjahr %1$d wieder öffnen? %2$d Reise(n) erscheinen dann wieder in der Übersicht und den Arbeitslisten.', 'hbaes-reisekostenabrechnung' ), $jahr, $werte['anzahl'] );
-							?>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
-								<input type="hidden" name="action" value="hbaes_rk_archiv_oeffnen">
-								<input type="hidden" name="jahr" value="<?php echo esc_attr( (string) $jahr ); ?>">
-								<?php wp_nonce_field( 'hbaes_rk_archiv_oeffnen_' . $jahr ); ?>
-								<button type="submit" class="button-link button-link-delete"><?php esc_html_e( 'Wieder öffnen', 'hbaes-reisekostenabrechnung' ); ?></button>
-							</form>
-						<?php endif; ?>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
+
+		$this->vorlage( 'uebersicht/archivjahre', get_defined_vars() );
 	}
 
 	/**
@@ -244,40 +182,8 @@ final class Uebersicht {
 			$personen[ $id ] = $this->benutzername( $id );
 		}
 		asort( $personen, SORT_NATURAL | SORT_FLAG_CASE );
-		?>
-		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="hbaes-rk-filter" style="margin:1em 0">
-			<input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
 
-			<label for="rk-filter-status" class="screen-reader-text"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></label>
-			<select id="rk-filter-status" name="status">
-				<option value=""><?php esc_html_e( 'Alle Status', 'hbaes-reisekostenabrechnung' ); ?></option>
-				<?php foreach ( $status as $wert ) : ?>
-					<option value="<?php echo esc_attr( $wert ); ?>" <?php selected( $filter['status'], $wert ); ?>><?php echo esc_html( $bezeichnungen[ $wert ] ?? $wert ); ?></option>
-				<?php endforeach; ?>
-			</select>
-
-			<label for="rk-filter-jahr" class="screen-reader-text"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></label>
-			<select id="rk-filter-jahr" name="jahr">
-				<option value=""><?php esc_html_e( 'Alle Jahre', 'hbaes-reisekostenabrechnung' ); ?></option>
-				<?php foreach ( $optionen['jahre'] as $jahr ) : ?>
-					<option value="<?php echo esc_attr( (string) $jahr ); ?>" <?php selected( (int) $filter['jahr'], $jahr ); ?>><?php echo esc_html( (string) $jahr ); ?></option>
-				<?php endforeach; ?>
-			</select>
-
-			<label for="rk-filter-antragsteller" class="screen-reader-text"><?php esc_html_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></label>
-			<select id="rk-filter-antragsteller" name="antragsteller">
-				<option value=""><?php esc_html_e( 'Alle Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></option>
-				<?php foreach ( $personen as $id => $name ) : ?>
-					<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( (int) $filter['antragsteller'], $id ); ?>><?php echo esc_html( $name ); ?></option>
-				<?php endforeach; ?>
-			</select>
-
-			<button type="submit" class="button"><?php esc_html_e( 'Filtern', 'hbaes-reisekostenabrechnung' ); ?></button>
-			<?php if ( '' !== $filter['status'] || $filter['jahr'] > 0 || $filter['antragsteller'] > 0 ) : ?>
-				<a class="button-link" style="margin-left:.5em" href="<?php echo esc_url( add_query_arg( 'page', $slug, admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Filter zurücksetzen', 'hbaes-reisekostenabrechnung' ); ?></a>
-			<?php endif; ?>
-		</form>
-		<?php
+		$this->vorlage( 'uebersicht/filterformular', get_defined_vars() );
 	}
 
 	/**
@@ -303,56 +209,9 @@ final class Uebersicht {
 			echo ' <a class="button button-small" style="margin-left:1em" href="' . esc_url( $csv ) . '">' . esc_html__( 'CSV exportieren', 'hbaes-reisekostenabrechnung' ) . '</a>';
 		}
 		echo '</p>';
-		?>
-		<table class="widefat striped">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th>
-					<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-			<?php if ( empty( $ergebnis['reisen'] ) ) : ?>
-				<tr><td colspan="7"><?php esc_html_e( 'Keine Reisen gefunden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
-			<?php endif; ?>
-			<?php foreach ( $ergebnis['reisen'] as $reise ) : ?>
-				<?php $link = add_query_arg( array_merge( array( 'page' => ReisenSeite::SLUG, 'aktion' => 'ansehen', 'reise' => (int) $reise->id, 'von' => $von ), $durchreichen ), admin_url( 'admin.php' ) ); ?>
-				<tr>
-					<td><?php echo esc_html( '#' . $reise->id ); ?></td>
-					<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
-					<td><strong><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
-					<td><?php echo esc_html( $reise->reiseziel ); ?></td>
-					<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
-					<td><?php echo esc_html( $bezeichnungen[ $reise->status ] ?? $reise->status ); ?></td>
-					<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $reise->summe ) ); ?></td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
-		if ( $seiten > 1 ) {
-			$links = paginate_links(
-				array(
-					'base'      => add_query_arg( array_merge( array( 'page' => $slug ), array_diff_key( $durchreichen, array( 'paged' => 1 ) ), array( 'paged' => '%#%' ) ), admin_url( 'admin.php' ) ),
-					'format'    => '',
-					'current'   => max( 1, (int) $filter['paged'] ),
-					'total'     => $seiten,
-					'prev_text' => '&laquo;',
-					'next_text' => '&raquo;',
-				)
-			);
-			echo '<div class="tablenav"><div class="tablenav-pages" style="margin:1em 0">' . wp_kses_post( (string) $links ) . '</div></div>';
-		}
-	}
 
-	/* =====================================================================
-	 * Handler (admin-post.php)
-	 * ================================================================== */
+		$this->vorlage( 'uebersicht/ergebnis', get_defined_vars() );
+	}
 
 	/**
 	 * Jahresabschluss auslösen.
@@ -361,7 +220,7 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archivieren_' . $jahr );
 
-		$ergebnis = Reisen::archivieren( $jahr, get_current_user_id() );
+		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Anzahl, 2: Jahr. */
@@ -377,7 +236,7 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archiv_oeffnen_' . $jahr );
 
-		$ergebnis = Reisen::archiv_oeffnen( $jahr, get_current_user_id() );
+		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Jahr, 2: Anzahl. */
@@ -443,7 +302,7 @@ final class Uebersicht {
 		$bezeichnungen = Status::bezeichnungen();
 		$anzahl        = 0;
 		$summe         = 0.0;
-		foreach ( Reisen::export_zeilen( $filter, $uid, 'archiv' === $bereich ) as $reise ) {
+		foreach ( $this->reisen->export_zeilen( $filter, $uid, 'archiv' === $bereich ) as $reise ) {
 			$this->csv_zeile(
 				$ausgabe,
 				array(
@@ -454,7 +313,7 @@ final class Uebersicht {
 					$this->csv_text( (string) $reise->mitreisende ),
 					$this->csv_datum( $reise->beginn ),
 					$this->csv_datum( $reise->ende ),
-					$this->csv_betrag( Reisen::dauer( $reise ) / 60 ),
+					$this->csv_betrag( $this->reisen->dauer( $reise ) / 60 ),
 					$bezeichnungen[ $reise->status ] ?? $reise->status,
 					$this->csv_datum( $reise->eingereicht_am ),
 					$this->csv_datum( $reise->entschieden_am ),
@@ -475,17 +334,13 @@ final class Uebersicht {
 		fclose( $ausgabe ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		// Die Datei enthält personenbezogene Daten, deshalb jeden Export protokollieren.
-		Log::info(
+		$this->log->info(
 			'export',
 			sprintf( 'CSV-Export %s: %d Reise(n), Summe %s €.', 'archiv' === $bereich ? 'Archiv' : 'Übersicht', $anzahl, number_format( $summe, 2, ',', '.' ) ),
 			array_filter( array_diff_key( $filter, array( 'paged' => 1 ) ) )
 		);
 		exit;
 	}
-
-	/* =====================================================================
-	 * Hilfen
-	 * ================================================================== */
 
 	/**
 	 * Eine CSV-Zeile schreiben (Semikolon, ohne Escape-Zeichen, Anführungszeichen werden verdoppelt).
@@ -549,7 +404,7 @@ final class Uebersicht {
 	 * Bricht ab, wenn der Benutzer weder genehmigen, erstatten noch verwalten darf.
 	 */
 	private function darf_uebersicht_oder_sterben(): void {
-		if ( ! Status::darf_uebersicht( get_current_user_id() ) ) {
+		if ( ! $this->rechte->darf_uebersicht( get_current_user_id() ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
 		}
 	}
