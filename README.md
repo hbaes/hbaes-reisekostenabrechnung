@@ -2,11 +2,11 @@
 
 Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Reisekostenrecht.
 
-Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
+Eigenes Plugin für „Blog Harald“ (cdata.de).
 
 | | |
 |---|---|
-| Version | 0.12.0 |
+| Version | 1.0.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -129,6 +129,10 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.0.0
+- Erste stabile Version: Funktionsumfang wie 0.12.0 (Erfassung, Genehmigung, Erstattung mit „Erstattet auf“, Supervisor,
+  PDF, Übersicht, Archiv, CSV, Papierkorb, Backup), Schema 11
 
 ### 0.12.0
 - Beim Erstatten Pflichtangabe „Erstattet auf“: Überweisung (Konto), Bar, Verrechnung oder Sonstiges, dazu eine optionale

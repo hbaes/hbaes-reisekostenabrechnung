@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 0.12.0.
+Stand: Version 1.0.0.
 
 ## Erledigt
 
@@ -119,7 +119,7 @@ Stand: Version 0.12.0.
 - [ ] `HBAES_REISEKOSTEN_BELEGE_DIR` (und optional `HBAES_REISEKOSTEN_BACKUP_DIR`) in der `wp-config.php` des Live-Servers auf einen Ordner außerhalb des Webroots setzen
 - [ ] Rollen an die echten Benutzer vergeben (Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin)
 - [ ] Eigene Testreise #10004 vor dem Livegang löschen oder bewusst übernehmen
-- [ ] Version 1.0.0 festlegen und den Hinweis „In Entwicklung“ in der README entfernen
+- [x] Version 1.0.0 festlegen und den Hinweis „In Entwicklung“ in der README entfernen
 
 ### Qualität
 
