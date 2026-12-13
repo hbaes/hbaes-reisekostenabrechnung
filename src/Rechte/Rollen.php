@@ -100,6 +100,21 @@ final class Rollen {
 	}
 
 	/**
+	 * Alle Capabilities des Plugins mit deutscher Bezeichnung (z. B. für den Rollen-Editor von Members).
+	 *
+	 * @return array<string, string> Capability => Bezeichnung.
+	 */
+	public static function rechte_bezeichnungen(): array {
+		return array(
+			self::CAP_ERFASSEN            => 'Reisekosten erfassen und einreichen',
+			self::CAP_GENEHMIGEN          => 'Reisekosten genehmigen oder ablehnen',
+			self::CAP_ERSTATTEN           => 'Reisekosten als erstattet markieren',
+			self::CAP_VERWALTEN           => 'Reisekosten verwalten (Einstellungen, Papierkorb, Archiv öffnen)',
+			self::CAP_VIER_AUGEN_AUFHEBEN => 'Vier-Augen-Prinzip aufheben (eigene Reisen freigeben)',
+		);
+	}
+
+	/**
 	 * Plugin-Capabilities, die WordPress-Administratoren automatisch bekommen (ohne Vier-Augen-Ausnahme).
 	 *
 	 * @return string[]

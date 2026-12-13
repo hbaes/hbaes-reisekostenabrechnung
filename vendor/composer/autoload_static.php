@@ -51,6 +51,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
         'Hbaes\\Reisekosten\\Installation\\Schema' => __DIR__ . '/../..' . '/src/Installation/Schema.php',
         'Hbaes\\Reisekosten\\Installation\\Speicherort' => __DIR__ . '/../..' . '/src/Installation/Speicherort.php',
         'Hbaes\\Reisekosten\\Installation\\Wartung' => __DIR__ . '/../..' . '/src/Installation/Wartung.php',
+        'Hbaes\\Reisekosten\\Integration\\Members' => __DIR__ . '/../..' . '/src/Integration/Members.php',
         'Hbaes\\Reisekosten\\Pdf\\PdfAnlagen' => __DIR__ . '/../..' . '/src/Pdf/PdfAnlagen.php',
         'Hbaes\\Reisekosten\\Pdf\\PdfDokument' => __DIR__ . '/../..' . '/src/Pdf/PdfDokument.php',
         'Hbaes\\Reisekosten\\Pdf\\PdfErzeuger' => __DIR__ . '/../..' . '/src/Pdf/PdfErzeuger.php',

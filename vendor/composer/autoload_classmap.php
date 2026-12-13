@@ -31,6 +31,7 @@ return array(
     'Hbaes\\Reisekosten\\Installation\\Schema' => $baseDir . '/src/Installation/Schema.php',
     'Hbaes\\Reisekosten\\Installation\\Speicherort' => $baseDir . '/src/Installation/Speicherort.php',
     'Hbaes\\Reisekosten\\Installation\\Wartung' => $baseDir . '/src/Installation/Wartung.php',
+    'Hbaes\\Reisekosten\\Integration\\Members' => $baseDir . '/src/Integration/Members.php',
     'Hbaes\\Reisekosten\\Pdf\\PdfAnlagen' => $baseDir . '/src/Pdf/PdfAnlagen.php',
     'Hbaes\\Reisekosten\\Pdf\\PdfDokument' => $baseDir . '/src/Pdf/PdfDokument.php',
     'Hbaes\\Reisekosten\\Pdf\\PdfErzeuger' => $baseDir . '/src/Pdf/PdfErzeuger.php',

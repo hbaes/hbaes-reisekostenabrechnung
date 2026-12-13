@@ -14,6 +14,7 @@ use Hbaes\Reisekosten\Installation\Installer;
 use Hbaes\Reisekosten\Installation\Schema;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Installation\Wartung;
+use Hbaes\Reisekosten\Integration\Members;
 use wpdb;
 
 // Direkten Aufruf der Datei verhindern.
@@ -105,6 +106,9 @@ final class Plugin {
 
 		// Speicherorte überwachen (Umzug bei geänderter Konstante, Hinweise).
 		$this->holen( Speicherort::class )->registrieren();
+
+		// Rechte und Rollen im Rollen-Editor von Members als Gruppe „Reisekosten“ (Members ist Pflicht).
+		$this->holen( Members::class )->registrieren();
 
 		if ( is_admin() ) {
 			$this->holen( Admin::class )->registrieren();

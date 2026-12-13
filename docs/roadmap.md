@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.0.0.
+Stand: Version 1.1.0.
 
 ## Erledigt
 
@@ -103,6 +103,12 @@ Stand: Version 1.0.0.
 - [x] Pflichtangabe „Erstattet auf“ beim Erstatten (Überweisung, Bar, Verrechnung, Sonstiges) mit optionaler Bemerkung
 - [x] Anzeige auf Detailseite, im PDF, CSV, Reiter „Erstattet“ und im Protokoll
 
+### 1.1.0 – Abhängigkeit Members
+
+- [x] Plugin Members ist Pflicht (`Requires Plugins: members`)
+- [x] Rechte- und Rollengruppe „Reisekosten“ mit deutschen Bezeichnungen im Rollen-Editor von Members
+- [x] Test `tests/test_members.php`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -133,11 +139,11 @@ Stand: Version 1.0.0.
 - [ ] Datum bei Spesen
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Multi Mandatenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen, Verzeichnisse) sollen je nach Mandant eingestellt werden können.
-- [ ] Frontpage Gutenberg Block für Reisekostenerfassung.
-- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung.
-- [ ] Frontpage Gutenberg Block für Genehmigung
-- [ ] Frontpage Gutenberg Block für Reisekostenübersicht
-- [ ] Frontpage Gutenberg Block für Reisekosten archiv
+- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege in einem Unterverzeichnis je Mandant.
+- [ ] Frontpage Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung.
+- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung.
+- [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung.
+- [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung
+- [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung
 
 

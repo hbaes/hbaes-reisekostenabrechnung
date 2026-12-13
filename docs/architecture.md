@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.0.0, Schema-Version 11.
+Stand: Version 1.1.0, Schema-Version 11.
 
 ## Inhalt
 
@@ -62,6 +62,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Infrastruktur\Pfade` | Beleg- und Backup-Ordner, Schutzdateien, Prüfung auf Webroot |
 | | `Infrastruktur\Ereignisse` | protokolliert WordPress-Ereignisse (Rollen, Benutzer löschen, Sätze) |
 | Rechte | `Rechte\Rollen` | Rollen und Capabilities |
+| | `Integration\Members` | Rechte- und Rollengruppe „Reisekosten“ im Rollen-Editor des Pflicht-Plugins Members |
 | | `Rechte\Berechtigungen` | Lese-/Schreib-/Workflow-Rechte, Vier-Augen-Prinzip, Sichtbarkeit als SQL |
 | Reisen | `Reisen\Status` | Status-Konstanten, Übergänge, Bearbeitungssperre (reine Regeln) |
 | | `Reisen\Saetze` | Pauschalen und km-Sätze (Option, Standardwerte) |

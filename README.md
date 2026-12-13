@@ -6,9 +6,10 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
+| Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (Rollen- und Rechteverwaltung) |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
@@ -129,6 +130,10 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.1.0
+- Plugin **Members** ist Pflicht (`Requires Plugins: members`). Im Rollen-Editor von Members erscheinen die Rechte und
+  Rollen als eigene Gruppe „Reisekosten“ mit deutschen Bezeichnungen
 
 ### 1.0.0
 - Erste stabile Version: Funktionsumfang wie 0.12.0 (Erfassung, Genehmigung, Erstattung mit „Erstattet auf“, Supervisor,

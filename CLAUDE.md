@@ -40,6 +40,10 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
   haben alle Rechte aus `Rollen::alle_caps()`, **bewusst nicht** `CAP_VIER_AUGEN_AUFHEBEN`. Rechte nur über die `Rollen::CAP_*`-Konstanten prüfen. Neue
   Rollen/Caps brauchen eine höhere `SCHEMA_VERSION`, sonst werden sie auf bestehenden Installationen nicht angelegt
+- **Pflicht-Plugin Members** (`Requires Plugins: members` im Header, WordPress verhindert die Aktivierung ohne Members).
+  `Integration\Members` registriert bei den Members-Hooks (`members_register_cap_groups`, `members_register_caps`,
+  `members_register_role_groups`, alle bei `init` Priorität 95) die Gruppe `hbaes-reisekosten`. Bezeichnungen der Rechte in
+  `Rollen::rechte_bezeichnungen()`, **neue Caps dort eintragen**. Test: `tests/test_members.php`
 - `Admin\Einstellungen`: Settings-API-Seite *Reisekosten → Einstellungen* für die Option `hbaes_reisekosten_saetze`
   (`Reisen\Saetze::OPTION`). Der Filter `option_page_capability_hbaes_reisekosten_einstellungen` ist nötig, weil `options.php`
   sonst `manage_options` verlangt
