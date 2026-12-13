@@ -118,7 +118,7 @@ Stand: Version 1.0.0.
 - [ ] Pauschalen und km-Sätze fachlich prüfen und ggf. unter *Einstellungen* anpassen
 - [ ] `HBAES_REISEKOSTEN_BELEGE_DIR` (und optional `HBAES_REISEKOSTEN_BACKUP_DIR`) in der `wp-config.php` des Live-Servers auf einen Ordner außerhalb des Webroots setzen
 - [ ] Rollen an die echten Benutzer vergeben (Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin)
-- [ ] Eigene Testreise #10004 vor dem Livegang löschen oder bewusst übernehmen
+- [x] Eigene Testreise #10004 gelöscht (am 13.12.2026 in den Papierkorb verschoben)
 - [x] Version 1.0.0 festlegen und den Hinweis „In Entwicklung“ in der README entfernen
 
 ### Qualität
@@ -133,3 +133,11 @@ Stand: Version 1.0.0.
 - [ ] Datum bei Spesen
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
+- [ ] Multi Mandatenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen, Verzeichnisse) sollen je nach Mandant eingestellt werden können.
+- [ ] Frontpage Gutenberg Block für Reisekostenerfassung.
+- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung.
+- [ ] Frontpage Gutenberg Block für Genehmigung
+- [ ] Frontpage Gutenberg Block für Reisekostenübersicht
+- [ ] Frontpage Gutenberg Block für Reisekosten archiv
+
+
