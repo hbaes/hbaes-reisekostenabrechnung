@@ -1,0 +1,217 @@
+<?php
+/**
+ * Admin-Bereich: Menü und Seiten.
+ *
+ * @package HbaesReisekosten
+ */
+
+namespace Hbaes\Reisekosten\Admin;
+
+use Hbaes\Reisekosten\Rechte\Rollen;
+use Hbaes\Reisekosten\Reisen\Reisen;
+use Hbaes\Reisekosten\Reisen\Status;
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+
+/**
+ * Registriert das Admin-Menü „Reisekosten“ mit Unterseiten.
+ */
+final class Admin {
+
+	/**
+	 * Slug der Hauptseite.
+	 */
+	public const MENU_SLUG = ReisenSeite::SLUG;
+
+	/**
+	 * Benötigte Berechtigung für das Menü (alle Rechtegruppen haben sie).
+	 */
+	public const CAPABILITY = Rollen::CAP_ERFASSEN;
+
+	/**
+	 * Erfassung von Reisen.
+	 *
+	 * @var ReisenSeite
+	 */
+	private ReisenSeite $reisen;
+
+	/**
+	 * Übersicht und Archiv.
+	 *
+	 * @var Uebersicht
+	 */
+	private Uebersicht $uebersicht;
+
+	/**
+	 * Einstellungsseite.
+	 *
+	 * @var Einstellungen
+	 */
+	private Einstellungen $einstellungen;
+
+	/**
+	 * Protokollseite.
+	 *
+	 * @var Protokoll
+	 */
+	private Protokoll $protokoll;
+
+	/**
+	 * Papierkorb.
+	 *
+	 * @var Papierkorb
+	 */
+	private Papierkorb $papierkorb;
+
+	/**
+	 * Konstruktor.
+	 */
+	public function __construct() {
+		$this->reisen        = new ReisenSeite();
+		$this->uebersicht    = new Uebersicht();
+		$this->einstellungen = new Einstellungen();
+		$this->protokoll     = new Protokoll();
+		$this->papierkorb    = new Papierkorb();
+	}
+
+	/**
+	 * Hooks registrieren.
+	 */
+	public function registrieren(): void {
+		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
+		$this->reisen->registrieren();
+		$this->uebersicht->registrieren();
+		$this->einstellungen->registrieren();
+		$this->protokoll->registrieren();
+		$this->papierkorb->registrieren();
+	}
+
+	/**
+	 * Legt Hauptmenü und Unterpunkte an.
+	 */
+	public function menue_anlegen(): void {
+		add_menu_page(
+			__( 'Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' ),
+			__( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			self::MENU_SLUG,
+			array( $this->reisen, 'seite_ausgeben' ),
+			'dashicons-car',
+			30
+		);
+
+		// Erster Unterpunkt mit gleichem Slug benennt den automatischen Eintrag um.
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
+			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			self::MENU_SLUG,
+			array( $this->reisen, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Neue Reise', 'hbaes-reisekostenabrechnung' ),
+			__( 'Neue Reise', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			ReisenSeite::SLUG_NEU,
+			array( $this->reisen, 'seite_neu' )
+		);
+
+		$uid = get_current_user_id();
+
+		if ( current_user_can( Rollen::CAP_GENEHMIGEN ) ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ),
+				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Reisen::anzahl_nach_status( Status::EINGEREICHT, $uid ) ),
+				Rollen::CAP_GENEHMIGEN,
+				ReisenSeite::SLUG_GENEHMIGEN,
+				array( $this->reisen, 'seite_genehmigen' )
+			);
+		}
+
+		if ( current_user_can( Rollen::CAP_ERSTATTEN ) ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ),
+				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( Reisen::anzahl_nach_status( Status::GENEHMIGT, $uid ) ),
+				Rollen::CAP_ERSTATTEN,
+				ReisenSeite::SLUG_ERSTATTEN,
+				array( $this->reisen, 'seite_erstatten' )
+			);
+		}
+
+		// Übersicht und Archiv: für Genehmiger, Abrechnung und Reisekosten-Admin (Menü braucht genau eine Capability).
+		$cap = Uebersicht::menue_capability();
+		if ( null !== $cap ) {
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ),
+				__( 'Übersicht', 'hbaes-reisekostenabrechnung' ),
+				$cap,
+				Uebersicht::SLUG,
+				array( $this->uebersicht, 'seite_uebersicht' )
+			);
+			add_submenu_page(
+				self::MENU_SLUG,
+				__( 'Reisekosten – Archiv', 'hbaes-reisekostenabrechnung' ),
+				__( 'Archiv', 'hbaes-reisekostenabrechnung' ),
+				$cap,
+				Uebersicht::SLUG_ARCHIV,
+				array( $this->uebersicht, 'seite_archiv' )
+			);
+		}
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Einstellungen', 'hbaes-reisekostenabrechnung' ),
+			__( 'Einstellungen', 'hbaes-reisekostenabrechnung' ),
+			Rollen::CAP_VERWALTEN,
+			Einstellungen::SEITEN_SLUG,
+			array( $this->einstellungen, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Papierkorb', 'hbaes-reisekostenabrechnung' ),
+			__( 'Papierkorb', 'hbaes-reisekostenabrechnung' ),
+			Rollen::CAP_VERWALTEN,
+			Papierkorb::SEITEN_SLUG,
+			array( $this->papierkorb, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Protokoll', 'hbaes-reisekostenabrechnung' ),
+			__( 'Protokoll', 'hbaes-reisekostenabrechnung' ),
+			Rollen::CAP_VERWALTEN,
+			Protokoll::SEITEN_SLUG,
+			array( $this->protokoll, 'seite_ausgeben' )
+		);
+	}
+
+	/**
+	 * Zähler-Blase für einen Menüpunkt (WordPress-Stil), leer bei 0.
+	 *
+	 * @param int $anzahl Anzahl offener Vorgänge.
+	 * @return string HTML.
+	 */
+	private function zaehler( int $anzahl ): string {
+		if ( $anzahl < 1 ) {
+			return '';
+		}
+
+		return sprintf(
+			' <span class="awaiting-mod count-%1$d"><span class="pending-count" aria-hidden="true">%1$d</span><span class="screen-reader-text">%2$s</span></span>',
+			$anzahl,
+			/* translators: %d: Anzahl. */
+			esc_html( sprintf( _n( '%d offen', '%d offen', $anzahl, 'hbaes-reisekostenabrechnung' ), $anzahl ) )
+		);
+	}
+}

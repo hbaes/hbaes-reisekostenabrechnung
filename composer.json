@@ -1,0 +1,45 @@
+{
+	"name": "hbaes/reisekostenabrechnung",
+	"description": "Reisekostenabrechnung im WordPress-Backend: Erfassung, Genehmigung, Erstattung und PDF-Ausgabe.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"authors": [
+		{
+			"name": "Harald Bäs-Fischlmair",
+			"homepage": "https://cdata.de"
+		}
+	],
+	"require": {
+		"php": ">=8.2"
+	},
+	"require-dev": {
+		"setasign/fpdf": "1.9.0",
+		"setasign/fpdi": "2.6.11"
+	},
+	"autoload": {
+		"psr-4": {
+			"Hbaes\\Reisekosten\\": "src/",
+			"Hbaes\\Reisekosten\\Vendor\\setasign\\Fpdi\\": "vendor-prefixed/setasign/fpdi/src/"
+		},
+		"classmap": [
+			"vendor-prefixed/setasign/fpdf/fpdf.php"
+		]
+	},
+	"config": {
+		"platform": {
+			"php": "8.2.0"
+		},
+		"optimize-autoloader": true,
+		"sort-packages": true
+	},
+	"scripts": {
+		"praefixieren": "@php tools/vendor-praefixieren.php",
+		"pre-autoload-dump": [
+			"@praefixieren"
+		],
+		"build": [
+			"@composer install",
+			"@composer install --no-dev"
+		]
+	}
+}

@@ -85,12 +85,31 @@ genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung i
    eine `.htaccess`, und die wirkt unter nginx nicht. Wird der Ordner geändert, verschiebt das Plugin vorhandene Belege
    und Backups beim nächsten Aufruf des Backends. Den Status zeigt *Reisekosten → Einstellungen*.
 
+## Entwicklung
+
+Der Code liegt unter `src/` im Namensraum `Hbaes\Reisekosten` (PSR-4) und wird über den Composer-Autoloader geladen.
+`vendor/` und `vendor-prefixed/` sind eingecheckt, das Plugin läuft also ohne Build-Schritt.
+
+Nach einer Änderung an `composer.json` oder einer neuen Klasse:
+
+```bash
+composer install            # holt FPDF/FPDI (require-dev) und präfixiert sie nach vendor-prefixed/
+composer install --no-dev   # vendor/ ohne Entwicklungspakete, so wird es eingecheckt
+```
+
+`composer build` führt beide Schritte aus.
+
 ## Bibliotheken
 
-Im Ordner `lib/` liegen unverändert und nur mit den zur Laufzeit nötigen Dateien:
+Präfixiert in `vendor-prefixed/` (erzeugt von `tools/vendor-praefixieren.php`, nicht von Hand ändern), damit es keinen
+Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 
-- [FPDF](http://www.fpdf.org) 1.9 von Olivier Plathey (freie Lizenz, `lib/fpdf/license.txt`)
-- [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `lib/fpdi/LICENSE.txt`), ohne die TCPDF-/tFPDF-Varianten
+- [FPDF](http://www.fpdf.org) 1.9.0 von Olivier Plathey (freie Lizenz, `vendor-prefixed/setasign/fpdf/license.txt`),
+  hier als Klasse `Hbaes_Reisekosten_Vendor_FPDF`
+- [FPDI](https://github.com/Setasign/FPDI) 2.6.11 von Setasign (MIT, `vendor-prefixed/setasign/fpdi/LICENSE.txt`), ohne die
+  TCPDF-/tFPDF-Varianten, im Namensraum `Hbaes\Reisekosten\Vendor\setasign\Fpdi`
+
+Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
 

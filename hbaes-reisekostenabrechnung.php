@@ -26,22 +26,10 @@ define( 'HBAES_REISEKOSTEN_FILE', __FILE__ );
 define( 'HBAES_REISEKOSTEN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HBAES_REISEKOSTEN_URL', plugin_dir_url( __FILE__ ) );
 
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-db.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-rollen.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-status.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-log.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-installer.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-backup.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-wartung.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-speicherort.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-berechnung.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-reisen.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-belege.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-pdf.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-ereignisse.php';
-require_once HBAES_REISEKOSTEN_DIR . 'includes/class-hbaes-reisekosten-plugin.php';
+// Composer-Autoloader (PSR-4 für src/, präfixierte FPDF/FPDI aus vendor-prefixed/).
+require_once HBAES_REISEKOSTEN_DIR . 'vendor/autoload.php';
 
-register_activation_hook( __FILE__, array( 'Hbaes_Reisekosten_Installer', 'aktivieren' ) );
-register_deactivation_hook( __FILE__, array( 'Hbaes_Reisekosten_Installer', 'deaktivieren' ) );
+register_activation_hook( __FILE__, array( \Hbaes\Reisekosten\Installation\Installer::class, 'aktivieren' ) );
+register_deactivation_hook( __FILE__, array( \Hbaes\Reisekosten\Installation\Installer::class, 'deaktivieren' ) );
 
-Hbaes_Reisekosten_Plugin::instanz()->starten();
+\Hbaes\Reisekosten\Plugin::instanz()->starten();
