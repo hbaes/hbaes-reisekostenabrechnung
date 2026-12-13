@@ -55,6 +55,6 @@ final class BelegRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$beleg = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', $this->db->tabelle( 'belege' ), $id ) );
 
-		return $beleg ?: null;
+		return $beleg ? $beleg : null;
 	}
 }

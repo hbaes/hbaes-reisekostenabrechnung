@@ -4,7 +4,10 @@
  *
  * Arbeitet im echten Backup-Ordner und läuft deshalb nur, wenn dort keine echten Backups liegen
  * (sonst würde aufraeumen() sie mit dem festen Testdatum löschen).
+ *
+ * @package HbaesReisekosten
  */
+
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 $fehler = 0;
@@ -19,17 +22,17 @@ $t( 'Schema-Version 9', '9' === (string) get_option( \Hbaes\Reisekosten\Installa
 $t( 'Protokolltabelle vorhanden', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->existiert( rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'log' ) ) );
 $t( 'Wartungs-Cron täglich geplant', wp_next_scheduled( \Hbaes\Reisekosten\Installation\Wartung::CRON_HOOK ) && 'daily' === wp_get_schedule( \Hbaes\Reisekosten\Installation\Wartung::CRON_HOOK ) );
 
-$basis    = rk( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->backup_verzeichnis();
-$backup   = rk( \Hbaes\Reisekosten\Installation\Backup::class );
-$ordner   = fn() => array_map( 'basename', glob( $basis . '*', GLOB_ONLYDIR ) ?: array() );
+$basis     = rk( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->backup_verzeichnis();
+$backup    = rk( \Hbaes\Reisekosten\Installation\Backup::class );
+$ordner    = fn() => array_map( 'basename', array_filter( (array) glob( $basis . '*', GLOB_ONLYDIR ) ) );
 $vorhanden = $ordner();
 if ( array() !== $vorhanden ) {
 	echo 'ÜBERSPRUNGEN Aufräumen der Backups: Im Backup-Ordner liegen bereits Ordner (' . implode( ', ', $vorhanden ) . ').' . PHP_EOL;
 	exit( $fehler ? 1 : 0 );
 }
 
-$angelegt = array();
-$anlegen  = function ( array $namen ) use ( $basis, &$angelegt ) {
+$angelegt  = array();
+$anlegen   = function ( array $namen ) use ( $basis, &$angelegt ) {
 	foreach ( $namen as $n ) {
 		$angelegt[] = $n;
 		wp_mkdir_p( $basis . $n );

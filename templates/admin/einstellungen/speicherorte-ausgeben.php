@@ -21,10 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<tbody>
 	<?php foreach ( $orte as $art => $ort ) : ?>
 		<?php
-		$pfad        = $pfade[ $art ];
-		$im_webroot  = $this->pfade->im_webroot( $pfad );
-		$schreibbar  = $this->pfade->beschreibbar( $pfad );
-		$aus_konst   = null !== $this->pfade->pfad_aus_konstante( $ort['konstante'] );
+		$pfad       = $pfade[ $art ];
+		$im_webroot = $this->pfade->im_webroot( $pfad );
+		$schreibbar = $this->pfade->beschreibbar( $pfad );
+		$aus_konst  = null !== $this->pfade->pfad_aus_konstante( $ort['konstante'] );
 		?>
 		<tr>
 			<th scope="row" style="width:160px"><?php echo esc_html( $ort['titel'] ); ?></th>

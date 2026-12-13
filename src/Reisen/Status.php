@@ -23,15 +23,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Status {
 
-	public const ENTWURF     = 'entwurf';
+	public const ENTWURF = 'entwurf';
 
 	public const EINGEREICHT = 'eingereicht';
 
-	public const GENEHMIGT   = 'genehmigt';
+	public const GENEHMIGT = 'genehmigt';
 
-	public const ABGELEHNT   = 'abgelehnt';
+	public const ABGELEHNT = 'abgelehnt';
 
-	public const ERSTATTET   = 'erstattet';
+	public const ERSTATTET = 'erstattet';
 
 	/**
 	 * Erlaubte Übergänge: alter Status => [ neuer Status => benötigte Capability ].

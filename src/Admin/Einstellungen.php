@@ -266,7 +266,7 @@ final class Einstellungen {
 	 * Zeigt die Speicherorte für Belege und Backups mit Status (nur lesend, Festlegung über wp-config.php).
 	 */
 	private function speicherorte_ausgeben(): void {
-		$orte = array(
+		$orte  = array(
 			'belege' => array(
 				'titel'     => __( 'Belegordner', 'hbaes-reisekostenabrechnung' ),
 				'konstante' => 'HBAES_REISEKOSTEN_BELEGE_DIR',

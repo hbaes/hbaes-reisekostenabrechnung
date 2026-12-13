@@ -17,11 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Log {
 
-	public const INFO    = 'info';
+	public const INFO = 'info';
 
 	public const WARNUNG = 'warnung';
 
-	public const FEHLER  = 'fehler';
+	public const FEHLER = 'fehler';
 
 	/**
 	 * Einträge, die älter sind, werden von der Wartung gelöscht.

@@ -23,7 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<th><?php esc_html_e( 'Beschreibung', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th style="text-align:right"><?php esc_html_e( 'Größe', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th><?php esc_html_e( 'Hochgeladen', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<?php if ( $bearbeitbar ) : ?><th></th><?php endif; ?>
+			<?php if ( $bearbeitbar ) : ?>
+				<th></th>
+			<?php endif; ?>
 		</tr>
 	</thead>
 	<tbody>

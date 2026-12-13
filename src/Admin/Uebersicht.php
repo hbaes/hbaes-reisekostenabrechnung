@@ -153,7 +153,7 @@ final class Uebersicht {
 	 * @param int $uid Benutzer.
 	 */
 	private function archivjahre( int $uid ): void {
-		$jahre  = $this->archiv->archivjahre();
+		$jahre   = $this->archiv->archivjahre();
 		$oeffnen = $this->rechte->darf_archiv_oeffnen( $uid );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Jahre', 'hbaes-reisekostenabrechnung' ) );
@@ -168,10 +168,10 @@ final class Uebersicht {
 	/**
 	 * Filterformular (GET).
 	 *
-	 * @param string                                     $slug     Seiten-Slug.
-	 * @param array<string, mixed>                       $filter   Aktuelle Filter.
-	 * @param array{jahre: int[], antragsteller: int[]}  $optionen Verfügbare Werte.
-	 * @param string[]                                   $status   Wählbare Status.
+	 * @param string                                    $slug     Seiten-Slug.
+	 * @param array<string, mixed>                      $filter   Aktuelle Filter.
+	 * @param array{jahre: int[], antragsteller: int[]} $optionen Verfügbare Werte.
+	 * @param string[]                                  $status   Wählbare Status.
 	 */
 	private function filterformular( string $slug, array $filter, array $optionen, array $status ): void {
 		$bezeichnungen = Status::bezeichnungen();
@@ -203,7 +203,16 @@ final class Uebersicht {
 		echo '<p><strong>' . esc_html( sprintf( _n( '%1$s Reise, Summe %2$s', '%1$s Reisen, Summe %2$s', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ), $this->geld( $ergebnis['summe'] ) ) ) . '</strong>';
 		if ( $ergebnis['anzahl'] > 0 ) {
 			$csv = wp_nonce_url(
-				add_query_arg( array_merge( array( 'action' => 'hbaes_rk_csv', 'bereich' => $von ), array_diff_key( $durchreichen, array( 'paged' => 1 ) ) ), admin_url( 'admin-post.php' ) ),
+				add_query_arg(
+					array_merge(
+						array(
+							'action'  => 'hbaes_rk_csv',
+							'bereich' => $von,
+						),
+						array_diff_key( $durchreichen, array( 'paged' => 1 ) )
+					),
+					admin_url( 'admin-post.php' )
+				),
 				'hbaes_rk_csv'
 			);
 			echo ' <a class="button button-small" style="margin-left:1em" href="' . esc_url( $csv ) . '">' . esc_html__( 'CSV exportieren', 'hbaes-reisekostenabrechnung' ) . '</a>';
@@ -345,7 +354,7 @@ final class Uebersicht {
 	/**
 	 * Eine CSV-Zeile schreiben (Semikolon, ohne Escape-Zeichen, Anführungszeichen werden verdoppelt).
 	 *
-	 * @param resource              $ausgabe Ziel.
+	 * @param resource               $ausgabe Ziel.
 	 * @param array<int, int|string> $felder  Werte.
 	 */
 	private function csv_zeile( $ausgabe, array $felder ): void {

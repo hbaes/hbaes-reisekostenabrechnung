@@ -30,7 +30,7 @@ final class ReisenAktionen {
 	use SeitenHilfen;
 
 	/**
-	 * admin-post-Aktionen => Handler-Methode (Nonces pro Objekt, z. B. hbaes_rk_status_<id>).
+	 * Aktionen für admin-post.php => Handler-Methode (Nonces pro Objekt, z. B. hbaes_rk_status_<id>).
 	 */
 	private const AKTIONEN = array(
 		'hbaes_rk_reise_speichern'      => 'reise_speichern',
@@ -96,11 +96,25 @@ final class ReisenAktionen {
 
 		if ( is_wp_error( $ergebnis ) ) {
 			$this->merken( 'error', $ergebnis->get_error_message(), $eingabe );
-			$this->weiter( $id > 0 ? ReisenSeite::url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) : admin_url( 'admin.php?page=' . ReisenSeite::SLUG_NEU ) );
+			$this->weiter(
+				$id > 0 ? ReisenSeite::url(
+					array(
+						'aktion' => 'bearbeiten',
+						'reise'  => $id,
+					)
+				) : admin_url( 'admin.php?page=' . ReisenSeite::SLUG_NEU )
+			);
 		}
 
 		$this->merken( 'success', $id > 0 ? __( 'Reise gespeichert.', 'hbaes-reisekostenabrechnung' ) : __( 'Reise angelegt. Jetzt Fahrten, Übernachtungen und Belege erfassen.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $id > 0 ? $id : (int) $ergebnis ) ) );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $id > 0 ? $id : (int) $ergebnis,
+				)
+			)
+		);
 	}
 
 	/**
@@ -113,7 +127,14 @@ final class ReisenAktionen {
 		$ergebnis = $this->reise_service->loeschen( $id, get_current_user_id() );
 		if ( is_wp_error( $ergebnis ) ) {
 			$this->merken( 'error', $ergebnis->get_error_message() );
-			$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $id ) ) );
+			$this->weiter(
+				ReisenSeite::url(
+					array(
+						'aktion' => 'ansehen',
+						'reise'  => $id,
+					)
+				)
+			);
 		}
 
 		$this->merken( 'success', __( 'Reise gelöscht.', 'hbaes-reisekostenabrechnung' ) );
@@ -144,7 +165,17 @@ final class ReisenAktionen {
 
 		if ( is_wp_error( $ergebnis ) ) {
 			$this->merken( 'error', $ergebnis->get_error_message(), array( '_neu' => $neu ) );
-			$this->weiter( ReisenSeite::url( array_filter( array( 'aktion' => 'ansehen', 'reise' => $id, 'von' => $von ) ) ) );
+			$this->weiter(
+				ReisenSeite::url(
+					array_filter(
+						array(
+							'aktion' => 'ansehen',
+							'reise'  => $id,
+							'von'    => $von,
+						)
+					)
+				)
+			);
 		}
 
 		$texte = array(
@@ -165,7 +196,14 @@ final class ReisenAktionen {
 		if ( 'erstatten' === $von ) {
 			$this->weiter( admin_url( 'admin.php?page=' . ReisenSeite::SLUG_ERSTATTEN ) );
 		}
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $id ) ) );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $id,
+				)
+			)
+		);
 	}
 
 	/**
@@ -193,16 +231,42 @@ final class ReisenAktionen {
 		$ergebnis = $this->position_service->position_speichern( $typ, $reise_id, $eingabe, get_current_user_id(), $pos_id );
 
 		if ( is_wp_error( $ergebnis ) ) {
-			$this->merken( 'error', $ergebnis->get_error_message(), $eingabe + array( '_typ' => $typ, '_pos' => $pos_id ) );
+			$this->merken(
+				'error',
+				$ergebnis->get_error_message(),
+				$eingabe + array(
+					'_typ' => $typ,
+					'_pos' => $pos_id,
+				)
+			);
 			$this->weiter(
 				$pos_id > 0
-					? ReisenSeite::url( array( 'aktion' => 'position', 'reise' => $reise_id, 'typ' => $typ, 'pos' => $pos_id ) )
-					: ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ
+					? ReisenSeite::url(
+						array(
+							'aktion' => 'position',
+							'reise'  => $reise_id,
+							'typ'    => $typ,
+							'pos'    => $pos_id,
+						)
+					)
+					: ReisenSeite::url(
+						array(
+							'aktion' => 'ansehen',
+							'reise'  => $reise_id,
+						)
+					) . '#rk-' . $typ
 			);
 		}
 
 		$this->merken( 'success', __( 'Position gespeichert.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise_id,
+				)
+			) . '#rk-' . $typ
+		);
 	}
 
 	/**
@@ -216,7 +280,14 @@ final class ReisenAktionen {
 
 		$ergebnis = $this->position_service->position_loeschen( $typ, $reise_id, $pos_id, get_current_user_id() );
 		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Position gelöscht.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-' . $typ );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise_id,
+				)
+			) . '#rk-' . $typ
+		);
 	}
 
 	/**
@@ -237,7 +308,14 @@ final class ReisenAktionen {
 
 		$ergebnis = $this->position_service->mahlzeiten_speichern( $reise_id, $auswahl, get_current_user_id() );
 		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Mahlzeiten gespeichert, Verpflegung neu berechnet.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-verpflegung' );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise_id,
+				)
+			) . '#rk-verpflegung'
+		);
 	}
 
 	/**
@@ -252,7 +330,14 @@ final class ReisenAktionen {
 
 		$ergebnis = $this->beleg_service->hochladen( $reise_id, $datei, $this->post_text( 'beschreibung' ), get_current_user_id() );
 		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Beleg hochgeladen.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-belege' );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise_id,
+				)
+			) . '#rk-belege'
+		);
 	}
 
 	/**
@@ -265,7 +350,14 @@ final class ReisenAktionen {
 
 		$ergebnis = $this->beleg_service->loeschen( $reise_id, $beleg_id, get_current_user_id() );
 		$this->merken( is_wp_error( $ergebnis ) ? 'error' : 'success', is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : __( 'Beleg gelöscht.', 'hbaes-reisekostenabrechnung' ) );
-		$this->weiter( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ) . '#rk-belege' );
+		$this->weiter(
+			ReisenSeite::url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise_id,
+				)
+			) . '#rk-belege'
+		);
 	}
 
 	/**

@@ -29,13 +29,13 @@ final class Rollen {
 	/** Plugin-Einstellungen (z. B. Pauschalen) verwalten. */
 	public const CAP_VERWALTEN = 'hbaes_rk_verwalten';
 
-	public const ROLLE_NUTZER     = 'hbaes_rk_nutzer';
+	public const ROLLE_NUTZER = 'hbaes_rk_nutzer';
 
 	public const ROLLE_GENEHMIGER = 'hbaes_rk_genehmiger';
 
 	public const ROLLE_ABRECHNUNG = 'hbaes_rk_abrechnung';
 
-	public const ROLLE_ADMIN      = 'hbaes_rk_admin';
+	public const ROLLE_ADMIN = 'hbaes_rk_admin';
 
 	/**
 	 * Rollendefinitionen: Slug => Anzeigename und Capabilities.

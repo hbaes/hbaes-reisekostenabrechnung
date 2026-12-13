@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<!--
+	PHP_CodeSniffer mit den WordPress Coding Standards (WPCS 3).
+	Ausführen: composer lint (prüfen) bzw. composer lint:fix (automatisch korrigierbare Befunde beheben).
+	Lokale Abweichungen in phpcs.xml (nicht eingecheckt) statt hier.
+-->
+<ruleset name="Reisekostenabrechnung">
+	<description>WordPress Coding Standards für das Plugin Reisekostenabrechnung.</description>
+
+	<!-- Was geprüft wird. -->
+	<file>hbaes-reisekostenabrechnung.php</file>
+	<file>uninstall.php</file>
+	<file>src</file>
+	<file>templates</file>
+	<file>tests</file>
+	<file>tools</file>
+
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/vendor-prefixed/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- Mindestversionen wie im Plugin-Header. -->
+	<config name="minimum_wp_version" value="6.7"/>
+
+	<rule ref="WordPress"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="hbaes-reisekostenabrechnung"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="Hbaes\Reisekosten"/>
+				<element value="hbaes_reisekosten"/>
+				<element value="hbaes_rk"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Klassen unter src/ folgen PSR-4 (Datei = Klassenname), nicht dem WordPress-Schema class-*.php. -->
+	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
+		<exclude-pattern>/src/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+		<exclude-pattern>/src/*</exclude-pattern>
+	</rule>
+
+	<!--
+		Vorlagen werden innerhalb von Vorlagen::vorlage() eingebunden: Ihre Variablen sind lokal,
+		nicht global ($reise, $tag, $link … überschreiben deshalb keine WordPress-Globals).
+	-->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound">
+		<exclude-pattern>/templates/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.GlobalVariablesOverride.Prohibited">
+		<exclude-pattern>/templates/*</exclude-pattern>
+	</rule>
+	<!--
+		Kurze Arrays in HTML-Attributen bleiben einzeilig: PHPCBF würde sie mitten im Attribut umbrechen
+		und damit Zeilenumbrüche in href-Werte schreiben.
+	-->
+	<rule ref="WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound">
+		<exclude-pattern>/templates/*</exclude-pattern>
+	</rule>
+
+	<!-- Controller-Methoden reichen ihre Parameter per get_defined_vars() an die Vorlage weiter. -->
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>/src/Admin/*</exclude-pattern>
+	</rule>
+
+	<!-- PdfDokument erweitert FPDF und muss dessen Eigenschaften ($lMargin, $FontSize …) verwenden. -->
+	<rule ref="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase">
+		<exclude-pattern>/src/Pdf/PdfDokument\.php$</exclude-pattern>
+	</rule>
+
+	<!-- Generische Typen für statische Analyse (@param class-string<T>) sind gewollt. -->
+	<rule ref="Squiz.Commenting.FunctionComment.IncorrectTypeHint">
+		<severity>0</severity>
+	</rule>
+
+	<!--
+		Testskripte und Werkzeuge laufen nur über WP-CLI bzw. die Kommandozeile, nie im Browser:
+		keine Präfixpflicht für ihre Hilfsfunktionen (rk(), rk_testordner() …), Ausgaben ohne Escaping,
+		direkte Datenbank- und Dateizugriffe sind dort gewollt.
+	-->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>/tests/*</exclude-pattern>
+		<exclude-pattern>/tools/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>/tests/*</exclude-pattern>
+		<exclude-pattern>/tools/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>/tests/*</exclude-pattern>
+		<exclude-pattern>/tools/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DevelopmentFunctions">
+		<exclude-pattern>/tests/*</exclude-pattern>
+		<exclude-pattern>/tools/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<!-- WP-CLI bindet eval-file-Skripte innerhalb einer Methode ein: $post, $id … sind dort lokal. -->
+	<rule ref="WordPress.WP.GlobalVariablesOverride.Prohibited">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<!-- Kurzbezeichner für Seiten-URLs in den Tests ($U Übersicht, $A Archiv, $P Papierkorb). -->
+	<rule ref="WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.FileComment.Missing">
+		<exclude-pattern>/tests/test_*</exclude-pattern>
+	</rule>
+</ruleset>

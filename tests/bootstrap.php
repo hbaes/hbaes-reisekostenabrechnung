@@ -44,8 +44,8 @@ function rk_aufraeumen(): void {
 		return;
 	}
 	$GLOBALS['rk_sicherung']['erledigt'] = true;
-	$s      = $GLOBALS['rk_sicherung'];
-	$p      = $wpdb->prefix . 'hbaes_rk_';
+	$s                                   = $GLOBALS['rk_sicherung'];
+	$p                                   = $wpdb->prefix . 'hbaes_rk_';
 	// Wie Infrastruktur\Pfade::belege_verzeichnis(), aber ohne Plugin-Klassen (relative Angaben gelten ab ABSPATH).
 	$belege = defined( 'HBAES_REISEKOSTEN_BELEGE_DIR' ) && '' !== trim( (string) HBAES_REISEKOSTEN_BELEGE_DIR )
 		? trim( (string) HBAES_REISEKOSTEN_BELEGE_DIR )
@@ -118,7 +118,7 @@ function rk_bestehende_reise(): ?object {
 	if ( ! $reise ) {
 		echo 'ÜBERSPRUNGEN Prüfung an einer bestehenden Reise: Vor dem Test gab es keine Reise.' . PHP_EOL;
 	}
-	return $reise ?: null;
+	return $reise ? $reise : null;
 }
 
 /**
@@ -229,9 +229,9 @@ function rk_pdf_mit_xref_stream(): string {
 		$pdf           .= "$nr 0 obj\n$obj\nendobj\n";
 	}
 	// Querverweis-Stream (Objekt 6): Einträge mit Breiten 1/4/2 Byte, unkomprimiert.
-	$xref_nr  = 6;
+	$xref_nr             = 6;
 	$offsets[ $xref_nr ] = strlen( $pdf );
-	$daten    = pack( 'CNn', 0, 0, 65535 );
+	$daten               = pack( 'CNn', 0, 0, 65535 );
 	for ( $nr = 1; $nr <= $xref_nr; $nr++ ) {
 		$daten .= pack( 'CNn', 1, $offsets[ $nr ], 0 );
 	}

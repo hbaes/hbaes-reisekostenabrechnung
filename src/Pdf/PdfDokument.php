@@ -113,7 +113,7 @@ class PdfDokument extends Fpdi {
 		$eintraege = array();
 		foreach ( $this->anhaenge as $i => $anhang ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Lokale Belegdatei.
-			$daten = (string) file_get_contents( $anhang['pfad'] );
+			$daten       = (string) file_get_contents( $anhang['pfad'] );
 			$komprimiert = (string) gzcompress( $daten );
 
 			// Datenstrom der Datei.
@@ -235,8 +235,8 @@ class PdfDokument extends Fpdi {
 		$this->SetFont( 'Helvetica', 'B', 80 );
 		$this->SetTextColor( 235, 235, 235 );
 
-		$text   = self::kodieren( $this->wasserzeichen );
-		$breite = $this->GetStringWidth( $text );
+		$text    = self::kodieren( $this->wasserzeichen );
+		$breite  = $this->GetStringWidth( $text );
 		$mitte_x = $this->GetPageWidth() / 2;
 		$mitte_y = $this->GetPageHeight() / 2;
 
@@ -296,9 +296,9 @@ class PdfDokument extends Fpdi {
 	 * der Wert steht in der Spalte mit dem Index.
 	 *
 	 * @param array<int, array{titel: string, breite: float, ausrichtung?: string}> $spalten Spalten.
-	 * @param array<int, array<int, string>>                                         $zeilen  Zellwerte je Zeile.
-	 * @param array{0: string, 1: int, 2: string}|null                               $fuss    Fußzeile (fett) oder null.
-	 * @param string                                                                 $leer    Text, wenn es keine Zeilen gibt.
+	 * @param array<int, array<int, string>>                                        $zeilen  Zellwerte je Zeile.
+	 * @param array{0: string, 1: int, 2: string}|null                              $fuss    Fußzeile (fett) oder null.
+	 * @param string                                                                $leer    Text, wenn es keine Zeilen gibt.
 	 */
 	public function tabelle( array $spalten, array $zeilen, ?array $fuss = null, string $leer = '' ): void {
 		$this->platz_sichern( 18 );
@@ -322,12 +322,17 @@ class PdfDokument extends Fpdi {
 
 		if ( null !== $fuss ) {
 			// Spalten vor dem Wert zu einer zusammenfassen.
-			$index      = max( 1, min( (int) $fuss[1], count( $spalten ) - 1 ) );
+			$index        = max( 1, min( (int) $fuss[1], count( $spalten ) - 1 ) );
 			$fuss_spalten = array_merge(
-				array( array( 'titel' => '', 'breite' => array_sum( array_column( array_slice( $spalten, 0, $index ), 'breite' ) ) ) ),
+				array(
+					array(
+						'titel'  => '',
+						'breite' => array_sum( array_column( array_slice( $spalten, 0, $index ), 'breite' ) ),
+					),
+				),
 				array_slice( $spalten, $index )
 			);
-			$fuss_werte = array( (string) $fuss[0], (string) $fuss[2] );
+			$fuss_werte   = array( (string) $fuss[0], (string) $fuss[2] );
 
 			$this->SetFont( 'Helvetica', 'B', 9 );
 			if ( $this->zeile( $fuss_spalten, $fuss_werte, true ) ) {
@@ -362,8 +367,8 @@ class PdfDokument extends Fpdi {
 	 * dann hat die Methode bereits eine neue Seite begonnen.
 	 *
 	 * @param array<int, array{titel: string, breite: float, ausrichtung?: string}> $spalten Spalten.
-	 * @param array<int, string>                                                     $werte   Zellwerte.
-	 * @param bool                                                                   $fuss    Fußzeile (Linie oben).
+	 * @param array<int, string>                                                    $werte   Zellwerte.
+	 * @param bool                                                                  $fuss    Fußzeile (Linie oben).
 	 * @return bool
 	 */
 	private function zeile( array $spalten, array $werte, bool $fuss ): bool {
@@ -431,11 +436,11 @@ class PdfDokument extends Fpdi {
 		$s    = rtrim( str_replace( "\r", '', $text ), "\n" );
 		$nb   = strlen( $s );
 
-		$sep   = -1;
-		$i     = 0;
-		$j     = 0;
-		$l     = 0;
-		$nl    = 1;
+		$sep = -1;
+		$i   = 0;
+		$j   = 0;
+		$l   = 0;
+		$nl  = 1;
 		while ( $i < $nb ) {
 			$c = $s[ $i ];
 			if ( "\n" === $c ) {

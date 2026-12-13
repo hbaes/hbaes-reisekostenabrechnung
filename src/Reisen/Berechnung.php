@@ -21,11 +21,11 @@ final class Berechnung {
 
 	public const TAGESART_EINTAEGIG = 'eintaegig';
 
-	public const TAGESART_ANREISE   = 'anreise';
+	public const TAGESART_ANREISE = 'anreise';
 
-	public const TAGESART_ABREISE   = 'abreise';
+	public const TAGESART_ABREISE = 'abreise';
 
-	public const TAGESART_VOLL      = 'voller_tag';
+	public const TAGESART_VOLL = 'voller_tag';
 
 	/**
 	 * Verkehrsmittel mit Kilometerabrechnung => Schlüssel des Satzes in den Einstellungen.

@@ -33,8 +33,8 @@ final class PdfAnlagen {
 	 * Hängt einen Beleg an. Liefert null bei Erfolg, sonst den Fehlergrund (dann steht eine Hinweisseite im PDF).
 	 *
 	 * @param PdfDokument $pdf    Dokument.
-	 * @param object                         $beleg  Beleg.
-	 * @param string                         $nummer Belegnummer (B1 …).
+	 * @param object      $beleg  Beleg.
+	 * @param string      $nummer Belegnummer (B1 …).
 	 * @return string|null
 	 */
 	public function anlage( PdfDokument $pdf, object $beleg, string $nummer ): ?string {
@@ -92,9 +92,10 @@ final class PdfAnlagen {
 	 * Bild (JPG/PNG) auf eine eigene Seite, eingepasst unter der Überschrift.
 	 *
 	 * @param PdfDokument $pdf   Dokument.
-	 * @param string                         $pfad  Absoluter Pfad.
-	 * @param string                         $mime  MIME-Typ.
-	 * @param string                         $titel Überschrift.
+	 * @param string      $pfad  Absoluter Pfad.
+	 * @param string      $mime  MIME-Typ.
+	 * @param string      $titel Überschrift.
+	 * @throws RuntimeException Wenn die Bildgröße nicht lesbar ist oder ein PNG nicht umgewandelt werden kann.
 	 */
 	private function bild_anhaengen( PdfDokument $pdf, string $pfad, string $mime, string $titel ): void {
 		$groesse = getimagesize( $pfad );
@@ -121,11 +122,11 @@ final class PdfAnlagen {
 	/**
 	 * Seite mit eingepasstem Bild.
 	 *
-	 * @param PdfDokument $pdf     Dokument.
-	 * @param string                         $pfad    Absoluter Pfad.
-	 * @param string                         $mime    MIME-Typ.
-	 * @param string                         $titel   Überschrift.
-	 * @param array<int|string, mixed>       $groesse Ergebnis von getimagesize().
+	 * @param PdfDokument              $pdf     Dokument.
+	 * @param string                   $pfad    Absoluter Pfad.
+	 * @param string                   $mime    MIME-Typ.
+	 * @param string                   $titel   Überschrift.
+	 * @param array<int|string, mixed> $groesse Ergebnis von getimagesize().
 	 */
 	private function bild_seite( PdfDokument $pdf, string $pfad, string $mime, string $titel, array $groesse ): void {
 		// Querformat für breite Bilder.
@@ -133,8 +134,8 @@ final class PdfAnlagen {
 		$pdf->AddPage( $quer ? 'L' : 'P' );
 		$this->anlagen_titel( $pdf, $titel );
 
-		$max_b = $pdf->GetPageWidth() - 30;
-		$max_h = $pdf->unterkante() - $pdf->GetY() - 2;
+		$max_b  = $pdf->GetPageWidth() - 30;
+		$max_h  = $pdf->unterkante() - $pdf->GetY() - 2;
 		$faktor = min( $max_b / $groesse[0], $max_h / $groesse[1] );
 
 		// Kleine Bilder nicht über ihre natürliche Größe (96 dpi) hinaus aufblasen.
@@ -168,6 +169,7 @@ final class PdfAnlagen {
 	 *
 	 * @param string $pfad Absoluter Pfad.
 	 * @return string Pfad der temporären Datei.
+	 * @throws RuntimeException Ohne GD oder wenn das PNG nicht lesbar bzw. nicht umwandelbar ist.
 	 */
 	private function png_umwandeln( string $pfad ): string {
 		if ( ! function_exists( 'imagecreatefrompng' ) ) {
@@ -199,8 +201,8 @@ final class PdfAnlagen {
 	 * Alle Seiten eines PDF-Belegs übernehmen, jeweils in Originalgröße mit kleinem Stempel.
 	 *
 	 * @param PdfDokument $pdf   Dokument.
-	 * @param string                         $pfad  Absoluter Pfad.
-	 * @param string                         $titel Überschrift.
+	 * @param string      $pfad  Absoluter Pfad.
+	 * @param string      $titel Überschrift.
 	 */
 	private function pdf_anhaengen( PdfDokument $pdf, string $pfad, string $titel ): void {
 		// Erst vollständig einlesen, damit bei einem defekten Beleg keine halbe Anlage entsteht.
@@ -232,7 +234,7 @@ final class PdfAnlagen {
 	 * Überschrift einer Anlagenseite.
 	 *
 	 * @param PdfDokument $pdf   Dokument.
-	 * @param string                         $titel Text.
+	 * @param string      $titel Text.
 	 */
 	private function anlagen_titel( PdfDokument $pdf, string $titel ): void {
 		$pdf->SetFont( 'Helvetica', 'B', 11 );
@@ -244,8 +246,8 @@ final class PdfAnlagen {
 	 * Hinweisseite statt eines Belegs, der nicht eingebettet werden konnte.
 	 *
 	 * @param PdfDokument $pdf     Dokument.
-	 * @param string                         $titel   Überschrift.
-	 * @param string                         $hinweis Hinweistext.
+	 * @param string      $titel   Überschrift.
+	 * @param string      $hinweis Hinweistext.
 	 */
 	private function hinweisseite( PdfDokument $pdf, string $titel, string $hinweis ): void {
 		$pdf->AddPage( 'P' );

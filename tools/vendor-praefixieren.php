@@ -20,10 +20,10 @@ if ( 'cli' !== PHP_SAPI ) {
 	exit( 1 );
 }
 
-const KLASSE_FPDF  = 'Hbaes_Reisekosten_Vendor_FPDF';
-const NAMENSRAUM   = 'Hbaes\\Reisekosten\\Vendor\\';
-const KONSTANTE    = 'HBAES_REISEKOSTEN_VENDOR_FPDF_FONTPATH';
-const AUSGELASSEN  = array( 'src/Tcpdf/', 'src/Tfpdf/', 'src/TcpdfFpdi.php', 'src/autoload.php' );
+const KLASSE_FPDF = 'Hbaes_Reisekosten_Vendor_FPDF';
+const NAMENSRAUM  = 'Hbaes\\Reisekosten\\Vendor\\';
+const KONSTANTE   = 'HBAES_REISEKOSTEN_VENDOR_FPDF_FONTPATH';
+const AUSGELASSEN = array( 'src/Tcpdf/', 'src/Tfpdf/', 'src/TcpdfFpdi.php', 'src/autoload.php' );
 
 $basis  = dirname( __DIR__ );
 $quelle = $basis . '/vendor/setasign';
@@ -150,7 +150,7 @@ foreach ( $installed['packages'] ?? $installed as $paket ) {
 schreiben(
 	dirname( $ziel ) . '/README.md',
 	"# vendor-prefixed\n\nAutomatisch erzeugt von `tools/vendor-praefixieren.php`, **nicht von Hand ändern**.\n\n" . implode( "\n", $versionen ) . "\n\n" .
-	"FPDF heißt hier `" . KLASSE_FPDF . "`, FPDI liegt im Namensraum `" . NAMENSRAUM . "setasign\\Fpdi`.\n"
+	'FPDF heißt hier `' . KLASSE_FPDF . '`, FPDI liegt im Namensraum `' . NAMENSRAUM . "setasign\\Fpdi`.\n"
 );
 
 fwrite( STDOUT, "vendor-praefixieren: FPDF und $anzahl FPDI-Dateien nach vendor-prefixed/ geschrieben.\n" );

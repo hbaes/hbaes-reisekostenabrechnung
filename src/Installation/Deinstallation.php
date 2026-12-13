@@ -82,7 +82,7 @@ final class Deinstallation {
 
 		// Tabellen löschen (inkl. Log), außerdem leere Reste der alten Tabellen bis Schema 8.
 		foreach ( $this->db->alle_tabellen() as $kurzname ) {
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $this->db->tabelle( $kurzname ) ) );
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $this->db->alte_tabelle( $kurzname ) ) );
 			// phpcs:enable

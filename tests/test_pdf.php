@@ -2,8 +2,8 @@
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
-$fehler = 0;
-$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+$fehler   = 0;
+$t        = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
 	if ( ! $ok ) {
 		++$fehler;
 	}
@@ -15,17 +15,40 @@ $log_max  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) F
 $basis    = get_option( 'siteurl' );
 $ablauf   = time() + HOUR_IN_SECONDS;
 $benutzer = array();
-foreach ( array( 'nutzer' => 'hbaes_rk_nutzer', 'fremd' => 'hbaes_rk_nutzer', 'gen' => 'hbaes_rk_genehmiger', 'abr' => 'hbaes_rk_abrechnung' ) as $k => $rolle ) {
-	if ( $alt = get_user_by( 'login', 'rktest_' . $k ) ) {
+foreach ( array(
+	'nutzer' => 'hbaes_rk_nutzer',
+	'fremd'  => 'hbaes_rk_nutzer',
+	'gen'    => 'hbaes_rk_genehmiger',
+	'abr'    => 'hbaes_rk_abrechnung',
+) as $k => $rolle ) {
+	$alt = get_user_by( 'login', 'rktest_' . $k );
+	if ( $alt ) {
 		wp_delete_user( $alt->ID );
 	}
-	$uid   = wp_insert_user( array( 'user_login' => 'rktest_' . $k, 'display_name' => 'RKTEST ' . ucfirst( $k ) . ' Müller', 'user_pass' => wp_generate_password(), 'role' => $rolle ) );
-	$token = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	$uid            = wp_insert_user(
+		array(
+			'user_login'   => 'rktest_' . $k,
+			'display_name' => 'RKTEST ' . ucfirst( $k ) . ' Müller',
+			'user_pass'    => wp_generate_password(),
+			'role'         => $rolle,
+		)
+	);
+	$token          = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
 	$benutzer[ $k ] = array(
 		'id'      => $uid,
 		'cookies' => array(
-			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ) ) ),
-			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ) ) ),
+			new WP_Http_Cookie(
+				array(
+					'name'  => AUTH_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ),
+				)
+			),
+			new WP_Http_Cookie(
+				array(
+					'name'  => LOGGED_IN_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ),
+				)
+			),
 		),
 	);
 }
@@ -48,7 +71,14 @@ register_shutdown_function(
 		echo "Aufgeräumt: Reise $r, Belege, " . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'reisen' ) ) ) . ', übrige Belege: ' . $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'belege' ) ) ) . PHP_EOL;
 	}
 );
-$get = fn( $wer, $pfad ) => wp_remote_get( $basis . $pfad, array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$get      = fn( $wer, $pfad ) => wp_remote_get(
+	$basis . $pfad,
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $pdf_link = function ( string $h ) {
 	return preg_match( '#href="([^"]*action=hbaes_rk_pdf[^"]*)"#', $h, $m ) ? html_entity_decode( $m[1] ) : '';
 };
@@ -61,7 +91,7 @@ $link_fuer = function ( string $wer, int $reise ) use ( &$benutzer, $basis ) {
 	unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
 	return html_entity_decode( $url );
 };
-$seiten = function ( string $datei ) {
+$seiten    = function ( string $datei ) {
 	try {
 		$f = new \Hbaes\Reisekosten\Vendor\setasign\Fpdi\Fpdi();
 		return $f->setSourceFile( $datei );
@@ -88,23 +118,88 @@ $t( 'Test-PNG ist interlaced', 1 === ord( $kopf[28] ) );
 
 // Reise mit Positionen und Belegen.
 $n = $benutzer['nutzer']['id'];
-$r = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen( array( 'zweck' => 'RKTEST Messe „Interpädagogica“ – Präsentation & Standdienst', 'reiseziel' => 'München', 'beginn' => '2026-11-16 07:00', 'ende' => '2026-11-18 19:30', 'bemerkung' => "Zeile 1 mit Umlauten: äöüß ÄÖÜ €\nZeile 2 … Ende" ), $n );
+$r = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen(
+	array(
+		'zweck'     => 'RKTEST Messe „Interpädagogica“ – Präsentation & Standdienst',
+		'reiseziel' => 'München',
+		'beginn'    => '2026-11-16 07:00',
+		'ende'      => '2026-11-18 19:30',
+		'bemerkung' => "Zeile 1 mit Umlauten: äöüß ÄÖÜ €\nZeile 2 … Ende",
+	),
+	$n
+);
 $t( 'Reise angelegt', is_int( $r ), is_wp_error( $r ) ? $r->get_error_message() : '' );
 $b = array();
-foreach ( array( 'ticket.jpg' => 'Bahnticket', 'hotel.png' => 'Hotelrechnung', 'compressed-xref.pdf' => 'Parkhaus (PDF 1.6)', 'programm.pdf' => 'Tagungsprogramm', 'verschluesselt.pdf' => 'Verschlüsselte Rechnung' ) as $datei => $beschreibung ) {
+foreach ( array(
+	'ticket.jpg'          => 'Bahnticket',
+	'hotel.png'           => 'Hotelrechnung',
+	'compressed-xref.pdf' => 'Parkhaus (PDF 1.6)',
+	'programm.pdf'        => 'Tagungsprogramm',
+	'verschluesselt.pdf'  => 'Verschlüsselte Rechnung',
+) as $datei => $beschreibung ) {
 	$b[ $datei ] = rk( \Hbaes\Reisekosten\Belege\BelegService::class )->ablegen( $r, $dateien . $datei, $datei, $beschreibung, $n );
 	$t( "Beleg $datei abgelegt", is_int( $b[ $datei ] ), is_wp_error( $b[ $datei ] ) ? $b[ $datei ]->get_error_message() : '' );
 }
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r, array( 'datum' => '2026-11-16', 'verkehrsmittel' => 'bahn', 'strecke' => 'Linz Hbf – München Hbf (ICE, 2. Klasse, mit sehr langer Streckenbeschreibung zum Testen des Umbruchs)', 'betrag' => '89,90', 'beleg_id' => $b['ticket.jpg'] ), $n );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r, array( 'datum' => '2026-11-18', 'verkehrsmittel' => 'pkw_privat', 'strecke' => 'München – Linz', 'kilometer' => '270' ), $n );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'uebernachtungen', $r, array( 'datum' => '2026-11-16', 'naechte' => '2', 'unterkunft' => 'Hotel Bayerischer Hof', 'betrag' => '298,00', 'beleg_id' => $b['hotel.png'], 'fruehstueck_inklusive' => '1' ), $n );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->mahlzeiten_speichern( $r, array( '2026-11-17' => array( 'fruehstueck' => '1', 'mittagessen' => '1' ), '2026-11-18' => array( 'fruehstueck' => '1' ) ), $n );
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r,
+	array(
+		'datum'          => '2026-11-16',
+		'verkehrsmittel' => 'bahn',
+		'strecke'        => 'Linz Hbf – München Hbf (ICE, 2. Klasse, mit sehr langer Streckenbeschreibung zum Testen des Umbruchs)',
+		'betrag'         => '89,90',
+		'beleg_id'       => $b['ticket.jpg'],
+	),
+	$n
+);
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r,
+	array(
+		'datum'          => '2026-11-18',
+		'verkehrsmittel' => 'pkw_privat',
+		'strecke'        => 'München – Linz',
+		'kilometer'      => '270',
+	),
+	$n
+);
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'uebernachtungen',
+	$r,
+	array(
+		'datum'                 => '2026-11-16',
+		'naechte'               => '2',
+		'unterkunft'            => 'Hotel Bayerischer Hof',
+		'betrag'                => '298,00',
+		'beleg_id'              => $b['hotel.png'],
+		'fruehstueck_inklusive' => '1',
+	),
+	$n
+);
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->mahlzeiten_speichern(
+	$r,
+	array(
+		'2026-11-17' => array(
+			'fruehstueck' => '1',
+			'mittagessen' => '1',
+		),
+		'2026-11-18' => array( 'fruehstueck' => '1' ),
+	),
+	$n
+);
 
 // Entwurf: Ersteller lädt herunter.
 $d    = wp_remote_retrieve_body( $get( 'nutzer', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r ) );
 $link = $pdf_link( $d );
 $t( 'Detailseite hat Button „PDF herunterladen“', '' !== $link && str_contains( $d, 'PDF herunterladen' ) );
-$a = wp_remote_get( $link, array( 'cookies' => $benutzer['nutzer']['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$a = wp_remote_get(
+	$link,
+	array(
+		'cookies'     => $benutzer['nutzer']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $k = wp_remote_retrieve_body( $a );
 $t( 'Entwurf: HTTP 200, application/pdf, beginnt mit %PDF', 200 === wp_remote_retrieve_response_code( $a ) && 'application/pdf' === wp_remote_retrieve_header( $a, 'content-type' ) && str_starts_with( $k, '%PDF' ), 'HTTP ' . wp_remote_retrieve_response_code( $a ) . ' ' . substr( wp_strip_all_tags( $k ), 0, 120 ) );
 $t( 'Dateiname im Header', str_contains( (string) wp_remote_retrieve_header( $a, 'content-disposition' ), 'filename="Reisekostenabrechnung-' . $r . '-rktest-messe-interpaedagogica' ), (string) wp_remote_retrieve_header( $a, 'content-disposition' ) );
@@ -116,27 +211,64 @@ $t( 'PDF ist mit FPDI lesbar, Seitenzahl plausibel', $n_seiten >= $erwartet - 1 
 
 // Einreichen und genehmigen.
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'eingereicht', $n );
-$t( 'Abrechnung darf eingereichte Reise nicht als PDF laden', 403 === wp_remote_retrieve_response_code( wp_remote_get( $link_fuer( 'abr', $r ), array( 'cookies' => $benutzer['abr']['cookies'], 'redirection' => 0 ) ) ) );
+$t(
+	'Abrechnung darf eingereichte Reise nicht als PDF laden',
+	403 === wp_remote_retrieve_response_code(
+		wp_remote_get(
+			$link_fuer( 'abr', $r ),
+			array(
+				'cookies'     => $benutzer['abr']['cookies'],
+				'redirection' => 0,
+			)
+		)
+	)
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'genehmigt', $benutzer['gen']['id'] );
 
 $d    = wp_remote_retrieve_body( $get( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r . '&von=genehmigen' ) );
 $link = $pdf_link( $d );
-$a    = wp_remote_get( $link, array( 'cookies' => $benutzer['gen']['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$a    = wp_remote_get(
+	$link,
+	array(
+		'cookies'     => $benutzer['gen']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $t( 'Genehmiger lädt genehmigte Reise als PDF', 200 === wp_remote_retrieve_response_code( $a ) && str_starts_with( wp_remote_retrieve_body( $a ), '%PDF' ) );
 file_put_contents( $scratch . 'pdf_genehmigt.pdf', wp_remote_retrieve_body( $a ) );
 
-$d    = wp_remote_retrieve_body( $get( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r . '&von=erstatten' ) );
+$d        = wp_remote_retrieve_body( $get( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r . '&von=erstatten' ) );
 $link_abr = $pdf_link( $d );
-$a    = wp_remote_get( $link_abr, array( 'cookies' => $benutzer['abr']['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$a        = wp_remote_get(
+	$link_abr,
+	array(
+		'cookies'     => $benutzer['abr']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $t( 'Abrechnung lädt genehmigte Reise als PDF', 200 === wp_remote_retrieve_response_code( $a ) && str_starts_with( wp_remote_retrieve_body( $a ), '%PDF' ) );
 
 // Fremder Nutzer mit gültigem eigenem Nonce: verweigert und protokolliert.
 $fremd_link = $link_fuer( 'fremd', $r );
-$a = wp_remote_get( $fremd_link, array( 'cookies' => $benutzer['fremd']['cookies'], 'redirection' => 0 ) );
+$a          = wp_remote_get(
+	$fremd_link,
+	array(
+		'cookies'     => $benutzer['fremd']['cookies'],
+		'redirection' => 0,
+	)
+);
 $t( 'Fremder Nutzer: HTTP 403, kein PDF', 403 === wp_remote_retrieve_response_code( $a ) && ! str_starts_with( wp_remote_retrieve_body( $a ), '%PDF' ), 'HTTP ' . wp_remote_retrieve_response_code( $a ) );
 
 // Link eines anderen Benutzers (fremder Nonce) wird abgewiesen.
-$a = wp_remote_get( $link, array( 'cookies' => $benutzer['nutzer']['cookies'], 'redirection' => 0 ) );
+$a = wp_remote_get(
+	$link,
+	array(
+		'cookies'     => $benutzer['nutzer']['cookies'],
+		'redirection' => 0,
+	)
+);
 $t( 'Nonce des Genehmigers gilt nicht für den Nutzer', 403 === wp_remote_retrieve_response_code( $a ) && ! str_starts_with( wp_remote_retrieve_body( $a ), '%PDF' ), 'HTTP ' . wp_remote_retrieve_response_code( $a ) );
 
 // Unkomprimiertes PDF direkt erzeugen, um den Text zu prüfen.
@@ -153,7 +285,7 @@ foreach ( $treffer[0] as $i => $m ) {
 	$inhalte[] = gzuncompress( substr( $erg['pdf'], $m[1] + strlen( $m[0] ), (int) $treffer[2][ $i ][0] ) );
 }
 $t( 'Zwei Dateianhänge eingebettet (PDF 1.6 und verschlüsselt)', 2 === count( $inhalte ), count( $inhalte ) . ' gefunden' );
-$t( 'Anhänge sind byte-identisch mit den Originalen', 2 === count( $inhalte ) && $inhalte[0] === file_get_contents( $dateien . 'compressed-xref.pdf' ) && $inhalte[1] === file_get_contents( $dateien . 'verschluesselt.pdf' ) );
+$t( 'Anhänge sind byte-identisch mit den Originalen', 2 === count( $inhalte ) && file_get_contents( $dateien . 'compressed-xref.pdf' ) === $inhalte[0] && file_get_contents( $dateien . 'verschluesselt.pdf' ) === $inhalte[1] );
 $t( 'Katalog verweist auf die Anhänge, Namen mit Belegnummer', (bool) preg_match( '#/Names <</EmbeddedFiles \d+ 0 R>>#', $erg['pdf'] ) && str_contains( $erg['pdf'], '(B3-compressed-xref.pdf)' ) && str_contains( $erg['pdf'], '(B5-verschluesselt.pdf)' ) );
 file_put_contents( $scratch . 'pdf_direkt.pdf', $erg['pdf'] );
 

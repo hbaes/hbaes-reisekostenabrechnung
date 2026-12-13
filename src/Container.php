@@ -82,7 +82,7 @@ final class Container {
 		}
 
 		if ( isset( $this->in_arbeit[ $klasse ] ) ) {
-			throw new LogicException( 'Zyklische Abhängigkeit: ' . implode( ' -> ', array_keys( $this->in_arbeit ) ) . ' -> ' . $klasse );
+			throw new LogicException( esc_html( 'Zyklische Abhängigkeit: ' . implode( ' -> ', array_keys( $this->in_arbeit ) ) . ' -> ' . $klasse ) );
 		}
 
 		$this->in_arbeit[ $klasse ] = true;
@@ -107,7 +107,7 @@ final class Container {
 	private function erzeugen( string $klasse ): object {
 		$reflection = new ReflectionClass( $klasse );
 		if ( ! $reflection->isInstantiable() ) {
-			throw new LogicException( 'Klasse kann nicht erzeugt werden: ' . $klasse );
+			throw new LogicException( esc_html( 'Klasse kann nicht erzeugt werden: ' . $klasse ) );
 		}
 
 		$konstruktor = $reflection->getConstructor();
@@ -123,7 +123,7 @@ final class Container {
 			} elseif ( $parameter->isDefaultValueAvailable() ) {
 				$argumente[] = $parameter->getDefaultValue();
 			} else {
-				throw new LogicException( sprintf( 'Parameter $%s von %s ist nicht auflösbar.', $parameter->getName(), $klasse ) );
+				throw new LogicException( esc_html( sprintf( 'Parameter $%s von %s ist nicht auflösbar.', $parameter->getName(), $klasse ) ) );
 			}
 		}
 

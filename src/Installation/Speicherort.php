@@ -184,6 +184,18 @@ final class Speicherort {
 	}
 
 	/**
+	 * Namen der Einträge eines Ordners ohne . und .. (leer, wenn der Ordner nicht lesbar ist).
+	 *
+	 * @param string $ordner Ordner.
+	 * @return string[]
+	 */
+	private function eintraege( string $ordner ): array {
+		$namen = scandir( $ordner );
+
+		return false === $namen ? array() : array_values( array_diff( $namen, array( '.', '..' ) ) );
+	}
+
+	/**
 	 * Verschiebt rekursiv alle Dateien. Vorhandene Schutzdateien am Ziel haben Vorrang.
 	 *
 	 * @param string   $von    Quellordner.
@@ -194,7 +206,7 @@ final class Speicherort {
 	private function inhalt_verschieben( string $von, string $nach, array &$fehler ): int {
 		$anzahl = 0;
 
-		foreach ( array_diff( scandir( $von ) ?: array(), array( '.', '..' ) ) as $name ) {
+		foreach ( $this->eintraege( $von ) as $name ) {
 			$quelle = $von . '/' . $name;
 			$ziel   = $nach . '/' . $name;
 			$schutz = in_array( $name, array( '.htaccess', 'index.php' ), true );
@@ -205,7 +217,7 @@ final class Speicherort {
 					continue;
 				}
 				$anzahl += $this->inhalt_verschieben( $quelle, $ziel, $fehler );
-				if ( empty( array_diff( scandir( $quelle ) ?: array(), array( '.', '..' ) ) ) ) {
+				if ( empty( $this->eintraege( $quelle ) ) ) {
 					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 					rmdir( $quelle );
 				}

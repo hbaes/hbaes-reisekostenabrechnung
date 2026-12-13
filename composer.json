@@ -14,7 +14,8 @@
 	},
 	"require-dev": {
 		"setasign/fpdf": "1.9.0",
-		"setasign/fpdi": "2.6.11"
+		"setasign/fpdi": "2.6.11",
+		"wp-coding-standards/wpcs": "^3.1"
 	},
 	"autoload": {
 		"psr-4": {
@@ -30,7 +31,10 @@
 			"php": "8.2.0"
 		},
 		"optimize-autoloader": true,
-		"sort-packages": true
+		"sort-packages": true,
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
 	},
 	"scripts": {
 		"praefixieren": "@php tools/vendor-praefixieren.php",
@@ -40,6 +44,14 @@
 		"build": [
 			"@composer install",
 			"@composer install --no-dev"
-		]
+		],
+		"lint": "@php vendor/bin/phpcs",
+		"lint:fix": "@php vendor/bin/phpcbf"
+	},
+	"scripts-descriptions": {
+		"praefixieren": "Kopiert FPDF/FPDI nach vendor-prefixed/ und präfixiert sie.",
+		"build": "Installiert alles (mit Präfixieren) und danach vendor/ ohne Entwicklungspakete.",
+		"lint": "Prüft den Code mit PHPCS (WordPress Coding Standards, phpcs.xml.dist).",
+		"lint:fix": "Behebt automatisch korrigierbare PHPCS-Befunde."
 	}
 }

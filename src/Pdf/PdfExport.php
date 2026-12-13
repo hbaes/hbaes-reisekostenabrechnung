@@ -73,8 +73,8 @@ final class PdfExport {
 			'pdf',
 			sprintf( 'PDF der Reise #%d „%s“ heruntergeladen (%d Seiten, %s).', $reise_id, $reise->zweck, $ergebnis['seiten'], size_format( strlen( $ergebnis['pdf'] ) ) ),
 			array(
-				'reise_id'          => $reise_id,
-				'status'            => $reise->status,
+				'reise_id'           => $reise_id,
+				'status'             => $reise->status,
 				'belege_eingebettet' => $ergebnis['eingebettet'],
 				'belege_fehlerhaft'  => $ergebnis['fehlerhaft'],
 			)

@@ -126,7 +126,7 @@ final class Archiv {
 
 		$summe = 0.0;
 		foreach ( ReiseRepository::KOSTENARTEN as $typ ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Eingefügt wird nur eine von zwei festen Bedingungen.
 			$summe += (float) $wpdb->get_var(
 				$wpdb->prepare(
 					'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE geloescht_am IS NULL AND reise_id IN (
@@ -140,6 +140,7 @@ final class Archiv {
 					self::ARCHIV_STATUS[1]
 				)
 			);
+			// phpcs:enable
 		}
 
 		return round( $summe, 2 );
@@ -173,7 +174,7 @@ final class Archiv {
 		$jetzt       = current_time( 'mysql' );
 		$platzhalter = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter sind fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalter sind fest.
 		$anzahl = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE %i SET archiviert_am = %s, archiviert_von = %d WHERE id IN ( $platzhalter ) AND archiviert_am IS NULL AND geloescht_am IS NULL AND status IN (%s, %s)",
@@ -192,9 +193,9 @@ final class Archiv {
 			'archiv',
 			sprintf( 'Jahresabschluss %d: %d Reise(n) archiviert%s.', $jahr, $anzahl, $offen ? sprintf( ', %d noch offen', $offen ) : '' ),
 			array(
-				'jahr'     => $jahr,
+				'jahr'      => $jahr,
 				'reise_ids' => $ids,
-				'offen'    => $offen,
+				'offen'     => $offen,
 			)
 		);
 
@@ -223,7 +224,7 @@ final class Archiv {
 
 		$platzhalter = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter sind fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalter sind fest.
 		$anzahl = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE %i SET archiviert_am = NULL, archiviert_von = NULL WHERE id IN ( $platzhalter )",

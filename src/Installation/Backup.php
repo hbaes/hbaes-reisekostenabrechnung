@@ -445,7 +445,8 @@ final class Backup {
 	private function backups(): array {
 		$backups = array();
 
-		foreach ( glob( $this->pfade->backup_verzeichnis() . '*', GLOB_ONLYDIR ) ?: array() as $pfad ) {
+		$ordner = glob( $this->pfade->backup_verzeichnis() . '*', GLOB_ONLYDIR );
+		foreach ( false !== $ordner ? $ordner : array() as $pfad ) {
 			if ( ! preg_match( self::MUSTER_ORDNER, basename( $pfad ), $treffer ) ) {
 				continue;
 			}

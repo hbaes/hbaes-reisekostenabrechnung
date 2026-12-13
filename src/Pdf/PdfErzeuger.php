@@ -121,9 +121,9 @@ final class PdfErzeuger {
 	/**
 	 * Titel, Status und Kopfdaten.
 	 *
-	 * @param PdfDokument $pdf    Dokument.
-	 * @param object                         $reise  Reise.
-	 * @param array<string, string>          $status Statusbezeichnungen.
+	 * @param PdfDokument           $pdf    Dokument.
+	 * @param object                $reise  Reise.
+	 * @param array<string, string> $status Statusbezeichnungen.
 	 */
 	private function kopf( PdfDokument $pdf, object $reise, array $status ): void {
 		$pdf->SetFont( 'Helvetica', 'B', 16 );
@@ -170,9 +170,9 @@ final class PdfErzeuger {
 	/**
 	 * Tabelle Fahrtkosten.
 	 *
-	 * @param PdfDokument $pdf     Dokument.
-	 * @param int                            $id      Reise-ID.
-	 * @param array<int, string>             $nummern Beleg-ID => Belegnummer.
+	 * @param PdfDokument        $pdf     Dokument.
+	 * @param int                $id      Reise-ID.
+	 * @param array<int, string> $nummern Beleg-ID => Belegnummer.
 	 */
 	private function fahrtkosten( PdfDokument $pdf, int $id, array $nummern ): void {
 		$verkehrsmittel = $this->berechnung->verkehrsmittel();
@@ -196,13 +196,38 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Fahrtkosten' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Datum', 'breite' => 20 ),
-				array( 'titel' => 'Verkehrsmittel', 'breite' => 30 ),
-				array( 'titel' => 'Strecke', 'breite' => 59 ),
-				array( 'titel' => 'km', 'breite' => 16, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Satz/km', 'breite' => 17, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Betrag', 'breite' => 24, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Beleg', 'breite' => 14, 'ausrichtung' => 'C' ),
+				array(
+					'titel'  => 'Datum',
+					'breite' => 20,
+				),
+				array(
+					'titel'  => 'Verkehrsmittel',
+					'breite' => 30,
+				),
+				array(
+					'titel'  => 'Strecke',
+					'breite' => 59,
+				),
+				array(
+					'titel'       => 'km',
+					'breite'      => 16,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Satz/km',
+					'breite'      => 17,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Betrag',
+					'breite'      => 24,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Beleg',
+					'breite'      => 14,
+					'ausrichtung' => 'C',
+				),
 			),
 			$zeilen,
 			empty( $zeilen ) ? null : array( 'Summe Fahrtkosten', 5, $this->geld( $summe ) ),
@@ -214,7 +239,7 @@ final class PdfErzeuger {
 	 * Tabelle Verpflegungsmehraufwand.
 	 *
 	 * @param PdfDokument $pdf Dokument.
-	 * @param int                            $id  Reise-ID.
+	 * @param int         $id  Reise-ID.
 	 */
 	private function verpflegung( PdfDokument $pdf, int $id ): void {
 		$tagesarten = $this->berechnung->tagesarten();
@@ -239,14 +264,44 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Verpflegungsmehraufwand' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Datum', 'breite' => 27 ),
-				array( 'titel' => 'Tagesart', 'breite' => 37 ),
-				array( 'titel' => 'Pauschale', 'breite' => 22, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Frühst.', 'breite' => 15, 'ausrichtung' => 'C' ),
-				array( 'titel' => 'Mittag', 'breite' => 15, 'ausrichtung' => 'C' ),
-				array( 'titel' => 'Abend', 'breite' => 15, 'ausrichtung' => 'C' ),
-				array( 'titel' => 'Kürzung', 'breite' => 25, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Betrag', 'breite' => 24, 'ausrichtung' => 'R' ),
+				array(
+					'titel'  => 'Datum',
+					'breite' => 27,
+				),
+				array(
+					'titel'  => 'Tagesart',
+					'breite' => 37,
+				),
+				array(
+					'titel'       => 'Pauschale',
+					'breite'      => 22,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Frühst.',
+					'breite'      => 15,
+					'ausrichtung' => 'C',
+				),
+				array(
+					'titel'       => 'Mittag',
+					'breite'      => 15,
+					'ausrichtung' => 'C',
+				),
+				array(
+					'titel'       => 'Abend',
+					'breite'      => 15,
+					'ausrichtung' => 'C',
+				),
+				array(
+					'titel'       => 'Kürzung',
+					'breite'      => 25,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Betrag',
+					'breite'      => 24,
+					'ausrichtung' => 'R',
+				),
 			),
 			$zeilen,
 			empty( $zeilen ) ? null : array( 'Summe Verpflegung', 7, $this->geld( $summe ) ),
@@ -262,9 +317,9 @@ final class PdfErzeuger {
 	/**
 	 * Tabelle Übernachtungen.
 	 *
-	 * @param PdfDokument $pdf     Dokument.
-	 * @param int                            $id      Reise-ID.
-	 * @param array<int, string>             $nummern Beleg-ID => Belegnummer.
+	 * @param PdfDokument        $pdf     Dokument.
+	 * @param int                $id      Reise-ID.
+	 * @param array<int, string> $nummern Beleg-ID => Belegnummer.
 	 */
 	private function uebernachtungen( PdfDokument $pdf, int $id, array $nummern ): void {
 		$naechte = $this->reisen->positionen( 'uebernachtungen', $id );
@@ -286,12 +341,34 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Übernachtungen' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Anreise', 'breite' => 22 ),
-				array( 'titel' => 'Nächte', 'breite' => 16, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Unterkunft', 'breite' => 80 ),
-				array( 'titel' => 'Frühstück inkl.', 'breite' => 24, 'ausrichtung' => 'C' ),
-				array( 'titel' => 'Betrag', 'breite' => 24, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Beleg', 'breite' => 14, 'ausrichtung' => 'C' ),
+				array(
+					'titel'  => 'Anreise',
+					'breite' => 22,
+				),
+				array(
+					'titel'       => 'Nächte',
+					'breite'      => 16,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'  => 'Unterkunft',
+					'breite' => 80,
+				),
+				array(
+					'titel'       => 'Frühstück inkl.',
+					'breite'      => 24,
+					'ausrichtung' => 'C',
+				),
+				array(
+					'titel'       => 'Betrag',
+					'breite'      => 24,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Beleg',
+					'breite'      => 14,
+					'ausrichtung' => 'C',
+				),
 			),
 			$zeilen,
 			empty( $zeilen ) ? null : array( 'Summe Übernachtungen', 4, $this->geld( $summe ) ),
@@ -302,9 +379,9 @@ final class PdfErzeuger {
 	/**
 	 * Tabelle Spesen (Beleg optional).
 	 *
-	 * @param PdfDokument $pdf     Dokument.
-	 * @param int                            $id      Reise-ID.
-	 * @param array<int, string>             $nummern Beleg-ID => Belegnummer.
+	 * @param PdfDokument        $pdf     Dokument.
+	 * @param int                $id      Reise-ID.
+	 * @param array<int, string> $nummern Beleg-ID => Belegnummer.
 	 */
 	private function spesen( PdfDokument $pdf, int $id, array $nummern ): void {
 		$summe  = 0.0;
@@ -322,9 +399,20 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Spesen' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Spesenart', 'breite' => 142 ),
-				array( 'titel' => 'Betrag', 'breite' => 24, 'ausrichtung' => 'R' ),
-				array( 'titel' => 'Beleg', 'breite' => 14, 'ausrichtung' => 'C' ),
+				array(
+					'titel'  => 'Spesenart',
+					'breite' => 142,
+				),
+				array(
+					'titel'       => 'Betrag',
+					'breite'      => 24,
+					'ausrichtung' => 'R',
+				),
+				array(
+					'titel'       => 'Beleg',
+					'breite'      => 14,
+					'ausrichtung' => 'C',
+				),
 			),
 			$zeilen,
 			empty( $zeilen ) ? null : array( 'Summe Spesen', 1, $this->geld( $summe ) ),
@@ -336,7 +424,7 @@ final class PdfErzeuger {
 	 * Zusammenfassung der Summen.
 	 *
 	 * @param PdfDokument $pdf Dokument.
-	 * @param int                            $id  Reise-ID.
+	 * @param int         $id  Reise-ID.
 	 */
 	private function summen( PdfDokument $pdf, int $id ): void {
 		$summen = $this->reisen->summen( $id );
@@ -344,8 +432,15 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Zusammenfassung' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Kostenart', 'breite' => 80 ),
-				array( 'titel' => 'Betrag', 'breite' => 30, 'ausrichtung' => 'R' ),
+				array(
+					'titel'  => 'Kostenart',
+					'breite' => 80,
+				),
+				array(
+					'titel'       => 'Betrag',
+					'breite'      => 30,
+					'ausrichtung' => 'R',
+				),
 			),
 			array(
 				array( 'Fahrtkosten', $this->geld( $summen['fahrtkosten'] ) ),
@@ -361,7 +456,7 @@ final class PdfErzeuger {
 	 * Verlauf: eingereicht, entschieden, erstattet.
 	 *
 	 * @param PdfDokument $pdf   Dokument.
-	 * @param object                         $reise Reise.
+	 * @param object      $reise Reise.
 	 */
 	private function verlauf( PdfDokument $pdf, object $reise ): void {
 		$felder = array();
@@ -397,9 +492,9 @@ final class PdfErzeuger {
 	/**
 	 * Liste der Belege (die Dateien folgen als Anlage).
 	 *
-	 * @param PdfDokument $pdf     Dokument.
-	 * @param object[]                       $belege  Belege.
-	 * @param array<int, string>             $nummern Beleg-ID => Belegnummer.
+	 * @param PdfDokument        $pdf     Dokument.
+	 * @param object[]           $belege  Belege.
+	 * @param array<int, string> $nummern Beleg-ID => Belegnummer.
 	 */
 	private function belegliste( PdfDokument $pdf, array $belege, array $nummern ): void {
 		$zeilen = array();
@@ -415,10 +510,22 @@ final class PdfErzeuger {
 		$pdf->ueberschrift( 'Belege' );
 		$pdf->tabelle(
 			array(
-				array( 'titel' => 'Nr.', 'breite' => 12 ),
-				array( 'titel' => 'Datei', 'breite' => 70 ),
-				array( 'titel' => 'Beschreibung', 'breite' => 76 ),
-				array( 'titel' => 'Hochgeladen', 'breite' => 22 ),
+				array(
+					'titel'  => 'Nr.',
+					'breite' => 12,
+				),
+				array(
+					'titel'  => 'Datei',
+					'breite' => 70,
+				),
+				array(
+					'titel'  => 'Beschreibung',
+					'breite' => 76,
+				),
+				array(
+					'titel'  => 'Hochgeladen',
+					'breite' => 22,
+				),
 			),
 			$zeilen,
 			null,

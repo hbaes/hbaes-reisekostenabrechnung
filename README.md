@@ -99,6 +99,14 @@ composer install --no-dev   # vendor/ ohne Entwicklungspakete, so wird es eingec
 
 `composer build` führt beide Schritte aus.
 
+Codeprüfung mit PHPCS und den WordPress Coding Standards (Regeln in `phpcs.xml.dist`, braucht die Entwicklungspakete aus
+`composer install`):
+
+```bash
+composer lint       # prüfen
+composer lint:fix   # automatisch behebbare Befunde korrigieren (danach Diff ansehen)
+```
+
 Tests (Integrationstests gegen die lokale Studio-Seite, Details in `tests/README.md`):
 
 ```powershell

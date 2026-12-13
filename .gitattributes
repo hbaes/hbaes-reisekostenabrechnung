@@ -13,3 +13,4 @@
 /tests export-ignore
 /tools export-ignore
 /.claude export-ignore
+/phpcs.xml.dist export-ignore

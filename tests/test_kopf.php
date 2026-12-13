@@ -2,20 +2,20 @@
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
-$fehler = 0;
-$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+$fehler    = 0;
+$t         = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
 	if ( ! $ok ) {
 		++$fehler;
 	}
 	echo ( $ok ? 'OK     ' : 'FEHLER ' ) . $text . ( '' !== $info ? "  [$info]" : '' ) . PHP_EOL;
 };
-$tab      = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'reisen' );
-$log_tab  = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'log' );
-$log_max  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $log_tab ) );
-$basis    = get_option( 'siteurl' );
-$ablauf   = time() + HOUR_IN_SECONDS;
-$benutzer = array();
-$reisen   = array();
+$tab       = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'reisen' );
+$log_tab   = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'log' );
+$log_max   = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $log_tab ) );
+$basis     = get_option( 'siteurl' );
+$ablauf    = time() + HOUR_IN_SECONDS;
+$benutzer  = array();
+$reisen    = array();
 $pdf_datei = rk_testordner() . 'kopf_test.pdf';
 
 register_shutdown_function(
@@ -46,21 +46,56 @@ if ( $bestand ) {
 }
 
 foreach ( array( 'anna' => 'hbaes_rk_nutzer' ) as $k => $rolle ) {
-	if ( $alt = get_user_by( 'login', 'rktest_' . $k ) ) {
+	$alt = get_user_by( 'login', 'rktest_' . $k );
+	if ( $alt ) {
 		wp_delete_user( $alt->ID );
 	}
-	$uid   = wp_insert_user( array( 'user_login' => 'rktest_' . $k, 'display_name' => 'RKTEST ' . ucfirst( $k ), 'user_pass' => wp_generate_password(), 'role' => $rolle ) );
-	$token = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	$uid            = wp_insert_user(
+		array(
+			'user_login'   => 'rktest_' . $k,
+			'display_name' => 'RKTEST ' . ucfirst( $k ),
+			'user_pass'    => wp_generate_password(),
+			'role'         => $rolle,
+		)
+	);
+	$token          = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
 	$benutzer[ $k ] = array(
 		'id'      => $uid,
 		'cookies' => array(
-			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ) ) ),
-			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ) ) ),
+			new WP_Http_Cookie(
+				array(
+					'name'  => AUTH_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ),
+				)
+			),
+			new WP_Http_Cookie(
+				array(
+					'name'  => LOGGED_IN_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ),
+				)
+			),
 		),
 	);
 }
-$html = fn( $pfad ) => wp_remote_retrieve_body( wp_remote_get( $basis . $pfad, array( 'cookies' => $benutzer['anna']['cookies'], 'redirection' => 0, 'timeout' => 60 ) ) );
-$post = fn( $felder ) => wp_remote_post( $basis . '/wp-admin/admin-post.php', array( 'cookies' => $benutzer['anna']['cookies'], 'redirection' => 0, 'timeout' => 60, 'body' => $felder ) );
+$html      = fn( $pfad ) => wp_remote_retrieve_body(
+	wp_remote_get(
+		$basis . $pfad,
+		array(
+			'cookies'     => $benutzer['anna']['cookies'],
+			'redirection' => 0,
+			'timeout'     => 60,
+		)
+	)
+);
+$post      = fn( $felder ) => wp_remote_post(
+	$basis . '/wp-admin/admin-post.php',
+	array(
+		'cookies'     => $benutzer['anna']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+		'body'        => $felder,
+	)
+);
 $formnonce = function ( string $h ) {
 	preg_match( '#name="_wpnonce" value="([a-f0-9]+)"#', $h, $m );
 	return $m[1] ?? '';
@@ -72,7 +107,19 @@ $t( 'Neu: Platzhalter beim Reisezweck', str_contains( $h, 'placeholder="z. B. We
 $t( 'Neu: Feld Mitreisende mit Hinweis', str_contains( $h, 'name="mitreisende"' ) && str_contains( $h, 'Mehrere Namen durch Komma trennen.' ) );
 $t( 'Neu: Dauer-Vorschau und Skript geladen', str_contains( $h, 'hbaes-rk-dauer' ) && str_contains( $h, 'admin/js/reisen.js' ) );
 
-$r = $post( array( 'action' => 'hbaes_rk_reise_speichern', 'reise_id' => 0, '_wpnonce' => $formnonce( $h ), 'zweck' => 'RKTEST Lehrgang', 'reiseziel' => 'Linz', 'mitreisende' => 'Max Muster, <b>Eva</b> Beispiel', 'beginn' => '2025-03-10T08:00', 'ende' => '2025-03-10T18:30', 'bemerkung' => '' ) );
+$r  = $post(
+	array(
+		'action'      => 'hbaes_rk_reise_speichern',
+		'reise_id'    => 0,
+		'_wpnonce'    => $formnonce( $h ),
+		'zweck'       => 'RKTEST Lehrgang',
+		'reiseziel'   => 'Linz',
+		'mitreisende' => 'Max Muster, <b>Eva</b> Beispiel',
+		'beginn'      => '2025-03-10T08:00',
+		'ende'        => '2025-03-10T18:30',
+		'bemerkung'   => '',
+	)
+);
 $id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE zweck = %s AND benutzer_id = %d', $tab, 'RKTEST Lehrgang', $benutzer['anna']['id'] ) );
 if ( $id ) {
 	$reisen[] = $id;
@@ -87,7 +134,19 @@ $t( 'Detail: Dauer 10 Std. 30 Min.', (bool) preg_match( '#Dauer</th><td>10 Std\.
 // Bearbeiten.
 $h = $html( '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=bearbeiten&reise=' . $id );
 $t( 'Bearbeiten: Wert vorbelegt, Platzhalter, Skript', str_contains( $h, 'value="Max Muster, Eva Beispiel"' ) && str_contains( $h, 'Wettkampf, Lehrgang, Tagung' ) && str_contains( $h, 'admin/js/reisen.js' ) );
-$post( array( 'action' => 'hbaes_rk_reise_speichern', 'reise_id' => $id, '_wpnonce' => $formnonce( $h ), 'zweck' => 'RKTEST Lehrgang', 'reiseziel' => 'Linz', 'mitreisende' => 'Max Muster', 'beginn' => '2025-03-10T08:00', 'ende' => '2025-03-11T20:00', 'bemerkung' => '' ) );
+$post(
+	array(
+		'action'      => 'hbaes_rk_reise_speichern',
+		'reise_id'    => $id,
+		'_wpnonce'    => $formnonce( $h ),
+		'zweck'       => 'RKTEST Lehrgang',
+		'reiseziel'   => 'Linz',
+		'mitreisende' => 'Max Muster',
+		'beginn'      => '2025-03-10T08:00',
+		'ende'        => '2025-03-11T20:00',
+		'bemerkung'   => '',
+	)
+);
 $reise = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $id );
 $t( 'Änderung gespeichert', 'Max Muster' === $reise->mitreisende && '2025-03-11 20:00:00' === $reise->ende );
 $log = (string) $wpdb->get_var( $wpdb->prepare( "SELECT kontext FROM %i WHERE id > %d AND bereich = 'reise' AND nachricht LIKE %s ORDER BY id DESC LIMIT 1", $log_tab, $log_max, '%geändert%' ) );
@@ -96,15 +155,39 @@ $d = $html( '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' .
 $t( 'Detail: mehrtägig 36 Std.', (bool) preg_match( '#Dauer</th><td>36 Std\.</td>#', $d ) );
 
 // Leeres Feld: keine Zeile.
-$post( array( 'action' => 'hbaes_rk_reise_speichern', 'reise_id' => $id, '_wpnonce' => $formnonce( $h ), 'zweck' => 'RKTEST Lehrgang', 'reiseziel' => 'Linz', 'mitreisende' => '', 'beginn' => '2025-03-10T08:00', 'ende' => '2025-03-11T20:00', 'bemerkung' => '' ) );
+$post(
+	array(
+		'action'      => 'hbaes_rk_reise_speichern',
+		'reise_id'    => $id,
+		'_wpnonce'    => $formnonce( $h ),
+		'zweck'       => 'RKTEST Lehrgang',
+		'reiseziel'   => 'Linz',
+		'mitreisende' => '',
+		'beginn'      => '2025-03-10T08:00',
+		'ende'        => '2025-03-11T20:00',
+		'bemerkung'   => '',
+	)
+);
 $d = $html( '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $id );
 $t( 'Ohne Mitreisende: keine Zeile auf der Detailseite', '' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $id )->mitreisende && ! str_contains( $d, 'Mitreisende</th>' ) );
-$post( array( 'action' => 'hbaes_rk_reise_speichern', 'reise_id' => $id, '_wpnonce' => $formnonce( $h ), 'zweck' => 'RKTEST Lehrgang', 'reiseziel' => 'Linz', 'mitreisende' => 'Max Muster', 'beginn' => '2025-03-10T08:00', 'ende' => '2025-03-11T20:00', 'bemerkung' => '' ) );
+$post(
+	array(
+		'action'      => 'hbaes_rk_reise_speichern',
+		'reise_id'    => $id,
+		'_wpnonce'    => $formnonce( $h ),
+		'zweck'       => 'RKTEST Lehrgang',
+		'reiseziel'   => 'Linz',
+		'mitreisende' => 'Max Muster',
+		'beginn'      => '2025-03-10T08:00',
+		'ende'        => '2025-03-11T20:00',
+		'bemerkung'   => '',
+	)
+);
 
 // Berechnung inkl. Sommerzeit.
 $t( 'dauer_text: 0 Min. weggelassen', '8 Std.' === rk( \Hbaes\Reisekosten\Reisen\Berechnung::class )->dauer_text( 480 ) && '0 Std. 45 Min.' === rk( \Hbaes\Reisekosten\Reisen\Berechnung::class )->dauer_text( 45 ) );
 $t( 'dauer_minuten: Ende vor Beginn → 0', 0 === rk( \Hbaes\Reisekosten\Reisen\Berechnung::class )->dauer_minuten( '2025-03-10 10:00:00', '2025-03-10 09:00:00' ) );
-$tz = wp_timezone_string();
+$tz  = wp_timezone_string();
 $dst = rk( \Hbaes\Reisekosten\Reisen\Berechnung::class )->dauer_minuten( '2025-03-30 00:00:00', '2025-03-30 12:00:00' );
 $t( 'Sommerzeit-Umstellung berücksichtigt (Zeitzone ' . $tz . ')', ( new DateTimeImmutable( '2025-03-30 12:00', wp_timezone() ) )->getOffset() !== ( new DateTimeImmutable( '2025-03-30 00:00', wp_timezone() ) )->getOffset() ? 660 === $dst : 720 === $dst, "$dst Min." );
 

@@ -2,8 +2,8 @@
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
-$fehler = 0;
-$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+$fehler   = 0;
+$t        = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
 	if ( ! $ok ) {
 		++$fehler;
 	}
@@ -37,23 +37,62 @@ register_shutdown_function(
 	}
 );
 
-foreach ( array( 'anna' => 'hbaes_rk_nutzer', 'bert' => 'hbaes_rk_nutzer', 'gen' => 'hbaes_rk_genehmiger', 'abr' => 'hbaes_rk_abrechnung', 'adm' => 'hbaes_rk_admin' ) as $k => $rolle ) {
-	if ( $alt = get_user_by( 'login', 'rktest_' . $k ) ) {
+foreach ( array(
+	'anna' => 'hbaes_rk_nutzer',
+	'bert' => 'hbaes_rk_nutzer',
+	'gen'  => 'hbaes_rk_genehmiger',
+	'abr'  => 'hbaes_rk_abrechnung',
+	'adm'  => 'hbaes_rk_admin',
+) as $k => $rolle ) {
+	$alt = get_user_by( 'login', 'rktest_' . $k );
+	if ( $alt ) {
 		wp_delete_user( $alt->ID );
 	}
-	$uid   = wp_insert_user( array( 'user_login' => 'rktest_' . $k, 'display_name' => 'RKTEST ' . ucfirst( $k ), 'user_pass' => wp_generate_password(), 'role' => $rolle ) );
-	$token = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	$uid            = wp_insert_user(
+		array(
+			'user_login'   => 'rktest_' . $k,
+			'display_name' => 'RKTEST ' . ucfirst( $k ),
+			'user_pass'    => wp_generate_password(),
+			'role'         => $rolle,
+		)
+	);
+	$token          = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
 	$benutzer[ $k ] = array(
 		'id'      => $uid,
 		'cookies' => array(
-			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ) ) ),
-			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ) ) ),
+			new WP_Http_Cookie(
+				array(
+					'name'  => AUTH_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ),
+				)
+			),
+			new WP_Http_Cookie(
+				array(
+					'name'  => LOGGED_IN_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ),
+				)
+			),
 		),
 	);
 }
-$get   = fn( $wer, $pfad ) => wp_remote_get( $basis . $pfad, array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$get   = fn( $wer, $pfad ) => wp_remote_get(
+	$basis . $pfad,
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $html  = fn( $wer, $pfad ) => wp_remote_retrieve_body( $get( $wer, $pfad ) );
-$post  = fn( $wer, $felder ) => wp_remote_post( $basis . '/wp-admin/admin-post.php', array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60, 'body' => $felder ) );
+$post  = fn( $wer, $felder ) => wp_remote_post(
+	$basis . '/wp-admin/admin-post.php',
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+		'body'        => $felder,
+	)
+);
 $nonce = function ( string $wer, string $aktion ) use ( &$benutzer ) {
 	$_COOKIE[ LOGGED_IN_COOKIE ] = $benutzer[ $wer ]['cookies'][1]->value;
 	wp_set_current_user( $benutzer[ $wer ]['id'] );
@@ -67,12 +106,20 @@ $U     = '/wp-admin/admin.php?page=hbaes-reisekosten-uebersicht';
 $A     = '/wp-admin/admin.php?page=hbaes-reisekosten-archiv';
 
 // Testreisen anlegen.
-$an = $benutzer['anna']['id'];
-$be = $benutzer['bert']['id'];
-$ge = $benutzer['gen']['id'];
-$ab = $benutzer['abr']['id'];
+$an  = $benutzer['anna']['id'];
+$be  = $benutzer['bert']['id'];
+$ge  = $benutzer['gen']['id'];
+$ab  = $benutzer['abr']['id'];
 $neu = function ( string $zweck, int $wer, string $beginn, string $ende ) use ( &$reisen, $t ) {
-	$id = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen( array( 'zweck' => 'RKTEST ' . $zweck, 'reiseziel' => 'Linz', 'beginn' => $beginn, 'ende' => $ende ), $wer );
+	$id = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen(
+		array(
+			'zweck'     => 'RKTEST ' . $zweck,
+			'reiseziel' => 'Linz',
+			'beginn'    => $beginn,
+			'ende'      => $ende,
+		),
+		$wer
+	);
 	if ( is_wp_error( $id ) ) {
 		$t( "Reise $zweck anlegen", false, $id->get_error_message() );
 		return 0;
@@ -80,8 +127,18 @@ $neu = function ( string $zweck, int $wer, string $beginn, string $ende ) use ( 
 	$reisen[] = $id;
 	return $id;
 };
-$r1 = $neu( 'Anna 2025 erstattet', $an, '2025-03-10 08:00', '2025-03-10 18:00' );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r1, array( 'datum' => '2025-03-10', 'verkehrsmittel' => 'bahn', 'strecke' => 'Linz – Wels', 'betrag' => '40,00' ), $an );
+$r1  = $neu( 'Anna 2025 erstattet', $an, '2025-03-10 08:00', '2025-03-10 18:00' );
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r1,
+	array(
+		'datum'          => '2025-03-10',
+		'verkehrsmittel' => 'bahn',
+		'strecke'        => 'Linz – Wels',
+		'betrag'         => '40,00',
+	),
+	$an
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'genehmigt', $ge );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab );
@@ -89,7 +146,17 @@ $r2 = $neu( 'Bert 2025 abgelehnt', $be, '2025-06-02 08:00', '2025-06-02 17:00' )
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'abgelehnt', $ge, 'Nicht dienstlich.' );
 $r3 = $neu( 'Anna 2025 genehmigt', $an, '2025-11-20 08:00', '2025-11-20 18:00' );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r3, array( 'datum' => '2025-11-20', 'verkehrsmittel' => 'bahn', 'strecke' => 'Linz – Graz', 'betrag' => '60,50' ), $an );
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r3,
+	array(
+		'datum'          => '2025-11-20',
+		'verkehrsmittel' => 'bahn',
+		'strecke'        => 'Linz – Graz',
+		'betrag'         => '60,50',
+	),
+	$an
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r3, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r3, 'genehmigt', $ge );
 $r4 = $neu( 'Bert 2026 eingereicht', $be, '2026-02-05 08:00', '2026-02-05 18:00' );
@@ -103,7 +170,20 @@ $t( 'Testreisen im richtigen Status', 'erstattet' === rk( \Hbaes\Reisekosten\Rei
 
 // 52 eingereichte Reisen 2023 für die Seitennavigation (direkt, ohne Positionen).
 for ( $i = 1; $i <= 52; $i++ ) {
-	$wpdb->insert( $tab, array( 'benutzer_id' => $be, 'zweck' => 'RKTEST Masse ' . $i, 'reiseziel' => 'Steyr', 'beginn' => sprintf( '2023-05-%02d 08:00:00', 1 + $i % 28 ), 'ende' => sprintf( '2023-05-%02d 18:00:00', 1 + $i % 28 ), 'status' => 'eingereicht', 'eingereicht_am' => '2023-06-01 10:00:00', 'erstellt_am' => '2023-05-01 10:00:00', 'geaendert_am' => '2023-05-01 10:00:00' ) );
+	$wpdb->insert(
+		$tab,
+		array(
+			'benutzer_id'    => $be,
+			'zweck'          => 'RKTEST Masse ' . $i,
+			'reiseziel'      => 'Steyr',
+			'beginn'         => sprintf( '2023-05-%02d 08:00:00', 1 + $i % 28 ),
+			'ende'           => sprintf( '2023-05-%02d 18:00:00', 1 + $i % 28 ),
+			'status'         => 'eingereicht',
+			'eingereicht_am' => '2023-06-01 10:00:00',
+			'erstellt_am'    => '2023-05-01 10:00:00',
+			'geaendert_am'   => '2023-05-01 10:00:00',
+		)
+	);
 	$reisen[] = (int) $wpdb->insert_id;
 }
 
@@ -111,7 +191,14 @@ $sum = fn( array $ids ) => array_sum( array_map( fn( $id ) => rk( \Hbaes\Reiseko
 
 // Sonderzeichen und Formel-Versuch im Freitext.
 $r7 = $neu( 'X', $an, '2025-08-01 08:00', '2025-08-01 18:00' );
-$wpdb->update( $tab, array( 'zweck' => '=HYPERLINK("http://x";"klick")', 'reiseziel' => 'Wien; "Zentrum"' ), array( 'id' => $r7 ) );
+$wpdb->update(
+	$tab,
+	array(
+		'zweck'     => '=HYPERLINK("http://x";"klick")',
+		'reiseziel' => 'Wien; "Zentrum"',
+	),
+	array( 'id' => $r7 )
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r7, 'eingereicht', $an );
 
 // CSV holen: Link aus der Seite lesen.
@@ -119,19 +206,28 @@ $csv_link = function ( string $wer, string $pfad ) use ( $html ) {
 	preg_match( '#href="([^"]*action=hbaes_rk_csv[^"]*)"#', $html( $wer, $pfad ), $m );
 	return isset( $m[1] ) ? html_entity_decode( $m[1] ) : '';
 };
-$laden = fn( string $wer, string $url ) => wp_remote_get( $url, array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
-$zeilen = function ( string $body ) {
+$laden    = fn( string $wer, string $url ) => wp_remote_get(
+	$url,
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
+$zeilen   = function ( string $body ) {
 	$body = preg_replace( '/^\xEF\xBB\xBF/', '', $body );
 	$h    = fopen( 'php://temp', 'r+' );
 	fwrite( $h, $body );
 	rewind( $h );
 	$z = array();
-	while ( false !== ( $r = fgetcsv( $h, null, ';', '"', '' ) ) ) {
+	$r = fgetcsv( $h, null, ';', '"', '' );
+	while ( false !== $r ) {
 		$z[] = $r;
+		$r   = fgetcsv( $h, null, ';', '"', '' );
 	}
 	return $z;
 };
-$hat_id = fn( array $z, int $id ) => in_array( (string) $id, array_column( $z, 0 ), true );
+$hat_id   = fn( array $z, int $id ) => in_array( (string) $id, array_column( $z, 0 ), true );
 
 $link = $csv_link( 'gen', $U . '&jahr=2025' );
 $t( 'Übersicht: Button „CSV exportieren“ mit Filtern', str_contains( $link, 'bereich=uebersicht' ) && str_contains( $link, 'jahr=2025' ) && str_contains( $link, '_wpnonce=' ), $link );

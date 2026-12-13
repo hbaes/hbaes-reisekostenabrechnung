@@ -142,7 +142,7 @@ final class Schema {
 	/**
 	 * Liefert die CREATE-TABLE-Anweisungen für dbDelta().
 	 *
-	 * dbDelta-Regeln: jedes Feld in eigener Zeile, zwei Leerzeichen nach PRIMARY KEY,
+	 * Regeln für dbDelta: jedes Feld in eigener Zeile, zwei Leerzeichen nach PRIMARY KEY,
 	 * KEY statt INDEX. Beträge als DECIMAL. IDs als vorzeichenbehaftetes INT (Access über ODBC),
 	 * Soft-Delete über geloescht_am in allen Fachtabellen.
 	 *

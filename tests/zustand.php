@@ -5,6 +5,7 @@
  *
  * @package HbaesReisekosten
  */
+
 if ( ! defined( 'WP_CLI' ) ) {
 	exit;
 }
@@ -20,10 +21,21 @@ foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT id, benutzer_id, zweck, st
 	$u = get_userdata( (int) $z->benutzer_id );
 	echo "  #$z->id " . ( $u ? $u->user_login : 'gelöschter Benutzer ' . $z->benutzer_id ) . " | $z->zweck | $z->status | gelöscht: " . ( $z->geloescht_am ?? '-' ) . PHP_EOL;
 }
-echo PHP_EOL . 'Benutzer rktest_*: ' . implode( ', ', wp_list_pluck( get_users( array( 'search' => 'rktest_*', 'search_columns' => array( 'user_login' ) ) ), 'user_login' ) ) . PHP_EOL;
+echo PHP_EOL . 'Benutzer rktest_*: ' . implode(
+	', ',
+	wp_list_pluck(
+		get_users(
+			array(
+				'search'         => 'rktest_*',
+				'search_columns' => array( 'user_login' ),
+			)
+		),
+		'user_login'
+	)
+) . PHP_EOL;
 foreach ( \Hbaes\Reisekosten\Infrastruktur\Datenbank::TABELLEN as $k ) {
 	echo str_pad( $k, 16 ) . $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', \Hbaes\Reisekosten\Plugin::instanz()->holen( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( $k ) ) ) . PHP_EOL;
 }
 $belege = \Hbaes\Reisekosten\Plugin::instanz()->holen( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->belege_verzeichnis();
-echo 'Dateien im Belegordner: ' . implode( ', ', array_map( fn( $p ) => substr( $p, strlen( $belege ) ), glob( $belege . '*/*' ) ?: array() ) ) . PHP_EOL;
-echo 'Backups: ' . implode( ', ', array_map( 'basename', glob( \Hbaes\Reisekosten\Plugin::instanz()->holen( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->backup_verzeichnis() . '*', GLOB_ONLYDIR ) ?: array() ) ) . PHP_EOL;
+echo 'Dateien im Belegordner: ' . implode( ', ', array_map( fn( $p ) => substr( $p, strlen( $belege ) ), array_filter( (array) glob( $belege . '*/*' ) ) ) ) . PHP_EOL;
+echo 'Backups: ' . implode( ', ', array_map( 'basename', array_filter( (array) glob( \Hbaes\Reisekosten\Plugin::instanz()->holen( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->backup_verzeichnis() . '*', GLOB_ONLYDIR ) ) ) ) . PHP_EOL;

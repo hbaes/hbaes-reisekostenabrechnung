@@ -59,16 +59,15 @@ final class ReiseRepository {
 	public function holen( int $id, bool $auch_geloescht = false ): ?object {
 		$wpdb = $this->db->wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$reise = $wpdb->get_row(
-			$wpdb->prepare(
-				$auch_geloescht ? 'SELECT * FROM %i WHERE id = %d' : 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL',
-				$this->db->tabelle( 'reisen' ),
-				$id
-			)
-		);
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( $auch_geloescht ) {
+			$reise = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $this->db->tabelle( 'reisen' ), $id ) );
+		} else {
+			$reise = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', $this->db->tabelle( 'reisen' ), $id ) );
+		}
+		// phpcs:enable
 
-		return $reise ?: null;
+		return $reise ? $reise : null;
 	}
 
 	/**
@@ -111,7 +110,7 @@ final class ReiseRepository {
 		$richtung    = $absteigend ? 'DESC' : 'ASC';
 		$platzhalter = implode( ', ', array_fill( 0, count( $status ), '%s' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Platzhalter und Richtung sind fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalter und Richtung sind fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
@@ -163,7 +162,7 @@ final class ReiseRepository {
 		$pro_seite                 = max( 1, min( 200, $pro_seite ) );
 		$versatz                   = ( max( 1, $seite ) - 1 ) * $pro_seite;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$anzahl = (int) $wpdb->get_var(
 			$wpdb->prepare( "SELECT COUNT(*) FROM %i r WHERE $bedingung", array_merge( array( $reisen_tabelle ), $werte ) )
 		);
@@ -222,7 +221,7 @@ final class ReiseRepository {
 		$versatz                   = 0;
 
 		do {
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 			$reisen = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT r.*,
@@ -241,7 +240,8 @@ final class ReiseRepository {
 				yield $reise;
 			}
 			$versatz += $block;
-		} while ( is_array( $reisen ) && count( $reisen ) === $block );
+			$geladen  = is_array( $reisen ) ? count( $reisen ) : 0;
+		} while ( $geladen === $block );
 	}
 
 	/**
@@ -257,7 +257,7 @@ final class ReiseRepository {
 		list( $bedingung, $werte ) = $this->such_bedingung( array(), $benutzer_id, $archiv );
 		$tabelle                   = $this->db->tabelle( 'reisen' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$jahre = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT SUBSTR(r.beginn, 1, 4) AS jahr FROM %i r WHERE $bedingung ORDER BY jahr DESC", array_merge( array( $tabelle ), $werte ) ) );
 		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT r.benutzer_id FROM %i r WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
 		// phpcs:enable
@@ -316,14 +316,16 @@ final class ReiseRepository {
 			return array();
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return $wpdb->get_results(
-			$wpdb->prepare(
-				'spesen' === $typ ? 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY id' : 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY datum, id',
-				$this->db->tabelle( $typ ),
-				$reise_id
-			)
-		);
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( 'spesen' === $typ ) {
+			// Spesen haben kein Datum: Reihenfolge der Erfassung.
+			$positionen = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY id', $this->db->tabelle( $typ ), $reise_id ) );
+		} else {
+			$positionen = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY datum, id', $this->db->tabelle( $typ ), $reise_id ) );
+		}
+		// phpcs:enable
+
+		return $positionen;
 	}
 
 	/**
@@ -343,7 +345,7 @@ final class ReiseRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$position = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND geloescht_am IS NULL', $this->db->tabelle( $typ ), $id ) );
 
-		return $position ?: null;
+		return $position ? $position : null;
 	}
 
 	/**
@@ -357,13 +359,14 @@ final class ReiseRepository {
 
 		$summen = array();
 		foreach ( self::KOSTENARTEN as $typ ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$summen[ $typ ] = round(
 				(float) $wpdb->get_var(
 					$wpdb->prepare( 'SELECT COALESCE(SUM(betrag), 0) FROM %i WHERE reise_id = %d AND geloescht_am IS NULL', $this->db->tabelle( $typ ), $reise_id )
 				),
 				2
 			);
+			// phpcs:enable
 		}
 		$summen['gesamt'] = round( array_sum( $summen ), 2 );
 

@@ -2,8 +2,8 @@
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
-$fehler = 0;
-$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+$fehler   = 0;
+$t        = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
 	if ( ! $ok ) {
 		++$fehler;
 	}
@@ -37,23 +37,62 @@ register_shutdown_function(
 	}
 );
 
-foreach ( array( 'anna' => 'hbaes_rk_nutzer', 'bert' => 'hbaes_rk_nutzer', 'gen' => 'hbaes_rk_genehmiger', 'abr' => 'hbaes_rk_abrechnung', 'adm' => 'hbaes_rk_admin' ) as $k => $rolle ) {
-	if ( $alt = get_user_by( 'login', 'rktest_' . $k ) ) {
+foreach ( array(
+	'anna' => 'hbaes_rk_nutzer',
+	'bert' => 'hbaes_rk_nutzer',
+	'gen'  => 'hbaes_rk_genehmiger',
+	'abr'  => 'hbaes_rk_abrechnung',
+	'adm'  => 'hbaes_rk_admin',
+) as $k => $rolle ) {
+	$alt = get_user_by( 'login', 'rktest_' . $k );
+	if ( $alt ) {
 		wp_delete_user( $alt->ID );
 	}
-	$uid   = wp_insert_user( array( 'user_login' => 'rktest_' . $k, 'display_name' => 'RKTEST ' . ucfirst( $k ), 'user_pass' => wp_generate_password(), 'role' => $rolle ) );
-	$token = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	$uid            = wp_insert_user(
+		array(
+			'user_login'   => 'rktest_' . $k,
+			'display_name' => 'RKTEST ' . ucfirst( $k ),
+			'user_pass'    => wp_generate_password(),
+			'role'         => $rolle,
+		)
+	);
+	$token          = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
 	$benutzer[ $k ] = array(
 		'id'      => $uid,
 		'cookies' => array(
-			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ) ) ),
-			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ) ) ),
+			new WP_Http_Cookie(
+				array(
+					'name'  => AUTH_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ),
+				)
+			),
+			new WP_Http_Cookie(
+				array(
+					'name'  => LOGGED_IN_COOKIE,
+					'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ),
+				)
+			),
 		),
 	);
 }
-$get   = fn( $wer, $pfad ) => wp_remote_get( $basis . $pfad, array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$get   = fn( $wer, $pfad ) => wp_remote_get(
+	$basis . $pfad,
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $html  = fn( $wer, $pfad ) => wp_remote_retrieve_body( $get( $wer, $pfad ) );
-$post  = fn( $wer, $felder ) => wp_remote_post( $basis . '/wp-admin/admin-post.php', array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60, 'body' => $felder ) );
+$post  = fn( $wer, $felder ) => wp_remote_post(
+	$basis . '/wp-admin/admin-post.php',
+	array(
+		'cookies'     => $benutzer[ $wer ]['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+		'body'        => $felder,
+	)
+);
 $nonce = function ( string $wer, string $aktion ) use ( &$benutzer ) {
 	$_COOKIE[ LOGGED_IN_COOKIE ] = $benutzer[ $wer ]['cookies'][1]->value;
 	wp_set_current_user( $benutzer[ $wer ]['id'] );
@@ -67,12 +106,20 @@ $U     = '/wp-admin/admin.php?page=hbaes-reisekosten-uebersicht';
 $A     = '/wp-admin/admin.php?page=hbaes-reisekosten-archiv';
 
 // Testreisen anlegen.
-$an = $benutzer['anna']['id'];
-$be = $benutzer['bert']['id'];
-$ge = $benutzer['gen']['id'];
-$ab = $benutzer['abr']['id'];
+$an  = $benutzer['anna']['id'];
+$be  = $benutzer['bert']['id'];
+$ge  = $benutzer['gen']['id'];
+$ab  = $benutzer['abr']['id'];
 $neu = function ( string $zweck, int $wer, string $beginn, string $ende ) use ( &$reisen, $t ) {
-	$id = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen( array( 'zweck' => 'RKTEST ' . $zweck, 'reiseziel' => 'Linz', 'beginn' => $beginn, 'ende' => $ende ), $wer );
+	$id = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen(
+		array(
+			'zweck'     => 'RKTEST ' . $zweck,
+			'reiseziel' => 'Linz',
+			'beginn'    => $beginn,
+			'ende'      => $ende,
+		),
+		$wer
+	);
 	if ( is_wp_error( $id ) ) {
 		$t( "Reise $zweck anlegen", false, $id->get_error_message() );
 		return 0;
@@ -80,8 +127,18 @@ $neu = function ( string $zweck, int $wer, string $beginn, string $ende ) use ( 
 	$reisen[] = $id;
 	return $id;
 };
-$r1 = $neu( 'Anna 2025 erstattet', $an, '2025-03-10 08:00', '2025-03-10 18:00' );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r1, array( 'datum' => '2025-03-10', 'verkehrsmittel' => 'bahn', 'strecke' => 'Linz – Wels', 'betrag' => '40,00' ), $an );
+$r1  = $neu( 'Anna 2025 erstattet', $an, '2025-03-10 08:00', '2025-03-10 18:00' );
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r1,
+	array(
+		'datum'          => '2025-03-10',
+		'verkehrsmittel' => 'bahn',
+		'strecke'        => 'Linz – Wels',
+		'betrag'         => '40,00',
+	),
+	$an
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'genehmigt', $ge );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab );
@@ -89,7 +146,17 @@ $r2 = $neu( 'Bert 2025 abgelehnt', $be, '2025-06-02 08:00', '2025-06-02 17:00' )
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'abgelehnt', $ge, 'Nicht dienstlich.' );
 $r3 = $neu( 'Anna 2025 genehmigt', $an, '2025-11-20 08:00', '2025-11-20 18:00' );
-rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'fahrtkosten', $r3, array( 'datum' => '2025-11-20', 'verkehrsmittel' => 'bahn', 'strecke' => 'Linz – Graz', 'betrag' => '60,50' ), $an );
+rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'fahrtkosten',
+	$r3,
+	array(
+		'datum'          => '2025-11-20',
+		'verkehrsmittel' => 'bahn',
+		'strecke'        => 'Linz – Graz',
+		'betrag'         => '60,50',
+	),
+	$an
+);
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r3, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r3, 'genehmigt', $ge );
 $r4 = $neu( 'Bert 2026 eingereicht', $be, '2026-02-05 08:00', '2026-02-05 18:00' );
@@ -103,7 +170,20 @@ $t( 'Testreisen im richtigen Status', 'erstattet' === rk( \Hbaes\Reisekosten\Rei
 
 // 52 eingereichte Reisen 2023 für die Seitennavigation (direkt, ohne Positionen).
 for ( $i = 1; $i <= 52; $i++ ) {
-	$wpdb->insert( $tab, array( 'benutzer_id' => $be, 'zweck' => 'RKTEST Masse ' . $i, 'reiseziel' => 'Steyr', 'beginn' => sprintf( '2023-05-%02d 08:00:00', 1 + $i % 28 ), 'ende' => sprintf( '2023-05-%02d 18:00:00', 1 + $i % 28 ), 'status' => 'eingereicht', 'eingereicht_am' => '2023-06-01 10:00:00', 'erstellt_am' => '2023-05-01 10:00:00', 'geaendert_am' => '2023-05-01 10:00:00' ) );
+	$wpdb->insert(
+		$tab,
+		array(
+			'benutzer_id'    => $be,
+			'zweck'          => 'RKTEST Masse ' . $i,
+			'reiseziel'      => 'Steyr',
+			'beginn'         => sprintf( '2023-05-%02d 08:00:00', 1 + $i % 28 ),
+			'ende'           => sprintf( '2023-05-%02d 18:00:00', 1 + $i % 28 ),
+			'status'         => 'eingereicht',
+			'eingereicht_am' => '2023-06-01 10:00:00',
+			'erstellt_am'    => '2023-05-01 10:00:00',
+			'geaendert_am'   => '2023-05-01 10:00:00',
+		)
+	);
 	$reisen[] = (int) $wpdb->insert_id;
 }
 
@@ -156,14 +236,28 @@ $t( 'Detail: Zurück zur Übersicht mit Filtern', (bool) preg_match( '#href="[^"
 
 // Archiv: Jahresabschluss durch die Abrechnung.
 $h = $html( 'abr', $A );
-$t( 'Archiv: Jahresabschluss 2025 mit 2 abgeschlossenen, 1 offenen', (bool) preg_match( '#<strong>2025</strong></td>\s*<td[^>]*>2</td>\s*<td[^>]*>' . preg_quote( number_format( $sum( array( $r1, $r2 ) ), 2, ',', '.' ) ) . ' €</td>\s*<td[^>]*><span[^>]*>1</span>#', $h ) && str_contains( $h, 'Jahr 2025 archivieren' ) );
+$t( 'Archiv: Jahresabschluss 2025 mit 2 abgeschlossenen, 1 offenen', (bool) preg_match( '#<strong>2025</strong></td>\s*<td[^>]*>2</td>\s*<td[^>]*>' . preg_quote( number_format( $sum( array( $r1, $r2 ) ), 2, ',', '.' ), '#' ) . ' €</td>\s*<td[^>]*><span[^>]*>1</span>#', $h ) && str_contains( $h, 'Jahr 2025 archivieren' ) );
 $t( 'Archiv: kein „Wieder öffnen“ für die Abrechnung', ! str_contains( $h, 'hbaes_rk_archiv_oeffnen' ) );
 $hg = $html( 'gen', $A );
 $t( 'Genehmiger sieht Archiv, aber keinen Jahresabschluss', ! str_contains( $hg, 'hbaes_rk_archivieren' ) && str_contains( $hg, 'Archivierte Jahre' ) );
-$r = $post( 'gen', array( 'action' => 'hbaes_rk_archivieren', 'jahr' => 2024, '_wpnonce' => $nonce( 'gen', 'hbaes_rk_archivieren_2024' ) ) );
+$r = $post(
+	'gen',
+	array(
+		'action'   => 'hbaes_rk_archivieren',
+		'jahr'     => 2024,
+		'_wpnonce' => $nonce( 'gen', 'hbaes_rk_archivieren_2024' ),
+	)
+);
 $t( 'Genehmiger kann nicht archivieren (Datenschicht)', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r6 )->archiviert_am );
 preg_match( '#name="jahr" value="2025">\s*<input type="hidden" id="_wpnonce" name="_wpnonce" value="([a-f0-9]+)"#', $h, $m );
-$r = $post( 'abr', array( 'action' => 'hbaes_rk_archivieren', 'jahr' => 2025, '_wpnonce' => $m[1] ?? '' ) );
+$r = $post(
+	'abr',
+	array(
+		'action'   => 'hbaes_rk_archivieren',
+		'jahr'     => 2025,
+		'_wpnonce' => $m[1] ?? '',
+	)
+);
 $t( 'Archivieren → Weiterleitung ins Archiv', str_contains( (string) wp_remote_retrieve_header( $r, 'location' ), 'page=hbaes-reisekosten-archiv' ) );
 $h = $html( 'abr', $A );
 $t( 'Meldung „2 Reisen des Jahres 2025 archiviert.“', str_contains( $h, '2 Reisen des Jahres 2025 archiviert.' ) );
@@ -187,16 +281,37 @@ $d = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&r
 $t( 'Detail: Hinweis und Zeile „Archiviert“', str_contains( $d, 'Diese Reise ist archiviert' ) && str_contains( $d, 'RKTEST Abr' ) );
 $t( 'Archivierte Reise: kein Statuswechsel möglich', ! rk( \Hbaes\Reisekosten\Rechte\Berechtigungen::class )->darf_wechseln( $x1, 'erstattet', $ab ) && ! rk( \Hbaes\Reisekosten\Rechte\Berechtigungen::class )->darf_bearbeiten( $x1, $an ) );
 preg_match( '#href="([^"]*action=hbaes_rk_pdf[^"]*)"#', $d, $m );
-$p = wp_remote_get( html_entity_decode( $m[1] ?? '' ), array( 'cookies' => $benutzer['anna']['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$p = wp_remote_get(
+	html_entity_decode( $m[1] ?? '' ),
+	array(
+		'cookies'     => $benutzer['anna']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+	)
+);
 $t( 'PDF der archivierten Reise abrufbar', 200 === wp_remote_retrieve_response_code( $p ) && str_starts_with( wp_remote_retrieve_body( $p ), '%PDF' ) );
 
 // Wieder öffnen.
-$r = $post( 'abr', array( 'action' => 'hbaes_rk_archiv_oeffnen', 'jahr' => 2025, '_wpnonce' => $nonce( 'abr', 'hbaes_rk_archiv_oeffnen_2025' ) ) );
+$r = $post(
+	'abr',
+	array(
+		'action'   => 'hbaes_rk_archiv_oeffnen',
+		'jahr'     => 2025,
+		'_wpnonce' => $nonce( 'abr', 'hbaes_rk_archiv_oeffnen_2025' ),
+	)
+);
 $t( 'Abrechnung darf Archivjahr nicht öffnen', null !== rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->archiviert_am && str_contains( $html( 'abr', $A ), 'nur der Reisekosten-Admin' ) );
 $h = $html( 'adm', $A );
 $t( 'Admin sieht „Wieder öffnen“', str_contains( $h, 'hbaes_rk_archiv_oeffnen' ) );
 preg_match( '#value="hbaes_rk_archiv_oeffnen">\s*<input type="hidden" name="jahr" value="2025">\s*<input type="hidden" id="_wpnonce" name="_wpnonce" value="([a-f0-9]+)"#', $h, $m );
-$post( 'adm', array( 'action' => 'hbaes_rk_archiv_oeffnen', 'jahr' => 2025, '_wpnonce' => $m[1] ?? '' ) );
+$post(
+	'adm',
+	array(
+		'action'   => 'hbaes_rk_archiv_oeffnen',
+		'jahr'     => 2025,
+		'_wpnonce' => $m[1] ?? '',
+	)
+);
 $t( 'Admin öffnet 2025 wieder: r1, r2 nicht mehr archiviert', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->archiviert_am && null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->archiviert_am && str_contains( $html( 'adm', $A ), 'Archivjahr 2025 wieder geöffnet (2 Reisen)' ) );
 $r = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archivieren( (int) wp_date( 'Y' ) + 1, $ab );
 $t( 'Zukünftiges Jahr wird abgelehnt', is_wp_error( $r ) );

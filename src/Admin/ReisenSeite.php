@@ -131,7 +131,14 @@ final class ReisenSeite {
 				$this->position_seite( $typ, $reise, $pos_id );
 			} else {
 				$this->hinweis( 'error', __( 'Diese Reise kann nicht mehr bearbeitet werden.', 'hbaes-reisekostenabrechnung' ) );
-				$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) );
+				$this->zurueck_link(
+					$this->url(
+						array(
+							'aktion' => 'ansehen',
+							'reise'  => $reise->id,
+						)
+					)
+				);
 			}
 		}
 
@@ -178,8 +185,18 @@ final class ReisenSeite {
 			$reisen,
 			'genehmigen',
 			$erledigt
-				? array( 'datum_titel' => __( 'Entschieden am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'entschieden_am', 'leer' => __( 'Noch keine entschiedenen Reisen.', 'hbaes-reisekostenabrechnung' ), 'status' => true )
-				: array( 'datum_titel' => __( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'eingereicht_am', 'leer' => __( 'Keine Reisen zu genehmigen.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
+				? array(
+					'datum_titel' => __( 'Entschieden am', 'hbaes-reisekostenabrechnung' ),
+					'datum_feld'  => 'entschieden_am',
+					'leer'        => __( 'Noch keine entschiedenen Reisen.', 'hbaes-reisekostenabrechnung' ),
+					'status'      => true,
+				)
+				: array(
+					'datum_titel' => __( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ),
+					'datum_feld'  => 'eingereicht_am',
+					'leer'        => __( 'Keine Reisen zu genehmigen.', 'hbaes-reisekostenabrechnung' ),
+					'status'      => false,
+				)
 		);
 		echo '</div>';
 	}
@@ -212,8 +229,18 @@ final class ReisenSeite {
 			$reisen,
 			'erstatten',
 			$erstattet
-				? array( 'datum_titel' => __( 'Erstattet am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'erstattet_am', 'leer' => __( 'Noch keine erstatteten Reisen.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
-				: array( 'datum_titel' => __( 'Genehmigt am', 'hbaes-reisekostenabrechnung' ), 'datum_feld' => 'entschieden_am', 'leer' => __( 'Keine Reisen zu erstatten.', 'hbaes-reisekostenabrechnung' ), 'status' => false )
+				? array(
+					'datum_titel' => __( 'Erstattet am', 'hbaes-reisekostenabrechnung' ),
+					'datum_feld'  => 'erstattet_am',
+					'leer'        => __( 'Noch keine erstatteten Reisen.', 'hbaes-reisekostenabrechnung' ),
+					'status'      => false,
+				)
+				: array(
+					'datum_titel' => __( 'Genehmigt am', 'hbaes-reisekostenabrechnung' ),
+					'datum_feld'  => 'entschieden_am',
+					'leer'        => __( 'Keine Reisen zu erstatten.', 'hbaes-reisekostenabrechnung' ),
+					'status'      => false,
+				)
 		);
 		echo '</div>';
 	}
@@ -245,7 +272,15 @@ final class ReisenSeite {
 		echo '<ul class="subsubsub">';
 		$teile = array();
 		foreach ( $reiter as $wert => $text ) {
-			$url     = add_query_arg( array_filter( array( 'page' => $slug, 'reiter' => $wert ) ), admin_url( 'admin.php' ) );
+			$url     = add_query_arg(
+				array_filter(
+					array(
+						'page'   => $slug,
+						'reiter' => $wert,
+					)
+				),
+				admin_url( 'admin.php' )
+			);
 			$teile[] = sprintf(
 				'<li><a href="%s"%s>%s</a>',
 				esc_url( $url ),
@@ -422,7 +457,14 @@ final class ReisenSeite {
 		$position = $this->reisen->position_holen( $typ, $pos_id );
 		if ( null === $position || (int) $position->reise_id !== (int) $reise->id ) {
 			$this->hinweis( 'error', __( 'Die Position wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
-			$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) );
+			$this->zurueck_link(
+				$this->url(
+					array(
+						'aktion' => 'ansehen',
+						'reise'  => $reise->id,
+					)
+				)
+			);
 			return;
 		}
 
@@ -431,7 +473,14 @@ final class ReisenSeite {
 		echo '<p>' . esc_html( $reise->zweck . ' · ' . $this->zeitraum( $reise ) ) . '</p>';
 
 		$this->positions_formular( $typ, $reise, $position, $this->belege->fuer_reise( (int) $reise->id ) );
-		$this->zurueck_link( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) . '#rk-' . $typ );
+		$this->zurueck_link(
+			$this->url(
+				array(
+					'aktion' => 'ansehen',
+					'reise'  => $reise->id,
+				)
+			) . '#rk-' . $typ
+		);
 	}
 
 	/**
@@ -546,7 +595,16 @@ final class ReisenSeite {
 	private function positions_aktionen( string $typ, object $reise, object $position ): void {
 		printf(
 			'<a href="%s">%s</a> | ',
-			esc_url( $this->url( array( 'aktion' => 'position', 'reise' => $reise->id, 'typ' => $typ, 'pos' => $position->id ) ) ),
+			esc_url(
+				$this->url(
+					array(
+						'aktion' => 'position',
+						'reise'  => $reise->id,
+						'typ'    => $typ,
+						'pos'    => $position->id,
+					)
+				)
+			),
 			esc_html__( 'Bearbeiten', 'hbaes-reisekostenabrechnung' )
 		);
 		$this->loesch_button(
@@ -604,5 +662,4 @@ final class ReisenSeite {
 	public static function url( array $parameter = array() ): string {
 		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $parameter ), admin_url( 'admin.php' ) );
 	}
-
 }

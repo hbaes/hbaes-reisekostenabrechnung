@@ -112,7 +112,7 @@ Stand: Version 0.10.0.
 
 - [x] Automatisierte Tests ins Repository übernommen (`tests/`, Ausführen mit `tests/alle-tests.ps1`)
 - [x] Testerwartung für Seiten ohne Berechtigung korrigiert (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
-- [ ] PHPCS mit den WordPress Coding Standards einrichten und den Code prüfen
+- [x] PHPCS mit den WordPress Coding Standards eingerichtet (`composer lint`), Code ohne Befunde
 
 ### Ideen (noch nicht entschieden)
 
