@@ -99,6 +99,12 @@ composer install --no-dev   # vendor/ ohne Entwicklungspakete, so wird es eingec
 
 `composer build` führt beide Schritte aus.
 
+Tests (Integrationstests gegen die lokale Studio-Seite, Details in `tests/README.md`):
+
+```powershell
+.\tests\alle-tests.ps1
+```
+
 ## Bibliotheken
 
 Präfixiert in `vendor-prefixed/` (erzeugt von `tools/vendor-praefixieren.php`, nicht von Hand ändern), damit es keinen

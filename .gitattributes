@@ -8,3 +8,8 @@
 *.ico binary
 *.mo  binary
 *.pdf binary
+
+# Nicht in Pakete für den Server (git archive)
+/tests export-ignore
+/tools export-ignore
+/.claude export-ignore

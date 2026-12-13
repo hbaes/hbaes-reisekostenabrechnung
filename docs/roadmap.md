@@ -110,8 +110,8 @@ Stand: Version 0.10.0.
 
 ### Qualität
 
-- [ ] Automatisierte Tests ins Repository übernehmen (bisher nur lokale Testskripte außerhalb des Repos)
-- [ ] Testerwartung für Seiten ohne Berechtigung korrigieren (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
+- [x] Automatisierte Tests ins Repository übernommen (`tests/`, Ausführen mit `tests/alle-tests.ps1`)
+- [x] Testerwartung für Seiten ohne Berechtigung korrigiert (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
 - [ ] PHPCS mit den WordPress Coding Standards einrichten und den Code prüfen
 
 ### Ideen (noch nicht entschieden)

@@ -1,0 +1,179 @@
+<?php
+global $wpdb;
+require __DIR__ . '/bootstrap.php';
+require_once ABSPATH . 'wp-admin/includes/user.php';
+$fehler = 0;
+$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+	if ( ! $ok ) {
+		++$fehler;
+	}
+	echo ( $ok ? 'OK     ' : 'FEHLER ' ) . $text . ( '' !== $info ? "  [$info]" : '' ) . PHP_EOL;
+};
+$tab      = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'reisen' );
+$log_tab  = rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'log' );
+$log_max  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $log_tab ) );
+$basis    = get_option( 'siteurl' );
+$ablauf   = time() + HOUR_IN_SECONDS;
+$benutzer = array();
+$reisen   = array();
+
+// Aufräumen auch nach einem Abbruch.
+register_shutdown_function(
+	function () use ( &$reisen, &$benutzer, $log_tab, $log_max, $tab ) {
+		global $wpdb;
+		foreach ( $reisen as $id ) {
+			rk( \Hbaes\Reisekosten\Belege\BelegService::class )->endgueltig_loeschen( 'reise_id = %d', array( (int) $id ) );
+			foreach ( array( 'fahrtkosten', 'verpflegung', 'uebernachtungen', 'spesen' ) as $k ) {
+				$wpdb->delete( rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( $k ), array( 'reise_id' => (int) $id ) );
+			}
+			$wpdb->delete( $tab, array( 'id' => (int) $id ) );
+		}
+		foreach ( $benutzer as $bb ) {
+			WP_Session_Tokens::get_instance( $bb['id'] )->destroy_all();
+			wp_delete_user( $bb['id'] );
+		}
+		$geloescht = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $log_tab, $log_max ) );
+		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', $tab ) ) . PHP_EOL;
+	}
+);
+
+foreach ( array( 'anna' => 'hbaes_rk_nutzer', 'bert' => 'hbaes_rk_nutzer', 'gen' => 'hbaes_rk_genehmiger', 'abr' => 'hbaes_rk_abrechnung', 'adm' => 'hbaes_rk_admin' ) as $k => $rolle ) {
+	if ( $alt = get_user_by( 'login', 'rktest_' . $k ) ) {
+		wp_delete_user( $alt->ID );
+	}
+	$uid   = wp_insert_user( array( 'user_login' => 'rktest_' . $k, 'display_name' => 'RKTEST ' . ucfirst( $k ), 'user_pass' => wp_generate_password(), 'role' => $rolle ) );
+	$token = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	$benutzer[ $k ] = array(
+		'id'      => $uid,
+		'cookies' => array(
+			new WP_Http_Cookie( array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ) ) ),
+			new WP_Http_Cookie( array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ) ) ),
+		),
+	);
+}
+$get   = fn( $wer, $pfad ) => wp_remote_get( $basis . $pfad, array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60 ) );
+$html  = fn( $wer, $pfad ) => wp_remote_retrieve_body( $get( $wer, $pfad ) );
+$post  = fn( $wer, $felder ) => wp_remote_post( $basis . '/wp-admin/admin-post.php', array( 'cookies' => $benutzer[ $wer ]['cookies'], 'redirection' => 0, 'timeout' => 60, 'body' => $felder ) );
+$nonce = function ( string $wer, string $aktion ) use ( &$benutzer ) {
+	$_COOKIE[ LOGGED_IN_COOKIE ] = $benutzer[ $wer ]['cookies'][1]->value;
+	wp_set_current_user( $benutzer[ $wer ]['id'] );
+	$n = wp_create_nonce( $aktion );
+	wp_set_current_user( 0 );
+	unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+	return $n;
+};
+$hat   = fn( string $h, int $id ) => str_contains( $h, '>#' . $id . '<' );
+$U     = '/wp-admin/admin.php?page=hbaes-reisekosten-uebersicht';
+$A     = '/wp-admin/admin.php?page=hbaes-reisekosten-archiv';
+
+// Testreisen anlegen.
+$an = $benutzer['anna']['id'];
+$be = $benutzer['bert']['id'];
+$ge = $benutzer['gen']['id'];
+$ab = $benutzer['abr']['id'];
+$neu = function ( string $zweck, int $wer, string $beginn, string $ende ) use ( &$reisen, $t ) {
+	$id = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->anlegen( array( 'zweck' => 'RKTEST ' . $zweck, 'reiseziel' => 'Linz', 'beginn' => $beginn, 'ende' => $ende ), $wer );
+	if ( is_wp_error( $id ) ) {
+		$t( "Reise $zweck anlegen", false, $id->get_error_message() );
+		return 0;
+	}
+	$reisen[] = $id;
+	return $id;
+};
+$pdf_datei = rk_testordner() . 'spesen_test.pdf';
+$U2        = '/wp-admin/admin.php?page=hbaes-reisekosten';
+
+// Schema.
+$spalten = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ) ) );
+$t( 'Schema 9: Tabelle hbaes_rk_spesen (spesenart, betrag, beleg_id, geloescht_am)', '9' === get_option( 'hbaes_reisekosten_schema_version' ) && array( 'id', 'reise_id', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' ) === $spalten, implode( ',', $spalten ) );
+$t( 'spesen in Backup-Tabellen und Kostenarten', in_array( 'spesen', \Hbaes\Reisekosten\Infrastruktur\Datenbank::TABELLEN, true ) && in_array( 'spesen', \Hbaes\Reisekosten\Reisen\ReiseRepository::KOSTENARTEN, true ) );
+
+// Reise mit Beleg.
+$r = $neu( 'Wettkampf Spesen', $an, '2025-05-10 08:00', '2025-05-10 12:00' ); // 4 Std. → keine Verpflegung
+$beleg = rk( \Hbaes\Reisekosten\Belege\BelegService::class )->ablegen( $r, rk_testdateien() . 'ticket.jpg', 'quittung.jpg', 'Quittung Startgeld', $an );
+$t( 'Beleg abgelegt', is_int( $beleg ), is_wp_error( $beleg ) ? $beleg->get_error_message() : '' );
+
+// Oberfläche: Abschnitt und Formular.
+$d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r );
+$t( 'Detail: Abschnitt Spesen mit Formular', str_contains( $d, 'id="rk-spesen"' ) && str_contains( $d, 'Spesen hinzufügen' ) && str_contains( $d, 'name="spesenart"' ) && str_contains( $d, 'placeholder="z. B. Startgeld"' ) && str_contains( $d, 'Spesen brauchen keinen Beleg' ) );
+preg_match( '#value="spesen">\s*<input type="hidden" name="reise_id" value="' . $r . '">\s*<input type="hidden" name="pos_id" value="0">\s*<input type="hidden" id="_wpnonce" name="_wpnonce" value="([a-f0-9]+)"#', $d, $m );
+$pn = $m[1] ?? '';
+$t( 'Formular-Nonce gefunden', '' !== $pn );
+
+// Speichern ohne Beleg.
+$post( 'anna', array( 'action' => 'hbaes_rk_position_speichern', 'typ' => 'spesen', 'reise_id' => $r, 'pos_id' => 0, '_wpnonce' => $pn, 'spesenart' => 'Startgeld', 'betrag' => '25,50', 'beleg_id' => 0 ) );
+$sp = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r );
+$t( 'Spesen ohne Beleg gespeichert', 1 === count( $sp ) && 'Startgeld' === $sp[0]->spesenart && 25.5 === (float) $sp[0]->betrag && null === $sp[0]->beleg_id );
+
+// Mit Beleg.
+$post( 'anna', array( 'action' => 'hbaes_rk_position_speichern', 'typ' => 'spesen', 'reise_id' => $r, 'pos_id' => 0, '_wpnonce' => $pn, 'spesenart' => 'Parkgebühr', 'betrag' => '4.50', 'beleg_id' => $beleg ) );
+$sp = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r );
+$t( 'Spesen mit Beleg gespeichert', 2 === count( $sp ) && (int) $sp[1]->beleg_id === $beleg );
+
+// Validierung.
+$f1 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => '', 'betrag' => '10' ), $an );
+$f2 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => 'Startgeld', 'betrag' => '0' ), $an );
+$f3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => 'Startgeld', 'betrag' => '5', 'beleg_id' => 999999 ), $an );
+$f4 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => 'Startgeld', 'betrag' => '5' ), $be );
+$t( 'Validierung: Spesenart, Betrag, fremder Beleg, fremde Reise', is_wp_error( $f1 ) && str_contains( $f1->get_error_message(), 'Spesenart' ) && is_wp_error( $f2 ) && is_wp_error( $f3 ) && is_wp_error( $f4 ) && 2 === count( rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r ) ) );
+$post( 'anna', array( 'action' => 'hbaes_rk_position_speichern', 'typ' => 'spesen', 'reise_id' => $r, 'pos_id' => 0, '_wpnonce' => $pn, 'spesenart' => 'Ohne Betrag', 'betrag' => '', 'beleg_id' => 0 ) );
+$d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r );
+$t( 'Fehlermeldung, Eingabe bleibt im Spesen-Formular', str_contains( $d, 'Bitte den Betrag der Spesen angeben.' ) && str_contains( $d, 'value="Ohne Betrag"' ) );
+
+// Bearbeiten-Seite.
+$h = $html( 'anna', $U2 . '&aktion=position&reise=' . $r . '&typ=spesen&pos=' . $sp[0]->id );
+$t( 'Seite „Spesen bearbeiten“ vorbelegt, ohne Datumsfeld', str_contains( $h, 'Spesen bearbeiten' ) && str_contains( $h, 'value="Startgeld"' ) && ! str_contains( $h, 'name="datum"' ) );
+$ok = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => 'Startgeld Halbmarathon', 'betrag' => '30' ), $an, (int) $sp[0]->id );
+$log = (string) $wpdb->get_var( $wpdb->prepare( "SELECT kontext FROM %i WHERE id > %d AND bereich = 'position' AND nachricht LIKE %s ORDER BY id DESC LIMIT 1", $log_tab, $log_max, 'Spesen #%geändert%' ) );
+$t( 'Ändern protokolliert (Alt/Neu)', ! is_wp_error( $ok ) && str_contains( $log, 'Startgeld Halbmarathon' ) && str_contains( $log, '"alt":"Startgeld"' ), substr( $log, 0, 160 ) );
+
+// Summen überall.
+$s = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->summen( $r );
+$t( 'summen(): Spesen 34,50 und im Gesamtbetrag', 34.5 === $s['spesen'] && 34.5 === $s['gesamt'], wp_json_encode( $s ) );
+$d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r );
+$t( 'Detail: Tabelle und Summenzeile Spesen', str_contains( $d, 'Startgeld Halbmarathon' ) && (bool) preg_match( '#<td>Spesen</td><td[^>]*>34,50 €</td>#', $d ) && (bool) preg_match( '#<th>Gesamt</th><th[^>]*>34,50 €</th>#', $d ) && str_contains( $d, 'quittung.jpg' ) );
+
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'eingereicht', $an );
+$h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen' );
+$t( 'Liste „Zu genehmigen“: Summe mit Spesen', str_contains( $h, 'RKTEST Wettkampf Spesen' ) && str_contains( $h, '34,50 €' ) );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'genehmigt', $ge );
+$h = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten-erstatten' );
+$t( 'Liste „Zu erstatten“: Summe mit Spesen', str_contains( $h, '34,50 €' ) );
+$h = $html( 'gen', $U . '&jahr=2025' );
+$t( 'Übersicht: Zeilen- und Gesamtsumme mit Spesen', str_contains( $h, '1 Reise, Summe 34,50 €' ) );
+preg_match( '#href="([^"]*action=hbaes_rk_csv[^"]*)"#', $h, $m );
+$csv = wp_remote_retrieve_body( wp_remote_get( html_entity_decode( $m[1] ?? '' ), array( 'cookies' => $benutzer['gen']['cookies'], 'timeout' => 60 ) ) );
+$zeilen = array_map( fn( $l ) => str_getcsv( $l, ';', '"', '' ), array_filter( explode( "\n", preg_replace( '/^\xEF\xBB\xBF/', '', str_replace( "\r", '', $csv ) ) ) ) );
+$t( 'CSV: Spalte Spesen 34,50, Summe 34,50', isset( $zeilen[1] ) && 'Spesen (EUR)' === $zeilen[0][18] && '34,50' === $zeilen[1][18] && '34,50' === $zeilen[1][19], implode( '|', $zeilen[1] ?? array() ) );
+
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'erstattet', $ab );
+$k = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archiv_kandidaten();
+$t( 'Jahresabschluss-Vorschau 2025: Summe mit Spesen', isset( $k[2025] ) && 34.5 === (float) $k[2025]['summe'], wp_json_encode( $k[2025] ?? null ) );
+rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archivieren( 2025, $ab );
+$j = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archivjahre();
+$t( 'Archivjahr 2025: Summe mit Spesen', isset( $j[2025] ) && 34.5 === (float) $j[2025]['summe'] );
+$archiv = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r );
+$t( 'Archiviert: Spesen nicht mehr änderbar', is_wp_error( rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r, array( 'spesenart' => 'X', 'betrag' => '1' ), $an ) ) );
+
+// PDF.
+$erg = rk( \Hbaes\Reisekosten\Pdf\PdfErzeuger::class )->erzeugen( $archiv );
+file_put_contents( $pdf_datei, $erg['pdf'] );
+$t( 'PDF erzeugt', str_starts_with( $erg['pdf'], '%PDF' ) );
+rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archiv_oeffnen( 2025, $benutzer['adm']['id'] );
+
+// Zweite Reise: Beleg löschen und Position löschen.
+$r2 = $neu( 'Spesen löschen', $an, '2025-06-10 08:00', '2025-06-10 12:00' );
+$b2 = rk( \Hbaes\Reisekosten\Belege\BelegService::class )->ablegen( $r2, rk_testdateien() . 'ticket.jpg', 'beleg2.jpg', '', $an );
+$p2 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r2, array( 'spesenart' => 'Startgeld', 'betrag' => '12', 'beleg_id' => $b2 ), $an );
+rk( \Hbaes\Reisekosten\Belege\BelegService::class )->loeschen( $r2, $b2, $an );
+$t( 'Beleg gelöscht → Verweis in Spesen entfernt, Position bleibt', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->position_holen( 'spesen', $p2 )->beleg_id );
+$t( 'Position löschen', true === rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_loeschen( 'spesen', $r2, $p2, $an ) && null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->position_holen( 'spesen', $p2 ) );
+$p3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern( 'spesen', $r2, array( 'spesenart' => 'Startgeld', 'betrag' => '7' ), $an );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->loeschen( $r2, $an );
+// Ab Schema 9 liegt die Reise im Papierkorb und wird beim Aufräumen endgültig entfernt.
+$t( 'Reise löschen entfernt auch Spesen', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->position_holen( 'spesen', $p3 ) );
+
+$dbg = WP_CONTENT_DIR . '/debug.log';
+$t( 'Keine PHP-Warnungen im debug.log', ! file_exists( $dbg ) || ! preg_match( '/reisekosten/i', (string) file_get_contents( $dbg, false, null, max( 0, filesize( $dbg ) - 20000 ) ) ) );
+
+echo PHP_EOL . ( $fehler ? "$fehler FEHLER" : 'Alle Prüfungen bestanden' ) . PHP_EOL;

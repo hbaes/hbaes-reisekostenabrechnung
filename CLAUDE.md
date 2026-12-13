@@ -140,10 +140,12 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `csv_text()` gegen CSV-Injection, jeder Export ins Log). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten).
   Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im Trait `Admin\SeitenHilfen`
 - Uninstall bricht ab, wenn noch alte `rk_`-Tabellen mit Daten existieren (fehlgeschlagene Migration, nicht im Backup)
-- Testskripte löschen nur die eigenen Testdaten (auch die im Papierkorb, also physisch per `DELETE`) und die während des Tests
+- Tests unter `tests/` (Regeln in `tests/README.md`): jedes Skript beginnt mit `require __DIR__ . '/bootstrap.php';`
+  (läuft nur unter WP-CLI in `local`/`development`, Sicherheitsnetz, `rk()`, `rk_testordner()`, `rk_testdateien()`).
+  Testskripte löschen nur die eigenen Testdaten (auch die im Papierkorb, also physisch per `DELETE`) und die während des Tests
   entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart), nie das ganze Protokoll. Das Aufräumen per
   `register_shutdown_function()` **und** `set_exception_handler()` registrieren (nach einem Fatal Error beendet `wp_die()` das
-  Skript, ohne die Shutdown-Funktionen auszuführen). Dienste in Tests über `Plugin::instanz()->holen( … )`.
+  Skript, ohne die Shutdown-Funktionen auszuführen). Dateien nur in `rk_testordner()` schreiben, nie in den Plugin-Ordner.
   Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen
 - `Infrastruktur\Log`: internes Log in `hbaes_rk_log`, Zeitpunkt in UTC. Schreiben mit `info()`, `warnung()` und `fehler()`.
   Das Log zählt nicht als Fachtabelle (`Datenbank::TABELLE_LOG`), wird aber gesichert. Anzeige unter *Reisekosten → Protokoll*
@@ -200,7 +202,8 @@ studio wp eval-file <pfad\zu\skript.php>                                        
   danach `composer install --no-dev`, damit `vendor/` nur den Autoloader enthält. `vendor/`, `vendor-prefixed/` und
   `composer.lock` sind eingecheckt, das Plugin läuft ohne Composer auf dem Server. Neue Klassen unter `src/` brauchen
   `composer dump-autoload --no-dev` (optimierte Classmap). Ein Composer im PATH gibt es lokal nicht.
-- Es gibt (noch) keine Lint- oder Test-Konfiguration im Repository.
+- Tests: `.\tests\alle-tests.ps1` (PowerShell, aus dem Plugin-Ordner; Exit-Code 1 bei Fehlern), Datenstand vorher/nachher mit
+  `studio wp eval-file wp-content\plugins\hbaes-reisekostenabrechnung\tests\zustand.php`. Eine Lint-Konfiguration gibt es noch nicht.
 - Oberfläche per HTTP testen: Auf der Site-URL (`studio wp option get siteurl`) mit `wp_remote_get`/`wp_remote_post`
   aus einem `eval-file`-Skript. Die Auth-Cookies dafür erzeugt man mit `WP_Session_Tokens::create()` und
   `wp_generate_auth_cookie()`, die Nonces liest man aus dem HTML der Formulare. Testdaten mit Präfix (`RKTEST`) anlegen
