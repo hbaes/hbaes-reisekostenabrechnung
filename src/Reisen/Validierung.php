@@ -315,4 +315,30 @@ final class Validierung {
 
 		return $unterschiede;
 	}
+
+	/**
+	 * Angaben zur Erstattung: Zahlungsweg (Pflicht) und Bemerkung (Pflicht bei „Sonstiges“).
+	 *
+	 * @param array<string, mixed> $eingabe erstattet_auf, erstattung_bemerkung.
+	 * @return array{erstattet_auf: string, erstattung_bemerkung: string}|WP_Error
+	 */
+	public function erstattung_validieren( array $eingabe ) {
+		$weg       = sanitize_key( (string) ( $eingabe['erstattet_auf'] ?? '' ) );
+		$bemerkung = sanitize_text_field( (string) ( $eingabe['erstattung_bemerkung'] ?? '' ) );
+
+		if ( ! array_key_exists( $weg, Status::erstattungswege() ) ) {
+			return new WP_Error( 'rk_eingabe', __( 'Bitte angeben, worauf erstattet wurde (Überweisung, Bar, Verrechnung oder Sonstiges).', 'hbaes-reisekostenabrechnung' ) );
+		}
+		if ( Status::ERSTATTET_AUF_SONSTIGES === $weg && '' === $bemerkung ) {
+			return new WP_Error( 'rk_eingabe', __( 'Bei „Sonstiges“ bitte in der Bemerkung angeben, wie erstattet wurde.', 'hbaes-reisekostenabrechnung' ) );
+		}
+		if ( mb_strlen( $bemerkung ) > 255 ) {
+			return new WP_Error( 'rk_eingabe', __( 'Die Bemerkung zur Erstattung darf höchstens 255 Zeichen lang sein.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		return array(
+			'erstattet_auf'        => $weg,
+			'erstattung_bemerkung' => $bemerkung,
+		);
+	}
 }

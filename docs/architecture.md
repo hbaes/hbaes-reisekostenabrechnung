@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 0.11.0, Schema-Version 10.
+Stand: Version 0.12.0, Schema-Version 11.
 
 ## Inhalt
 
@@ -172,6 +172,8 @@ Kopfdaten einer Reise und ihr Workflow-Zustand.
 | `ablehnungsgrund` | `text` | ja | NULL | Pflicht bei Ablehnung |
 | `erstattet_von` | `int(11)` | ja | NULL | Abrechnung → `wp_users.ID` |
 | `erstattet_am` | `datetime` | ja | NULL | Zeitpunkt der Erstattung |
+| `erstattet_auf` | `varchar(20)` | ja | NULL | Zahlungsweg, Pflicht beim Erstatten, siehe [Wertelisten](#wertelisten) (NULL bei Erstattungen vor 0.12.0) |
+| `erstattung_bemerkung` | `varchar(255)` | ja | NULL | z. B. Buchungsreferenz; Pflicht bei `sonstiges` |
 | `archiviert_von` | `int(11)` | ja | NULL | Auslöser des Jahresabschlusses → `wp_users.ID` |
 | `archiviert_am` | `datetime` | ja | NULL | Gesetzt = archiviert (schreibgeschützt) |
 | `erstellt_am` | `datetime` | nein | – | Anlage |
@@ -320,6 +322,15 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 | `abgelehnt` | Abgelehnt | endgültig, mit `ablehnungsgrund` |
 | `erstattet` | Erstattet | ausgezahlt |
 
+**`hbaes_rk_reisen.erstattet_auf`** (`Status::erstattungswege()`, Prüfung in `Validierung::erstattung_validieren()`)
+
+| Wert | Anzeige | Hinweis |
+|---|---|---|
+| `ueberweisung` | Überweisung (Konto) | |
+| `bar` | Bar | |
+| `verrechnung` | Verrechnung | |
+| `sonstiges` | Sonstiges | Bemerkung ist Pflicht |
+
 **`hbaes_rk_fahrtkosten.verkehrsmittel`**
 
 | Wert | Anzeige | km-Geld |
@@ -350,7 +361,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 
 | Name | Inhalt |
 |---|---|
-| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `10`) |
+| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `11`) |
 | `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze (Array, siehe unten) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
@@ -383,6 +394,7 @@ wirken deshalb nicht rückwirkend.
 | 7 | 0.8.0 | `rk_reisen.dauer_minuten` (Nachtragen für bestehende Reisen) |
 | 8 | 0.9.0 | neue Tabelle `rk_spesen` |
 | 9 | 0.10.0 | Tabellen umbenannt in `hbaes_rk_…` (Migration mit Daten), alle IDs `int(11)` ohne `unsigned`, Soft-Delete `geloescht_am` in allen Fachtabellen, `hbaes_rk_reisen.geloescht_von` |
+| 11 | 0.12.0 | `hbaes_rk_reisen.erstattet_auf`, `erstattung_bemerkung` |
 | 10 | 0.11.0 | keine Tabellenänderung: neue Rolle Supervisor (`hbaes_rk_supervisor`) mit `hbaes_rk_vier_augen_aufheben` |
 
 Checkliste für eine Schemaänderung:

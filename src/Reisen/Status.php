@@ -119,4 +119,38 @@ final class Status {
 	public static function selbst_erstattet( object $reise ): bool {
 		return ! empty( $reise->erstattet_von ) && (int) $reise->erstattet_von === (int) $reise->benutzer_id;
 	}
+
+	/** Zahlungsweg „Sonstiges“: Bemerkung ist dann Pflicht. */
+	public const ERSTATTET_AUF_SONSTIGES = 'sonstiges';
+
+	/**
+	 * Zahlungswege für „Erstattet auf“ (Wert => Anzeige).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function erstattungswege(): array {
+		return array(
+			'ueberweisung'                => __( 'Überweisung (Konto)', 'hbaes-reisekostenabrechnung' ),
+			'bar'                         => __( 'Bar', 'hbaes-reisekostenabrechnung' ),
+			'verrechnung'                 => __( 'Verrechnung', 'hbaes-reisekostenabrechnung' ),
+			self::ERSTATTET_AUF_SONSTIGES => __( 'Sonstiges', 'hbaes-reisekostenabrechnung' ),
+		);
+	}
+
+	/**
+	 * „Erstattet auf“ als Text, z. B. „Bar – Quittung 17“ (leer bei Reisen ohne Angabe).
+	 *
+	 * @param object $reise Datensatz mit erstattet_auf und erstattung_bemerkung.
+	 * @return string
+	 */
+	public static function erstattung_text( object $reise ): string {
+		$weg       = (string) ( $reise->erstattet_auf ?? '' );
+		$bemerkung = trim( (string) ( $reise->erstattung_bemerkung ?? '' ) );
+		if ( '' === $weg ) {
+			return $bemerkung;
+		}
+		$text = self::erstattungswege()[ $weg ] ?? $weg;
+
+		return '' !== $bemerkung ? $text . ' – ' . $bemerkung : $text;
+	}
 }

@@ -161,10 +161,15 @@ final class ReisenAktionen {
 			Status::ERSTATTET => 'erstatten',
 		)[ $neu ] ?? '';
 
-		$ergebnis = $this->reise_service->status_wechseln( $id, $neu, get_current_user_id(), $grund );
+		$erstattung = array(
+			'erstattet_auf'        => sanitize_key( $this->post_text( 'erstattet_auf' ) ),
+			'erstattung_bemerkung' => $this->post_text( 'erstattung_bemerkung' ),
+		);
+
+		$ergebnis = $this->reise_service->status_wechseln( $id, $neu, get_current_user_id(), $grund, $erstattung );
 
 		if ( is_wp_error( $ergebnis ) ) {
-			$this->merken( 'error', $ergebnis->get_error_message(), array( '_neu' => $neu ) );
+			$this->merken( 'error', $ergebnis->get_error_message(), array_merge( array( '_neu' => $neu ), $erstattung ) );
 			$this->weiter(
 				ReisenSeite::url(
 					array_filter(

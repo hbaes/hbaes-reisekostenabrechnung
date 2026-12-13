@@ -141,7 +141,7 @@ rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
 );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'genehmigt', $ge );
-rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab, '', array( 'erstattet_auf' => 'ueberweisung' ) );
 $r2 = $neu( 'Bert 2025 abgelehnt', $be, '2025-06-02 08:00', '2025-06-02 17:00' );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'abgelehnt', $ge, 'Nicht dienstlich.' );
@@ -165,7 +165,7 @@ $r5 = $neu( 'Anna 2026 Entwurf', $an, '2026-04-01 08:00', '2026-04-01 18:00' );
 $r6 = $neu( 'Bert 2024 erstattet', $be, '2024-09-09 08:00', '2024-09-09 18:00' );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'genehmigt', $ge );
-rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'erstattet', $ab );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'erstattet', $ab, '', array( 'erstattet_auf' => 'bar' ) );
 $t( 'Testreisen im richtigen Status', 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->status && 'abgelehnt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->status && 'genehmigt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 )->status && 'eingereicht' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r4 )->status && 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r6 )->status );
 
 // 52 eingereichte Reisen 2023 für die Seitennavigation (direkt, ohne Positionen).
@@ -236,11 +236,11 @@ $b = wp_remote_retrieve_body( $r );
 $t( 'HTTP 200, text/csv, Download mit Dateiname', 200 === wp_remote_retrieve_response_code( $r ) && str_starts_with( (string) wp_remote_retrieve_header( $r, 'content-type' ), 'text/csv' ) && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-uebersicht-2025-' ), wp_remote_retrieve_header( $r, 'content-disposition' ) );
 $t( 'UTF-8-BOM vorhanden', str_starts_with( $b, "\xEF\xBB\xBF" ) );
 $z = $zeilen( $b );
-$t( 'Kopfzeile mit 20 Spalten, Semikolon', 20 === count( $z[0] ?? array() ) && 'Nr.' === $z[0][0] && 'Mitreisende' === $z[0][4] && 'Dauer (Std.)' === $z[0][7] && 'Spesen (EUR)' === $z[0][18] && 'Summe (EUR)' === $z[0][19], implode( '|', $z[0] ?? array() ) );
+$t( 'Kopfzeile mit 22 Spalten, Semikolon', 22 === count( $z[0] ?? array() ) && 'Nr.' === $z[0][0] && 'Mitreisende' === $z[0][4] && 'Dauer (Std.)' === $z[0][7] && 'Erstattet auf' === $z[0][14] && 'Erstattung Bemerkung' === $z[0][15] && 'Spesen (EUR)' === $z[0][20] && 'Summe (EUR)' === $z[0][21], implode( '|', $z[0] ?? array() ) );
 $t( 'Genehmiger 2025: r1, r2, r3, r7 (4 Zeilen)', 5 === count( $z ) && $hat_id( $z, $r1 ) && $hat_id( $z, $r2 ) && $hat_id( $z, $r3 ) && $hat_id( $z, $r7 ), ( count( $z ) - 1 ) . ' Zeilen' );
 $z1 = current( array_filter( $z, fn( $r ) => (string) $r1 === $r[0] ) );
 $s1 = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->summen( $r1 );
-$t( 'r1: Status, Datum, Personen, Beträge je Kostenart', $z1 && 'Erstattet' === $z1[8] && '10.03.2025 08:00' === $z1[5] && '10,00' === $z1[7] && 'RKTEST Gen' === $z1[11] && 'RKTEST Abr' === $z1[13] && '40,00' === $z1[15] && '0,00' === $z1[18] && number_format( $s1['gesamt'], 2, ',', '' ) === $z1[19], implode( '|', (array) $z1 ) );
+$t( 'r1: Status, Datum, Personen, Erstattet auf, Beträge je Kostenart', $z1 && 'Erstattet' === $z1[8] && '10.03.2025 08:00' === $z1[5] && '10,00' === $z1[7] && 'RKTEST Gen' === $z1[11] && 'RKTEST Abr' === $z1[13] && 'Überweisung (Konto)' === $z1[14] && '' === $z1[15] && '40,00' === $z1[17] && '0,00' === $z1[20] && number_format( $s1['gesamt'], 2, ',', '' ) === $z1[21], implode( '|', (array) $z1 ) );
 $z7 = current( array_filter( $z, fn( $r ) => (string) $r7 === $r[0] ) );
 $t( 'Formel-Schutz und Sonderzeichen (; und ")', $z7 && "'=HYPERLINK(\"http://x\";\"klick\")" === $z7[2] && 'Wien; "Zentrum"' === $z7[3], implode( '|', (array) $z7 ) );
 
@@ -267,7 +267,7 @@ $link = $csv_link( 'gen', $A );
 $r    = $laden( 'gen', $link );
 $z    = $zeilen( wp_remote_retrieve_body( $r ) );
 $z6   = current( array_filter( $z, fn( $x ) => (string) $r6 === $x[0] ) );
-$t( 'Archiv: Button und Export nur archivierter Reisen mit Archivdatum', str_contains( $link, 'bereich=archiv' ) && 2 === count( $z ) && $z6 && '' !== $z6[14] && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-archiv-' ) );
+$t( 'Archiv: Button und Export nur archivierter Reisen mit Archivdatum', str_contains( $link, 'bereich=archiv' ) && 2 === count( $z ) && $z6 && '' !== $z6[16] && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-archiv-' ) );
 $t( 'Leeres Ergebnis: kein Button', '' === $csv_link( 'gen', $U . '&jahr=2019' ) );
 
 // Protokoll.

@@ -180,7 +180,9 @@ final class ReisenSeite {
 				'erledigt' => __( 'Erledigt', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
-		echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmigen.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+		if ( 0 !== $ausser ) {
+			echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmigen.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+		}
 
 		$this->pruef_tabelle(
 			$reisen,
@@ -191,12 +193,14 @@ final class ReisenSeite {
 					'datum_feld'  => 'entschieden_am',
 					'leer'        => __( 'Noch keine entschiedenen Reisen.', 'hbaes-reisekostenabrechnung' ),
 					'status'      => true,
+					'erstattung'  => false,
 				)
 				: array(
 					'datum_titel' => __( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ),
 					'datum_feld'  => 'eingereicht_am',
 					'leer'        => __( 'Keine Reisen zu genehmigen.', 'hbaes-reisekostenabrechnung' ),
 					'status'      => false,
+					'erstattung'  => false,
 				)
 		);
 		echo '</div>';
@@ -225,7 +229,9 @@ final class ReisenSeite {
 				'erstattet' => __( 'Erstattet', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
-		echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+		if ( 0 !== $ausser ) {
+			echo '<p class="description">' . esc_html__( 'Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten.', 'hbaes-reisekostenabrechnung' ) . '</p>';
+		}
 
 		$this->pruef_tabelle(
 			$reisen,
@@ -236,12 +242,14 @@ final class ReisenSeite {
 					'datum_feld'  => 'erstattet_am',
 					'leer'        => __( 'Noch keine erstatteten Reisen.', 'hbaes-reisekostenabrechnung' ),
 					'status'      => false,
+					'erstattung'  => true,
 				)
 				: array(
 					'datum_titel' => __( 'Genehmigt am', 'hbaes-reisekostenabrechnung' ),
 					'datum_feld'  => 'entschieden_am',
 					'leer'        => __( 'Keine Reisen zu erstatten.', 'hbaes-reisekostenabrechnung' ),
 					'status'      => false,
+					'erstattung'  => false,
 				)
 		);
 		echo '</div>';
@@ -252,12 +260,12 @@ final class ReisenSeite {
 	 *
 	 * @param object[]             $reisen  Reisen.
 	 * @param string               $von     Herkunft für den Zurück-Link (genehmigen|erstatten).
-	 * @param array<string, mixed> $spalten datum_titel, datum_feld, leer, status.
+	 * @param array<string, mixed> $spalten datum_titel, datum_feld, leer, status, erstattung.
 	 */
 	private function pruef_tabelle( array $reisen, string $von, array $spalten ): void {
 		$bezeichnungen  = Status::bezeichnungen();
 		$gesamt         = 0.0;
-		$anzahl_spalten = $spalten['status'] ? 7 : 6;
+		$anzahl_spalten = 6 + ( $spalten['status'] ? 1 : 0 ) + ( $spalten['erstattung'] ? 1 : 0 );
 
 		$this->vorlage( 'reisen-seite/pruef-tabelle', get_defined_vars() );
 	}

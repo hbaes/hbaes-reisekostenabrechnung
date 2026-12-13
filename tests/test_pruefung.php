@@ -219,8 +219,10 @@ $h = $html( 'nutzer', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen
 $t( 'Nutzer sieht Ablehnungsgrund und Entscheider', str_contains( $h, 'Kein Kundentermin belegt.<br />' ) && str_contains( $h, 'RKTEST Gen' ) );
 
 // Abrechnung.
-$h = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten-erstatten' );
-$t( 'Abrechnung: Zähler 1, nur fremde genehmigte Reise', (bool) preg_match( '/Zu erstatten <span class="awaiting-mod count-1">/', $h ) && str_contains( $h, 'RKTEST Messe' ) && ! str_contains( $h, 'RKTEST Eigene Abr' ) && ! str_contains( $h, 'RKTEST Kunde' ) );
+// Fremde genehmigte Reisen außerhalb des Tests zählen mit.
+$fremd_genehmigt = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->anzahl_nach_status( 'genehmigt', $a ) - 1;
+$h               = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten-erstatten' );
+$t( 'Abrechnung: Zähler 1 (+ fremde), nur fremde genehmigte Reise', (bool) preg_match( '/Zu erstatten <span class="awaiting-mod count-' . ( 1 + $fremd_genehmigt ) . '">/', $h ) && str_contains( $h, 'RKTEST Messe' ) && ! str_contains( $h, 'RKTEST Eigene Abr' ) && ! str_contains( $h, 'RKTEST Kunde' ) );
 $t( 'Abrechnung: kein Genehmigen-Menü', ! str_contains( $h, 'page=hbaes-reisekosten-genehmigen' ) );
 $d = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 . '&von=erstatten' );
 $t( 'Detail: Erstatten-Button, kein Genehmigen', str_contains( $d, 'Als erstattet markieren (' ) && '' === $nonce( $d, 'genehmigt' ) );
@@ -229,6 +231,9 @@ $t( 'Eigene genehmigte Reise: kein Erstatten-Button', '' === $nonce( $d4, 'ersta
 $t( 'Datenschicht: eigene Reise erstatten verweigert', is_wp_error( rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r4, 'erstattet', $a ) ) );
 $t( 'Abrechnung darf abgelehnte Reise nicht ansehen', str_contains( $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r2 ), 'keine Berechtigung' ) );
 
+$t( 'Erstatten-Formular mit Auswahl „Erstattet auf“', str_contains( $d, 'name="erstattet_auf"' ) && str_contains( $d, 'value="verrechnung"' ) && str_contains( $d, 'name="erstattung_bemerkung"' ) );
+
+// Ohne Zahlungsweg bzw. bei „Sonstiges“ ohne Bemerkung abgewiesen, Eingabe bleibt erhalten.
 $r = $post(
 	'abr',
 	array(
@@ -238,12 +243,42 @@ $r = $post(
 		'neu'      => 'erstattet',
 	)
 );
+$t( 'Erstatten ohne „Erstattet auf“ abgewiesen', 'genehmigt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->status && str_contains( $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 ), 'Bitte angeben, worauf erstattet wurde' ) );
+$r = $post(
+	'abr',
+	array(
+		'action'        => 'hbaes_rk_status',
+		'_wpnonce'      => $nonce( $d, 'erstattet' ),
+		'reise_id'      => $r1,
+		'neu'           => 'erstattet',
+		'erstattet_auf' => 'sonstiges',
+	)
+);
+$h = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 );
+$t( '„Sonstiges“ ohne Bemerkung abgewiesen, Auswahl bleibt', 'genehmigt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->status && str_contains( $h, 'Bei „Sonstiges“ bitte' ) && (bool) preg_match( '/value="sonstiges"\s+selected/', $h ) );
+$t( 'Datenschicht: unbekannter Zahlungsweg abgewiesen', is_wp_error( rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $a, '', array( 'erstattet_auf' => 'scheck' ) ) ) );
+
+$r = $post(
+	'abr',
+	array(
+		'action'               => 'hbaes_rk_status',
+		'_wpnonce'             => $nonce( $d, 'erstattet' ),
+		'reise_id'             => $r1,
+		'neu'                  => 'erstattet',
+		'erstattet_auf'        => 'bar',
+		'erstattung_bemerkung' => 'Quittung RKTEST-17',
+	)
+);
 $h = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten-erstatten' );
-$t( 'Erstatten → Meldung, Liste leer', str_contains( $h, 'als erstattet markiert' ) && str_contains( $h, 'Keine Reisen zu erstatten' ) );
+$t( 'Erstatten → Meldung, Reise aus der Liste', str_contains( $h, 'als erstattet markiert' ) && ! str_contains( $h, 'RKTEST Messe</a>' ) && ( 0 < $fremd_genehmigt || str_contains( $h, 'Keine Reisen zu erstatten' ) ) );
 $h = $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten-erstatten&reiter=erstattet' );
-$t( 'Reiter „Erstattet“ zeigt die Reise', str_contains( $h, 'RKTEST Messe' ) );
+$t( 'Reiter „Erstattet“ zeigt die Reise mit „Erstattet auf“', str_contains( $h, 'RKTEST Messe' ) && str_contains( $h, 'Bar – Quittung RKTEST-17' ) );
 $reise = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 );
 $t( 'Datensatz: erstattet von Abrechnung, entschieden von Genehmiger', 'erstattet' === $reise->status && (int) $reise->erstattet_von === $a && (int) $reise->entschieden_von === $g );
+$t( 'Datensatz: erstattet_auf und Bemerkung gespeichert', 'bar' === $reise->erstattet_auf && 'Quittung RKTEST-17' === $reise->erstattung_bemerkung );
+$t( 'Detailseite zeigt „Erstattet auf“', str_contains( $html( 'abr', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 ), 'Bar – Quittung RKTEST-17' ) );
+$log_erst = $wpdb->get_var( $wpdb->prepare( "SELECT nachricht FROM %i WHERE id > %d AND bereich = 'status' AND nachricht LIKE %s ORDER BY id DESC LIMIT 1", $log_tab, $log_max, '%erstattet auf%' ) );
+$t( 'Protokoll nennt den Zahlungsweg', is_string( $log_erst ) && str_contains( $log_erst, 'erstattet auf: Bar – Quittung RKTEST-17' ), (string) $log_erst );
 
 // Protokoll.
 $eintraege = $wpdb->get_col( $wpdb->prepare( 'SELECT nachricht FROM %i WHERE id > %d ORDER BY id', $log_tab, $log_max ) );

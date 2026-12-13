@@ -478,6 +478,9 @@ final class PdfErzeuger {
 		}
 		if ( ! empty( $reise->erstattet_am ) ) {
 			$felder[] = array( 'Erstattet', sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->erstattet_am ) . ' Uhr', $this->benutzername( (int) $reise->erstattet_von ) ) . ( Status::selbst_erstattet( $reise ) ? self::OHNE_VIER_AUGEN : '' ) );
+			if ( '' !== Status::erstattung_text( $reise ) ) {
+				$felder[] = array( 'Erstattet auf', Status::erstattung_text( $reise ) );
+			}
 		}
 
 		if ( ! empty( $reise->archiviert_am ) ) {

@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.11.0 |
+| Version | 0.12.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -129,6 +129,14 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 0.12.0
+- Beim Erstatten Pflichtangabe „Erstattet auf“: Überweisung (Konto), Bar, Verrechnung oder Sonstiges, dazu eine optionale
+  Bemerkung (Pflicht bei „Sonstiges“)
+- Anzeige auf der Detailseite, im PDF, im CSV-Export (zwei neue Spalten nach „Erstattet von“), im Reiter „Erstattet“ und im
+  Protokoll
+- Supervisor: Hinweise „muss jemand anderes genehmigen/erstatten“ erscheinen nicht mehr
+- Schema 11
 
 ### 0.11.0
 - Neue Rolle „Reisekosten: Supervisor“: erfassen, genehmigen und erstatten, auch bei eigenen Reisen (Vier-Augen-Prinzip

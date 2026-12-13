@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 0.11.0.
+Stand: Version 0.12.0.
 
 ## Erledigt
 
@@ -97,6 +97,11 @@ Stand: Version 0.11.0.
 - [x] Nachweis: Warnung im Protokoll, Hinweis auf Detailseite und im PDF
 - [x] Eigene Reisen in den Arbeitslisten und Menüzählern des Supervisors
 - [x] Test `tests/test_supervisor.php`
+
+### 0.12.0 – Erstattet auf
+
+- [x] Pflichtangabe „Erstattet auf“ beim Erstatten (Überweisung, Bar, Verrechnung, Sonstiges) mit optionaler Bemerkung
+- [x] Anzeige auf Detailseite, im PDF, CSV, Reiter „Erstattet“ und im Protokoll
 
 ### Dokumentation
 

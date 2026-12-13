@@ -31,7 +31,7 @@ $repo    = rk( ReiseRepository::class );
 $rechte  = rk( Berechtigungen::class );
 
 // --- Rollen ---
-$t( 'Schema-Version 10', '10' === (string) get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
+$t( 'Schema-Version aktuell', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === (string) get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
 $rolle = get_role( Rollen::ROLLE_SUPERVISOR );
 $t( 'Rolle Supervisor angelegt', null !== $rolle );
 foreach ( array( Rollen::CAP_ERFASSEN, Rollen::CAP_GENEHMIGEN, Rollen::CAP_ERSTATTEN, Rollen::CAP_VIER_AUGEN_AUFHEBEN ) as $cap ) {
@@ -143,7 +143,16 @@ $t( 'Status genehmigt, entschieden_von = Antragsteller', Status::GENEHMIGT === $
 $t( 'Status::selbst_entschieden()', Status::selbst_entschieden( $reise ) && ! Status::selbst_erstattet( $reise ) );
 $t( 'Genehmigung als Warnung protokolliert', 1 === $warnungen( $r_eigen ) );
 
-$erg = $dienst->status_wechseln( $r_eigen, Status::ERSTATTET, $sup );
+$erg = $dienst->status_wechseln(
+	$r_eigen,
+	Status::ERSTATTET,
+	$sup,
+	'',
+	array(
+		'erstattet_auf'        => 'sonstiges',
+		'erstattung_bemerkung' => 'RKTEST Gutschrift',
+	)
+);
 $t( 'Supervisor erstattet die eigene Reise', true === $erg, is_wp_error( $erg ) ? $erg->get_error_message() : '' );
 $reise = $repo->holen( $r_eigen );
 $t( 'Status::selbst_erstattet()', Status::ERSTATTET === $reise->status && Status::selbst_erstattet( $reise ) );
@@ -153,7 +162,7 @@ $h = $html( 'sup', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&re
 $t( 'Detailseite: Hinweis bei Entscheidung und Erstattung', 2 === substr_count( $h, 'eigene Reise, ohne Vier-Augen-Prinzip' ), (string) substr_count( $h, 'eigene Reise, ohne Vier-Augen-Prinzip' ) );
 
 // PDF: Seiteninhalte entpacken und nach dem Hinweis suchen.
-$pdf_text = function ( int $reise_id ) use ( $repo ): string {
+$pdf_text  = function ( int $reise_id ) use ( $repo ): string {
 	$pdf  = rk( \Hbaes\Reisekosten\Pdf\PdfErzeuger::class )->erzeugen( $repo->holen( $reise_id ) )['pdf'];
 	$text = $pdf;
 	preg_match_all( '/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $treffer );
@@ -163,7 +172,9 @@ $pdf_text = function ( int $reise_id ) use ( $repo ): string {
 	}
 	return $text;
 };
-$t( 'PDF: Hinweis bei Entscheidung und Erstattung', 2 === substr_count( $pdf_text( $r_eigen ), 'ohne Vier-Augen-Prinzip' ) );
+$pdf_eigen = $pdf_text( $r_eigen );
+$t( 'PDF: Hinweis bei Entscheidung und Erstattung', 2 === substr_count( $pdf_eigen, 'ohne Vier-Augen-Prinzip' ) );
+$t( 'PDF: Erstattet auf', str_contains( $pdf_eigen, 'Erstattet auf' ) && str_contains( $pdf_eigen, 'RKTEST Gutschrift' ) );
 
 // --- Supervisor: eigene Reise ablehnen ---
 $r_abl = $anlegen( 'RKTEST Supervisor ablehnen', $sup );

@@ -10,6 +10,8 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Reisen\Status;
+
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<th scope="col"><?php echo esc_html( (string) $spalten['datum_titel'] ); ?></th>
 			<?php if ( $spalten['status'] ) : ?>
 				<th scope="col"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<?php endif; ?>
+			<?php if ( $spalten['erstattung'] ) : ?>
+				<th scope="col"><?php esc_html_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<?php endif; ?>
 			<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
 		</tr>
@@ -47,6 +52,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<td><?php echo esc_html( empty( $reise->$feld ) ? '–' : mysql2date( 'd.m.Y H:i', $reise->$feld ) ); ?></td>
 			<?php if ( $spalten['status'] ) : ?>
 				<td><?php echo esc_html( $bezeichnungen[ $reise->status ] ?? $reise->status ); ?></td>
+			<?php endif; ?>
+			<?php if ( $spalten['erstattung'] ) : ?>
+				<td><?php echo esc_html( '' !== Status::erstattung_text( $reise ) ? Status::erstattung_text( $reise ) : '–' ); ?></td>
 			<?php endif; ?>
 			<td style="text-align:right"><?php echo esc_html( $this->geld( $summe ) ); ?></td>
 		</tr>

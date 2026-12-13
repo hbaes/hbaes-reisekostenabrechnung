@@ -250,13 +250,14 @@ final class ReiseService {
 	/**
 	 * Wechselt den Status einer Reise und setzt die zugehörigen Zeitstempel.
 	 *
-	 * @param int    $id          Reise-ID.
-	 * @param string $neu         Ziel-Status.
-	 * @param int    $benutzer_id Handelnder Benutzer.
-	 * @param string $grund       Ablehnungsgrund (Pflicht bei „abgelehnt“).
+	 * @param int                  $id          Reise-ID.
+	 * @param string               $neu         Ziel-Status.
+	 * @param int                  $benutzer_id Handelnder Benutzer.
+	 * @param string               $grund       Ablehnungsgrund (Pflicht bei „abgelehnt“).
+	 * @param array<string, mixed> $erstattung  Bei „erstattet“ (Pflicht): erstattet_auf, erstattung_bemerkung.
 	 * @return true|WP_Error
 	 */
-	public function status_wechseln( int $id, string $neu, int $benutzer_id, string $grund = '' ) {
+	public function status_wechseln( int $id, string $neu, int $benutzer_id, string $grund = '', array $erstattung = array() ) {
 		$wpdb = $this->db->wpdb;
 
 		$reise = $this->reisen->holen( $id );
@@ -272,6 +273,13 @@ final class ReiseService {
 		$grund = sanitize_textarea_field( $grund );
 		if ( Status::ABGELEHNT === $neu && '' === trim( $grund ) ) {
 			return new WP_Error( 'rk_grund', __( 'Bitte einen Ablehnungsgrund angeben.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		if ( Status::ERSTATTET === $neu ) {
+			$erstattung = $this->validierung->erstattung_validieren( $erstattung );
+			if ( is_wp_error( $erstattung ) ) {
+				return $erstattung;
+			}
 		}
 
 		$jetzt  = current_time( 'mysql' );
@@ -294,8 +302,10 @@ final class ReiseService {
 				$felder['ablehnungsgrund'] = Status::ABGELEHNT === $neu ? $grund : null;
 				break;
 			case Status::ERSTATTET:
-				$felder['erstattet_von'] = $benutzer_id;
-				$felder['erstattet_am']  = $jetzt;
+				$felder['erstattet_von']        = $benutzer_id;
+				$felder['erstattet_am']         = $jetzt;
+				$felder['erstattet_auf']        = $erstattung['erstattet_auf'];
+				$felder['erstattung_bemerkung'] = $erstattung['erstattung_bemerkung'];
 				break;
 		}
 
@@ -328,15 +338,18 @@ final class ReiseService {
 			&& in_array( $neu, array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), true );
 
 		$nachricht = sprintf( 'Reise #%d %s (%s → %s)', $id, $vorgang, $bezeichnungen[ $alt ] ?? $alt, $bezeichnungen[ $neu ] ?? $neu )
+			. ( Status::ERSTATTET === $neu ? ', erstattet auf: ' . Status::erstattung_text( (object) $erstattung ) : '' )
 			. ( $ohne_vier_augen ? ' – eigene Reise, ohne Vier-Augen-Prinzip.' : '.' );
 		$kontext   = array_filter(
 			array(
-				'reise_id'        => $id,
-				'alt'             => $alt,
-				'neu'             => $neu,
-				'summe'           => $this->reisen->summen( $id )['gesamt'],
-				'ablehnungsgrund' => Status::ABGELEHNT === $neu ? $grund : null,
-				'ohne_vier_augen' => $ohne_vier_augen ? true : null,
+				'reise_id'             => $id,
+				'alt'                  => $alt,
+				'neu'                  => $neu,
+				'summe'                => $this->reisen->summen( $id )['gesamt'],
+				'ablehnungsgrund'      => Status::ABGELEHNT === $neu ? $grund : null,
+				'erstattet_auf'        => Status::ERSTATTET === $neu ? $erstattung['erstattet_auf'] : null,
+				'erstattung_bemerkung' => Status::ERSTATTET === $neu && '' !== $erstattung['erstattung_bemerkung'] ? $erstattung['erstattung_bemerkung'] : null,
+				'ohne_vier_augen'      => $ohne_vier_augen ? true : null,
 			),
 			static fn( $wert ) => null !== $wert
 		);

@@ -42,6 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 	<?php if ( ! empty( $reise->erstattet_am ) ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Erstattet', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->erstattet_am ), $this->benutzername( (int) $reise->erstattet_von ) ) ); ?><?php $this->ohne_vier_augen_hinweis( Status::selbst_erstattet( $reise ) ); ?></td></tr>
+		<tr><th scope="row"><?php esc_html_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( '' !== Status::erstattung_text( $reise ) ? Status::erstattung_text( $reise ) : '–' ); ?></td></tr>
 	<?php endif; ?>
 	<?php if ( Status::ist_archiviert( $reise ) ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Archiviert', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->archiviert_am ), $this->benutzername( (int) $reise->archiviert_von ) ) ); ?></td></tr>
@@ -76,19 +77,46 @@ if ( ! defined( 'ABSPATH' ) ) {
 			__( 'Reise genehmigen? Danach kann sie nicht mehr geändert werden.', 'hbaes-reisekostenabrechnung' )
 		);
 	}
-	if ( $this->rechte->darf_wechseln( $reise, Status::ERSTATTET, $uid ) ) {
-		$this->status_button(
-			$id,
-			Status::ERSTATTET,
-			/* translators: %s: Gesamtbetrag. */
-			sprintf( __( 'Als erstattet markieren (%s)', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ),
-			true,
-			/* translators: %s: Gesamtbetrag. */
-			sprintf( __( 'Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen.', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) )
-		);
-	}
 	?>
 </p>
+
+<?php if ( $this->rechte->darf_wechseln( $reise, Status::ERSTATTET, $uid ) ) : ?>
+	<?php $eingabe = Status::ERSTATTET === ( $this->alte_eingabe['_neu'] ?? '' ) ? $this->alte_eingabe : array(); ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="hbaes-rk-erstatten" style="margin:0 0 1em;max-width:640px"
+		onsubmit="return confirm(<?php /* translators: %s: Gesamtbetrag. */ echo esc_attr( (string) wp_json_encode( sprintf( __( 'Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen.', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ) ) ); ?>);">
+		<input type="hidden" name="action" value="hbaes_rk_status">
+		<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
+		<input type="hidden" name="neu" value="<?php echo esc_attr( Status::ERSTATTET ); ?>">
+		<?php wp_nonce_field( 'hbaes_rk_status_' . $id ); ?>
+		<h2><?php esc_html_e( 'Erstatten', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="rk-erstattet-auf"><?php esc_html_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td>
+					<select id="rk-erstattet-auf" name="erstattet_auf" required>
+						<option value=""><?php esc_html_e( '– bitte wählen –', 'hbaes-reisekostenabrechnung' ); ?></option>
+						<?php foreach ( Status::erstattungswege() as $weg => $weg_name ) : ?>
+							<option value="<?php echo esc_attr( $weg ); ?>"<?php selected( $eingabe['erstattet_auf'] ?? '', $weg ); ?>><?php echo esc_html( $weg_name ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="rk-erstattung-bemerkung"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></label></th>
+				<td>
+					<input type="text" id="rk-erstattung-bemerkung" name="erstattung_bemerkung" maxlength="255" class="regular-text" value="<?php echo esc_attr( (string) ( $eingabe['erstattung_bemerkung'] ?? '' ) ); ?>">
+					<p class="description"><?php esc_html_e( 'Optional, z. B. Buchungsreferenz oder Quittungsnummer. Bei „Sonstiges“ Pflicht.', 'hbaes-reisekostenabrechnung' ); ?></p>
+				</td>
+			</tr>
+		</table>
+		<button type="submit" class="button button-primary">
+			<?php
+			/* translators: %s: Gesamtbetrag. */
+			echo esc_html( sprintf( __( 'Als erstattet markieren (%s)', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ) );
+			?>
+		</button>
+	</form>
+<?php endif; ?>
 
 <?php if ( $this->rechte->darf_wechseln( $reise, Status::ABGELEHNT, $uid ) ) : ?>
 	<details class="hbaes-rk-ablehnen" style="margin:0 0 1em"<?php echo Status::ABGELEHNT === ( $this->alte_eingabe['_neu'] ?? '' ) ? ' open' : ''; ?>>
@@ -106,7 +134,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</details>
 <?php endif; ?>
 
-<?php if ( (int) $reise->benutzer_id === $uid && in_array( $reise->status, array( Status::EINGEREICHT, Status::GENEHMIGT ), true ) && ( current_user_can( Rollen::CAP_GENEHMIGEN ) || current_user_can( Rollen::CAP_ERSTATTEN ) ) ) : ?>
+<?php if ( (int) $reise->benutzer_id === $uid && in_array( $reise->status, array( Status::EINGEREICHT, Status::GENEHMIGT ), true ) && ( current_user_can( Rollen::CAP_GENEHMIGEN ) || current_user_can( Rollen::CAP_ERSTATTEN ) ) && ! $this->rechte->darf_vier_augen_aufheben( $uid ) ) : ?>
 	<?php $this->hinweis( 'info', __( 'Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip).', 'hbaes-reisekostenabrechnung' ) ); ?>
 <?php endif; ?>
 

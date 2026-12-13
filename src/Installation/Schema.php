@@ -28,7 +28,7 @@ final class Schema {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '10';
+	public const SCHEMA_VERSION = '11';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -178,6 +178,8 @@ final class Schema {
 				ablehnungsgrund text,
 				erstattet_von int(11) DEFAULT NULL,
 				erstattet_am datetime DEFAULT NULL,
+				erstattet_auf varchar(20) DEFAULT NULL,
+				erstattung_bemerkung varchar(255) DEFAULT NULL,
 				archiviert_von int(11) DEFAULT NULL,
 				archiviert_am datetime DEFAULT NULL,
 				erstellt_am datetime NOT NULL,

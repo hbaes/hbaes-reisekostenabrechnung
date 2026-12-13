@@ -141,7 +141,7 @@ rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
 );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'eingereicht', $an );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'genehmigt', $ge );
-rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r1, 'erstattet', $ab, '', array( 'erstattet_auf' => 'ueberweisung' ) );
 $r2 = $neu( 'Bert 2025 abgelehnt', $be, '2025-06-02 08:00', '2025-06-02 17:00' );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r2, 'abgelehnt', $ge, 'Nicht dienstlich.' );
@@ -165,7 +165,7 @@ $r5 = $neu( 'Anna 2026 Entwurf', $an, '2026-04-01 08:00', '2026-04-01 18:00' );
 $r6 = $neu( 'Bert 2024 erstattet', $be, '2024-09-09 08:00', '2024-09-09 18:00' );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'genehmigt', $ge );
-rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'erstattet', $ab );
+rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'erstattet', $ab, '', array( 'erstattet_auf' => 'bar' ) );
 $t( 'Testreisen im richtigen Status', 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->status && 'abgelehnt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->status && 'genehmigt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 )->status && 'eingereicht' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r4 )->status && 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r6 )->status );
 
 // 52 eingereichte Reisen 2023 für die Seitennavigation (direkt, ohne Positionen).
