@@ -37,7 +37,8 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Spesen haben kein Datum (`positionen()` sortiert sie nach `id`), der Beleg ist optional
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
-  außer Entwürfen lesen). WP-Administratoren haben alle Rechte. Rechte nur über die `Rollen::CAP_*`-Konstanten prüfen. Neue
+  außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
+  haben alle Rechte aus `Rollen::alle_caps()`, **bewusst nicht** `CAP_VIER_AUGEN_AUFHEBEN`. Rechte nur über die `Rollen::CAP_*`-Konstanten prüfen. Neue
   Rollen/Caps brauchen eine höhere `SCHEMA_VERSION`, sonst werden sie auf bestehenden Installationen nicht angelegt
 - `Admin\Einstellungen`: Settings-API-Seite *Reisekosten → Einstellungen* für die Option `hbaes_reisekosten_saetze`
   (`Reisen\Saetze::OPTION`). Der Filter `option_page_capability_hbaes_reisekosten_einstellungen` ist nötig, weil `options.php`
@@ -46,7 +47,10 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `entwurf → eingereicht → genehmigt|abgelehnt`, danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf`
   (nur der Ersteller). **Jede Statusänderung und jede Bearbeitung muss über `Berechtigungen::darf_wechseln()` bzw.
   `darf_bearbeiten()` laufen.** Bearbeiten geht nur im Entwurf. Niemand genehmigt, lehnt ab oder erstattet die eigene Reise
-  (Vier-Augen-Prinzip). `abgelehnt` ist endgültig. Archivierte Reisen (`archiviert_am` gesetzt) sind komplett schreibgeschützt
+  (Vier-Augen-Prinzip), außer mit `CAP_VIER_AUGEN_AUFHEBEN` (Supervisor, `Berechtigungen::darf_vier_augen_aufheben()`). Dann
+  protokolliert `ReiseService::status_wechseln()` als **Warnung** (`ohne_vier_augen` im Kontext), Detailseite und PDF zeigen einen
+  Hinweis (`Status::selbst_entschieden()`/`selbst_erstattet()`, abgeleitet aus `entschieden_von`/`erstattet_von` = `benutzer_id`),
+  und die Arbeitslisten/Menüzähler enthalten die eigenen Reisen (`Berechtigungen::listen_ausschluss()`). `abgelehnt` ist endgültig. Archivierte Reisen (`archiviert_am` gesetzt) sind komplett schreibgeschützt
   (`Status::ist_archiviert()`). Die Leseregel `darf_ansehen()` gibt es zusätzlich als SQL in `Berechtigungen::sichtbarkeit_sql()`
   (für Übersicht/Archiv): **beide gemeinsam ändern**, sie stehen in derselben Klasse
 - Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in `Saetze::standard()`,

@@ -6,7 +6,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 
 | | |
 |---|---|
-| Version | 0.10.0 |
+| Version | 0.11.0 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
@@ -58,6 +58,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de). **In Entwicklung.**
 | Reisekosten: Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen; Übersicht und Archiv (alle außer Entwürfen) |
 | Reisekosten: Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren; Übersicht und Archiv (genehmigte und erstattete), Jahresabschluss |
 | Reisekosten: Admin | erfassen sowie Einstellungen und Protokoll verwalten; Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss, Archivjahr wieder öffnen |
+| Reisekosten: Supervisor | erfassen, genehmigen und erstatten, **auch die eigenen Reisen** (ohne Vier-Augen-Prinzip); Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss |
 
 ```
 entwurf → eingereicht → genehmigt → erstattet
@@ -67,7 +68,9 @@ entwurf → eingereicht → genehmigt → erstattet
 ```
 
 Bearbeiten ist nur im Entwurf möglich. Eine eingereichte Reise ist gesperrt, bis sie zurückgezogen wird. Niemand
-genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip). Eine Ablehnung ist endgültig.
+genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip), außer dem Supervisor. Das wird als Warnung protokolliert und auf
+der Detailseite sowie im PDF als „eigene Reise, ohne Vier-Augen-Prinzip“ vermerkt. WordPress-Administratoren sind an das
+Vier-Augen-Prinzip gebunden, solange sie nicht zusätzlich die Rolle Supervisor haben. Eine Ablehnung ist endgültig.
 
 ## Installation
 
@@ -126,6 +129,13 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 0.11.0
+- Neue Rolle „Reisekosten: Supervisor“: erfassen, genehmigen und erstatten, auch bei eigenen Reisen (Vier-Augen-Prinzip
+  aufgehoben, Capability `hbaes_rk_vier_augen_aufheben`). WordPress-Administratoren bekommen dieses Recht nicht automatisch
+- Eigene Genehmigung, Ablehnung oder Erstattung wird als Warnung protokolliert und auf Detailseite und im PDF vermerkt
+- Supervisor sehen ihre eigenen Reisen in „Zu genehmigen“/„Zu erstatten“ und in den Menüzählern
+- Schema 10 (legt die Rolle auf bestehenden Installationen an)
 
 ### 0.10.0
 - Tabellen heißen jetzt `{prefix}hbaes_rk_…` statt `{prefix}rk_…`. Beim Update werden die Daten samt IDs übernommen und die alten

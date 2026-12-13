@@ -133,4 +133,15 @@ trait SeitenHilfen {
 
 		return $benutzer ? $benutzer->display_name : sprintf( '#%d', $benutzer_id );
 	}
+
+	/**
+	 * Gibt den Hinweis aus, dass der Antragsteller selbst entschieden bzw. erstattet hat (Supervisor).
+	 *
+	 * @param bool $anzeigen Hinweis ausgeben (sonst nichts).
+	 */
+	protected function ohne_vier_augen_hinweis( bool $anzeigen ): void {
+		if ( $anzeigen ) {
+			echo ' <strong style="color:#b32d2e">' . esc_html__( '– eigene Reise, ohne Vier-Augen-Prinzip', 'hbaes-reisekostenabrechnung' ) . '</strong>';
+		}
+	}
 }

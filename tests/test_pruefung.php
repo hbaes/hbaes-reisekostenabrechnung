@@ -141,8 +141,10 @@ $v  = $get( 'nutzer', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen' );
 $vb = wp_remote_retrieve_body( $v );
 $t( 'Nutzer: Seite „Zu genehmigen“ verweigert', ! str_contains( $vb, 'RKTEST Messe' ) && in_array( (string) wp_remote_retrieve_response_code( $v ), array( '403', '404', '500' ), true ), 'HTTP ' . wp_remote_retrieve_response_code( $v ) . ': ' . substr( trim( wp_strip_all_tags( $vb ) ), 0, 90 ) );
 
-$h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen' );
-$t( 'Genehmiger: Menüpunkt mit Zähler 2', (bool) preg_match( '/Zu genehmigen <span class="awaiting-mod count-2">/', $h ) );
+// Fremde offene Reisen außerhalb des Tests (z. B. eigene Testreisen auf der Seite) zählen mit.
+$fremd_offen = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->anzahl_nach_status( 'eingereicht', $g ) - 2;
+$h           = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen' );
+$t( 'Genehmiger: Menüpunkt mit Zähler 2 (+ fremde offene)', (bool) preg_match( '/Zu genehmigen <span class="awaiting-mod count-' . ( 2 + $fremd_offen ) . '">/', $h ), "fremde offene: $fremd_offen" );
 $t( 'Genehmiger: Liste zeigt beide fremden Reisen mit Antragsteller und Summe', str_contains( $h, 'RKTEST Messe' ) && str_contains( $h, 'RKTEST Kunde' ) && str_contains( $h, 'RKTEST Nutzer' ) && str_contains( $h, '109,00 €' ) );
 $t( 'Genehmiger: eigene Reise nicht in der Liste', ! str_contains( $h, 'RKTEST Eigene Gen' ) );
 $t( 'Genehmiger: kein Erstatten-Menü', ! str_contains( $h, 'page=hbaes-reisekosten-erstatten' ) );
@@ -204,7 +206,11 @@ $r = $post(
 	)
 );
 $h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen' );
-$t( 'Genehmigen → Liste mit Meldung, Reise weg, Zähler weg', str_contains( $h, 'Reise „RKTEST Messe“ genehmigt.' ) && ! str_contains( $h, 'RKTEST Messe</a>' ) && ! str_contains( $h, 'awaiting-mod' ) && str_contains( $h, 'Keine Reisen zu genehmigen' ) );
+$t(
+	'Genehmigen → Liste mit Meldung, Reise weg, Zähler weg',
+	str_contains( $h, 'Reise „RKTEST Messe“ genehmigt.' ) && ! str_contains( $h, 'RKTEST Messe</a>' )
+		&& ( 0 === $fremd_offen ? ! str_contains( $h, 'awaiting-mod' ) && str_contains( $h, 'Keine Reisen zu genehmigen' ) : str_contains( $h, 'awaiting-mod count-' . $fremd_offen . '"' ) )
+);
 $h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen&reiter=erledigt' );
 $t( 'Reiter „Erledigt“: beide mit Status', str_contains( $h, 'RKTEST Messe' ) && str_contains( $h, 'RKTEST Kunde' ) && str_contains( $h, 'Abgelehnt' ) && str_contains( $h, 'Genehmigt' ) && str_contains( $h, 'class="current"' ) );
 

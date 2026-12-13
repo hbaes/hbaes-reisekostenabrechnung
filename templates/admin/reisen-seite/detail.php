@@ -35,13 +35,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<tr><th scope="row"><?php esc_html_e( 'Eingereicht am', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( mysql2date( 'd.m.Y H:i', $reise->eingereicht_am ) ); ?></td></tr>
 	<?php endif; ?>
 	<?php if ( ! empty( $reise->entschieden_am ) ) : ?>
-		<tr><th scope="row"><?php esc_html_e( 'Entschieden', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->entschieden_am ), $this->benutzername( (int) $reise->entschieden_von ) ) ); ?></td></tr>
+		<tr><th scope="row"><?php esc_html_e( 'Entschieden', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->entschieden_am ), $this->benutzername( (int) $reise->entschieden_von ) ) ); ?><?php $this->ohne_vier_augen_hinweis( Status::selbst_entschieden( $reise ) ); ?></td></tr>
 	<?php endif; ?>
 	<?php if ( ! empty( $reise->ablehnungsgrund ) ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Ablehnungsgrund', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo nl2br( esc_html( $reise->ablehnungsgrund ) ); ?></td></tr>
 	<?php endif; ?>
 	<?php if ( ! empty( $reise->erstattet_am ) ) : ?>
-		<tr><th scope="row"><?php esc_html_e( 'Erstattet', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->erstattet_am ), $this->benutzername( (int) $reise->erstattet_von ) ) ); ?></td></tr>
+		<tr><th scope="row"><?php esc_html_e( 'Erstattet', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->erstattet_am ), $this->benutzername( (int) $reise->erstattet_von ) ) ); ?><?php $this->ohne_vier_augen_hinweis( Status::selbst_erstattet( $reise ) ); ?></td></tr>
 	<?php endif; ?>
 	<?php if ( Status::ist_archiviert( $reise ) ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Archiviert', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $reise->archiviert_am ), $this->benutzername( (int) $reise->archiviert_von ) ) ); ?></td></tr>

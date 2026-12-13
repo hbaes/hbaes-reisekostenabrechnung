@@ -28,7 +28,7 @@ final class Schema {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '9';
+	public const SCHEMA_VERSION = '10';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.

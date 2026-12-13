@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 0.10.0, Schema-Version 9.
+Stand: Version 0.11.0, Schema-Version 10.
 
 ## Inhalt
 
@@ -350,7 +350,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 
 | Name | Inhalt |
 |---|---|
-| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `9`) |
+| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `10`) |
 | `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze (Array, siehe unten) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
@@ -383,6 +383,7 @@ wirken deshalb nicht rückwirkend.
 | 7 | 0.8.0 | `rk_reisen.dauer_minuten` (Nachtragen für bestehende Reisen) |
 | 8 | 0.9.0 | neue Tabelle `rk_spesen` |
 | 9 | 0.10.0 | Tabellen umbenannt in `hbaes_rk_…` (Migration mit Daten), alle IDs `int(11)` ohne `unsigned`, Soft-Delete `geloescht_am` in allen Fachtabellen, `hbaes_rk_reisen.geloescht_von` |
+| 10 | 0.11.0 | keine Tabellenänderung: neue Rolle Supervisor (`hbaes_rk_supervisor`) mit `hbaes_rk_vier_augen_aufheben` |
 
 Checkliste für eine Schemaänderung:
 
@@ -414,9 +415,9 @@ stateDiagram-v2
     [*] --> entwurf : anlegen (erfassen)
     entwurf --> eingereicht : einreichen (erfassen, Ersteller)
     eingereicht --> entwurf : zurückziehen (erfassen, Ersteller)
-    eingereicht --> genehmigt : genehmigen (genehmigen, nicht eigene)
+    eingereicht --> genehmigt : genehmigen (genehmigen, nicht eigene außer Supervisor)
     eingereicht --> abgelehnt : ablehnen mit Grund (genehmigen, nicht eigene)
-    genehmigt --> erstattet : erstatten (erstatten, nicht eigene)
+    genehmigt --> erstattet : erstatten (erstatten, nicht eigene außer Supervisor)
     abgelehnt --> archiviert : Jahresabschluss
     erstattet --> archiviert : Jahresabschluss
     archiviert --> abgelehnt : Archivjahr öffnen (verwalten)
@@ -431,7 +432,13 @@ stateDiagram-v2
 | Reisekosten: Genehmiger (`hbaes_rk_genehmiger`) | + `hbaes_rk_genehmigen` | alle außer fremden Entwürfen |
 | Reisekosten: Abrechnung (`hbaes_rk_abrechnung`) | + `hbaes_rk_erstatten` | genehmigte und erstattete |
 | Reisekosten: Admin (`hbaes_rk_admin`) | `hbaes_rk_erfassen` + `hbaes_rk_verwalten` | alle außer fremden Entwürfen |
-| WordPress-Administrator | alle | alle außer fremden Entwürfen |
+| Reisekosten: Supervisor (`hbaes_rk_supervisor`) | `hbaes_rk_erfassen` + `hbaes_rk_genehmigen` + `hbaes_rk_erstatten` + `hbaes_rk_vier_augen_aufheben` | alle außer fremden Entwürfen |
+| WordPress-Administrator | alle außer `hbaes_rk_vier_augen_aufheben` | alle außer fremden Entwürfen |
+
+Vier-Augen-Prinzip: Niemand genehmigt, lehnt ab oder erstattet die eigene Reise. Ausnahme ist `hbaes_rk_vier_augen_aufheben`
+(Rolle Supervisor; WordPress-Administratoren bekommen das Recht nicht automatisch). Ein solcher Statuswechsel wird als Warnung
+protokolliert, und Detailseite und PDF zeigen „eigene Reise, ohne Vier-Augen-Prinzip“. Erkennbar ist er an
+`entschieden_von = benutzer_id` bzw. `erstattet_von = benutzer_id`.
 
 Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berechtigungen::darf_ansehen()` (einzelne Reise) und
 `Berechtigungen::sichtbarkeit_sql()` (Listen, Übersicht, Archiv, CSV).

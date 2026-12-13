@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 0.10.0.
+Stand: Version 0.11.0.
 
 ## Erledigt
 
@@ -89,6 +89,14 @@ Stand: Version 0.10.0.
 - [x] Instanzen mit Konstruktor-Injektion und kleinem Container statt statischer Klassen
 - [x] Admin: Seiten und Formular-Handler getrennt, HTML in Vorlagen unter `templates/admin/`
 - [x] Uninstall-Logik als Klasse `Installation\Deinstallation`
+
+### 0.11.0 – Rolle Supervisor
+
+- [x] Rolle „Reisekosten: Supervisor“ hebt das Vier-Augen-Prinzip auf (eigene Reisen genehmigen, ablehnen, erstatten)
+- [x] WordPress-Administratoren bleiben an das Vier-Augen-Prinzip gebunden
+- [x] Nachweis: Warnung im Protokoll, Hinweis auf Detailseite und im PDF
+- [x] Eigene Reisen in den Arbeitslisten und Menüzählern des Supervisors
+- [x] Test `tests/test_supervisor.php`
 
 ### Dokumentation
 

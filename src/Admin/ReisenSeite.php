@@ -165,9 +165,10 @@ final class ReisenSeite {
 
 		$erledigt = 'erledigt' === $this->reiter();
 		$uid      = get_current_user_id();
+		$ausser   = $this->rechte->listen_ausschluss( $uid );
 		$reisen   = $erledigt
-			? $this->reisen->nach_status( array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), $uid, 'entschieden_am', true )
-			: $this->reisen->nach_status( array( Status::EINGEREICHT ), $uid, 'eingereicht_am' );
+			? $this->reisen->nach_status( array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), $ausser, 'entschieden_am', true )
+			: $this->reisen->nach_status( array( Status::EINGEREICHT ), $ausser, 'eingereicht_am' );
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -175,7 +176,7 @@ final class ReisenSeite {
 		$this->reiter_ausgeben(
 			self::SLUG_GENEHMIGEN,
 			array(
-				''         => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $uid ) ) . ')',
+				''         => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $ausser ) ) . ')',
 				'erledigt' => __( 'Erledigt', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
@@ -209,9 +210,10 @@ final class ReisenSeite {
 
 		$erstattet = 'erstattet' === $this->reiter();
 		$uid       = get_current_user_id();
+		$ausser    = $this->rechte->listen_ausschluss( $uid );
 		$reisen    = $erstattet
-			? $this->reisen->nach_status( array( Status::ERSTATTET ), $uid, 'erstattet_am', true )
-			: $this->reisen->nach_status( array( Status::GENEHMIGT ), $uid, 'entschieden_am' );
+			? $this->reisen->nach_status( array( Status::ERSTATTET ), $ausser, 'erstattet_am', true )
+			: $this->reisen->nach_status( array( Status::GENEHMIGT ), $ausser, 'entschieden_am' );
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -219,7 +221,7 @@ final class ReisenSeite {
 		$this->reiter_ausgeben(
 			self::SLUG_ERSTATTEN,
 			array(
-				''          => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $uid ) ) . ')',
+				''          => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $ausser ) ) . ')',
 				'erstattet' => __( 'Erstattet', 'hbaes-reisekostenabrechnung' ),
 			)
 		);

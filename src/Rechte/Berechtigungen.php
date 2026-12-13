@@ -86,8 +86,28 @@ final class Berechtigungen {
 			return $ist_ersteller;
 		}
 
-		// Vier-Augen-Prinzip: eigene Reisen nicht selbst genehmigen, ablehnen oder erstatten.
-		return ! $ist_ersteller;
+		// Vier-Augen-Prinzip: eigene Reisen nicht selbst genehmigen, ablehnen oder erstatten (außer Supervisor).
+		return ! $ist_ersteller || $this->darf_vier_augen_aufheben( $benutzer_id );
+	}
+
+	/**
+	 * Ist der Benutzer vom Vier-Augen-Prinzip ausgenommen (Supervisor)?
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return bool
+	 */
+	public function darf_vier_augen_aufheben( int $benutzer_id ): bool {
+		return user_can( $benutzer_id, Rollen::CAP_VIER_AUGEN_AUFHEBEN );
+	}
+
+	/**
+	 * Wessen Reisen fehlen in den Arbeitslisten "Zu genehmigen"/"Zu erstatten"? Die eigenen, außer beim Supervisor.
+	 *
+	 * @param int $benutzer_id Benutzer.
+	 * @return int Benutzer-ID für ReiseRepository::nach_status(), 0 = niemand ausgeschlossen.
+	 */
+	public function listen_ausschluss( int $benutzer_id ): int {
+		return $this->darf_vier_augen_aufheben( $benutzer_id ) ? 0 : $benutzer_id;
 	}
 
 	/**

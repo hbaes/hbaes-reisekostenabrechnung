@@ -113,7 +113,7 @@ $an    = $benutzer['anna']['id'];
 $P     = '/wp-admin/admin.php?page=hbaes-reisekosten-papierkorb';
 
 // --- Schema ---
-$t( 'Schema-Version 9', '9' === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
+$t( 'Schema-Version aktuell', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
 $typ_id   = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ), 'reise_id' ) );
 $typ_text = (string) ( $typ_id->Type ?? '' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Spalte aus SHOW COLUMNS.
 $t( 'reise_id ist int(11) ohne unsigned', 'int(11)' === strtolower( $typ_text ), $typ_text );
@@ -375,6 +375,6 @@ rk( \Hbaes\Reisekosten\Installation\Schema::class )->schema_pruefen();
 $t( 'Gesperrt: keine Aktualisierung', '8' === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
 update_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SPERRE, time() - 600, false );
 rk( \Hbaes\Reisekosten\Installation\Schema::class )->schema_pruefen();
-$t( 'Verwaiste Sperre wird übernommen', '9' === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) && false === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SPERRE ) );
+$t( 'Verwaiste Sperre wird übernommen', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) && false === get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SPERRE ) );
 
 echo PHP_EOL . ( 0 === $fehler ? 'ALLE TESTS BESTANDEN' : "$fehler FEHLER" ) . PHP_EOL;

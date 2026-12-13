@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Status;
@@ -41,6 +42,7 @@ final class Admin {
 	 * @param Protokoll       $protokoll     Protokollseite.
 	 * @param PapierkorbSeite $papierkorb    Papierkorb.
 	 * @param ReiseRepository $reisen        Lesezugriff auf Reisen (Zähler im Menü).
+	 * @param Berechtigungen  $rechte        Rechte (eigene Reisen in den Zählern beim Supervisor).
 	 */
 	public function __construct(
 		private readonly ReisenSeite $reisen_seite,
@@ -50,6 +52,7 @@ final class Admin {
 		private readonly Protokoll $protokoll,
 		private readonly PapierkorbSeite $papierkorb,
 		private readonly ReiseRepository $reisen,
+		private readonly Berechtigungen $rechte,
 	) {}
 
 	/**
@@ -104,7 +107,7 @@ final class Admin {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $uid ) ),
+				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $this->rechte->listen_ausschluss( $uid ) ) ),
 				Rollen::CAP_GENEHMIGEN,
 				ReisenSeite::SLUG_GENEHMIGEN,
 				array( $this->reisen_seite, 'seite_genehmigen' )
@@ -115,7 +118,7 @@ final class Admin {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $uid ) ),
+				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $this->rechte->listen_ausschluss( $uid ) ) ),
 				Rollen::CAP_ERSTATTEN,
 				ReisenSeite::SLUG_ERSTATTEN,
 				array( $this->reisen_seite, 'seite_erstatten' )

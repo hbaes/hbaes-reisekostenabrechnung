@@ -1,6 +1,6 @@
 <?php
 /**
- * Rechtegruppen Nutzer, Genehmiger, Abrechnung und Reisekosten-Admin.
+ * Rechtegruppen Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin und Supervisor.
  *
  * @package HbaesReisekosten
  */
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Rechtegruppen Nutzer, Genehmiger, Abrechnung und Reisekosten-Admin.
+ * Rechtegruppen Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin und Supervisor.
  */
 final class Rollen {
 
@@ -29,6 +29,13 @@ final class Rollen {
 	/** Plugin-Einstellungen (z. B. Pauschalen) verwalten. */
 	public const CAP_VERWALTEN = 'hbaes_rk_verwalten';
 
+	/**
+	 * Vier-Augen-Prinzip aufheben: eigene Reisen genehmigen, ablehnen und erstatten.
+	 *
+	 * Gehört nicht zu den Rechten, die WordPress-Administratoren automatisch bekommen.
+	 */
+	public const CAP_VIER_AUGEN_AUFHEBEN = 'hbaes_rk_vier_augen_aufheben';
+
 	public const ROLLE_NUTZER = 'hbaes_rk_nutzer';
 
 	public const ROLLE_GENEHMIGER = 'hbaes_rk_genehmiger';
@@ -36,6 +43,8 @@ final class Rollen {
 	public const ROLLE_ABRECHNUNG = 'hbaes_rk_abrechnung';
 
 	public const ROLLE_ADMIN = 'hbaes_rk_admin';
+
+	public const ROLLE_SUPERVISOR = 'hbaes_rk_supervisor';
 
 	/**
 	 * Rollendefinitionen: Slug => Anzeigename und Capabilities.
@@ -76,11 +85,22 @@ final class Rollen {
 					self::CAP_VERWALTEN => true,
 				),
 			),
+			// Darf den ganzen Ablauf allein erledigen, auch bei eigenen Reisen (ohne Vier-Augen-Prinzip).
+			self::ROLLE_SUPERVISOR => array(
+				'name' => 'Reisekosten: Supervisor',
+				'caps' => array(
+					'read'                        => true,
+					self::CAP_ERFASSEN            => true,
+					self::CAP_GENEHMIGEN          => true,
+					self::CAP_ERSTATTEN           => true,
+					self::CAP_VIER_AUGEN_AUFHEBEN => true,
+				),
+			),
 		);
 	}
 
 	/**
-	 * Alle Plugin-Capabilities.
+	 * Plugin-Capabilities, die WordPress-Administratoren automatisch bekommen (ohne Vier-Augen-Ausnahme).
 	 *
 	 * @return string[]
 	 */
@@ -126,7 +146,7 @@ final class Rollen {
 
 		$admin = get_role( 'administrator' );
 		if ( null !== $admin ) {
-			foreach ( self::alle_caps() as $cap ) {
+			foreach ( array_merge( self::alle_caps(), array( self::CAP_VIER_AUGEN_AUFHEBEN ) ) as $cap ) {
 				$admin->remove_cap( $cap );
 			}
 		}

@@ -132,7 +132,7 @@ $U2        = '/wp-admin/admin.php?page=hbaes-reisekosten';
 
 // Schema.
 $spalten = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ) ) );
-$t( 'Schema 9: Tabelle hbaes_rk_spesen (spesenart, betrag, beleg_id, geloescht_am)', '9' === get_option( 'hbaes_reisekosten_schema_version' ) && array( 'id', 'reise_id', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' ) === $spalten, implode( ',', $spalten ) );
+$t( 'Tabelle hbaes_rk_spesen (spesenart, betrag, beleg_id, geloescht_am)', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( 'hbaes_reisekosten_schema_version' ) && array( 'id', 'reise_id', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' ) === $spalten, implode( ',', $spalten ) );
 $t( 'spesen in Backup-Tabellen und Kostenarten', in_array( 'spesen', \Hbaes\Reisekosten\Infrastruktur\Datenbank::TABELLEN, true ) && in_array( 'spesen', \Hbaes\Reisekosten\Reisen\ReiseRepository::KOSTENARTEN, true ) );
 
 // Reise mit Beleg.

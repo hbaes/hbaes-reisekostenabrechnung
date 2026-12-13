@@ -18,7 +18,7 @@ $t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler 
 	echo ( $ok ? 'OK     ' : 'FEHLER ' ) . $text . ( '' !== $info ? "  [$info]" : '' ) . PHP_EOL;
 };
 
-$t( 'Schema-Version 9', '9' === (string) get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
+$t( 'Schema-Version aktuell', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === (string) get_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SCHEMA ) );
 $t( 'Protokolltabelle vorhanden', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->existiert( rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'log' ) ) );
 $t( 'Wartungs-Cron täglich geplant', wp_next_scheduled( \Hbaes\Reisekosten\Installation\Wartung::CRON_HOOK ) && 'daily' === wp_get_schedule( \Hbaes\Reisekosten\Installation\Wartung::CRON_HOOK ) );
 

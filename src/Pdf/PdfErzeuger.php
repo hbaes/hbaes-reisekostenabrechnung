@@ -25,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class PdfErzeuger {
 
+	/** Zusatz im Verlauf, wenn der Antragsteller selbst entschieden oder erstattet hat (Supervisor). */
+	private const OHNE_VIER_AUGEN = ' (eigene Reise, ohne Vier-Augen-Prinzip)';
+
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
@@ -467,14 +470,14 @@ final class PdfErzeuger {
 		if ( ! empty( $reise->entschieden_am ) ) {
 			$felder[] = array(
 				Status::ABGELEHNT === $reise->status ? 'Abgelehnt' : 'Genehmigt',
-				sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->entschieden_am ) . ' Uhr', $this->benutzername( (int) $reise->entschieden_von ) ),
+				sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->entschieden_am ) . ' Uhr', $this->benutzername( (int) $reise->entschieden_von ) ) . ( Status::selbst_entschieden( $reise ) ? self::OHNE_VIER_AUGEN : '' ),
 			);
 		}
 		if ( ! empty( $reise->ablehnungsgrund ) ) {
 			$felder[] = array( 'Begründung', (string) $reise->ablehnungsgrund );
 		}
 		if ( ! empty( $reise->erstattet_am ) ) {
-			$felder[] = array( 'Erstattet', sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->erstattet_am ) . ' Uhr', $this->benutzername( (int) $reise->erstattet_von ) ) );
+			$felder[] = array( 'Erstattet', sprintf( '%s von %s', mysql2date( 'd.m.Y, H:i', $reise->erstattet_am ) . ' Uhr', $this->benutzername( (int) $reise->erstattet_von ) ) . ( Status::selbst_erstattet( $reise ) ? self::OHNE_VIER_AUGEN : '' ) );
 		}
 
 		if ( ! empty( $reise->archiviert_am ) ) {

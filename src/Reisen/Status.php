@@ -99,4 +99,24 @@ final class Status {
 	public static function ist_archiviert( object $reise ): bool {
 		return ! empty( $reise->archiviert_am );
 	}
+
+	/**
+	 * Hat der Antragsteller selbst genehmigt bzw. abgelehnt (ohne Vier-Augen-Prinzip)?
+	 *
+	 * @param object $reise Datensatz.
+	 * @return bool
+	 */
+	public static function selbst_entschieden( object $reise ): bool {
+		return ! empty( $reise->entschieden_von ) && (int) $reise->entschieden_von === (int) $reise->benutzer_id;
+	}
+
+	/**
+	 * Hat der Antragsteller selbst erstattet (ohne Vier-Augen-Prinzip)?
+	 *
+	 * @param object $reise Datensatz.
+	 * @return bool
+	 */
+	public static function selbst_erstattet( object $reise ): bool {
+		return ! empty( $reise->erstattet_von ) && (int) $reise->erstattet_von === (int) $reise->benutzer_id;
+	}
 }

@@ -323,20 +323,29 @@ final class ReiseService {
 			Status::ERSTATTET   => 'erstattet',
 		)[ $neu ] ?? $neu;
 
-		$this->log->info(
-			'status',
-			sprintf( 'Reise #%d %s (%s → %s).', $id, $vorgang, $bezeichnungen[ $alt ] ?? $alt, $bezeichnungen[ $neu ] ?? $neu ),
-			array_filter(
-				array(
-					'reise_id'        => $id,
-					'alt'             => $alt,
-					'neu'             => $neu,
-					'summe'           => $this->reisen->summen( $id )['gesamt'],
-					'ablehnungsgrund' => Status::ABGELEHNT === $neu ? $grund : null,
-				),
-				static fn( $wert ) => null !== $wert
-			)
+		// Eigene Reise genehmigt, abgelehnt oder erstattet (nur Supervisor): als Warnung protokollieren.
+		$ohne_vier_augen = (int) $reise->benutzer_id === $benutzer_id
+			&& in_array( $neu, array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), true );
+
+		$nachricht = sprintf( 'Reise #%d %s (%s → %s)', $id, $vorgang, $bezeichnungen[ $alt ] ?? $alt, $bezeichnungen[ $neu ] ?? $neu )
+			. ( $ohne_vier_augen ? ' – eigene Reise, ohne Vier-Augen-Prinzip.' : '.' );
+		$kontext   = array_filter(
+			array(
+				'reise_id'        => $id,
+				'alt'             => $alt,
+				'neu'             => $neu,
+				'summe'           => $this->reisen->summen( $id )['gesamt'],
+				'ablehnungsgrund' => Status::ABGELEHNT === $neu ? $grund : null,
+				'ohne_vier_augen' => $ohne_vier_augen ? true : null,
+			),
+			static fn( $wert ) => null !== $wert
 		);
+
+		if ( $ohne_vier_augen ) {
+			$this->log->warnung( 'status', $nachricht, $kontext );
+		} else {
+			$this->log->info( 'status', $nachricht, $kontext );
+		}
 
 		return true;
 	}
