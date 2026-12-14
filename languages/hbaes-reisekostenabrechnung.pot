@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T07:31:45+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 1.6.0\n"
+"POT-Creation-Date: 2026-12-14T07:53:29+00:00\n"
+"Project-Id-Version: Reisekostenabrechnung 1.7.0\n"
 "Report-Msgid-Bugs-To: https://github.com/hbaes/hbaes_reisekostenabrechnung/issues\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -61,7 +61,7 @@ msgid "Neue Reise"
 msgstr ""
 
 #: src/Admin/Admin.php:109
-#: src/Admin/ReisenSeite.php:178
+#: src/Admin/ReisenSeite.php:248
 msgid "Reisen genehmigen"
 msgstr ""
 
@@ -70,7 +70,7 @@ msgid "Zu genehmigen"
 msgstr ""
 
 #: src/Admin/Admin.php:120
-#: src/Admin/ReisenSeite.php:227
+#: src/Admin/ReisenSeite.php:297
 msgid "Reisen erstatten"
 msgstr ""
 
@@ -148,7 +148,7 @@ msgstr ""
 #: src/Admin/Einstellungen.php:82
 #: src/Reisen/ReiseRepository.php:380
 #: templates/admin/reisen-seite/abschnitt-spesen.php:20
-#: templates/admin/reisen-seite/detail.php:167
+#: templates/admin/reisen-seite/detail.php:169
 msgid "Spesen"
 msgstr ""
 
@@ -158,7 +158,7 @@ msgstr ""
 
 #: src/Admin/Einstellungen.php:97
 #: templates/admin/reisen-seite/abschnitt-verpflegung.php:18
-#: templates/admin/reisen-seite/detail.php:162
+#: templates/admin/reisen-seite/detail.php:164
 msgid "Verpflegungsmehraufwand"
 msgstr ""
 
@@ -191,18 +191,18 @@ msgid "Volle 24 Stunden"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:127
-#: src/Admin/ReisenSeite.php:438
-#: templates/admin/reisen-seite/positions-formular.php:125
+#: src/Admin/ReisenSeite.php:512
+#: templates/admin/reisen-seite/positions-formular.php:126
 msgid "Frühstück"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:135
-#: src/Admin/ReisenSeite.php:439
+#: src/Admin/ReisenSeite.php:513
 msgid "Mittagessen"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:143
-#: src/Admin/ReisenSeite.php:440
+#: src/Admin/ReisenSeite.php:514
 msgid "Abendessen"
 msgstr ""
 
@@ -428,123 +428,123 @@ msgstr ""
 msgid "Beleg gelöscht."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:136
+#: src/Admin/ReisenSeite.php:209
 msgid "Diese Reise kann nicht mehr bearbeitet werden."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:182
-#: src/Admin/ReisenSeite.php:231
+#: src/Admin/ReisenSeite.php:252
+#: src/Admin/ReisenSeite.php:301
 msgid "Offen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:183
+#: src/Admin/ReisenSeite.php:253
 msgid "Erledigt"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:187
+#: src/Admin/ReisenSeite.php:257
 msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmigen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:195
+#: src/Admin/ReisenSeite.php:265
 #: src/Admin/Uebersicht.php:298
 msgid "Entschieden am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:197
+#: src/Admin/ReisenSeite.php:267
 msgid "Noch keine entschiedenen Reisen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:202
+#: src/Admin/ReisenSeite.php:272
 #: src/Admin/Uebersicht.php:297
 #: templates/admin/reisen-seite/detail.php:35
 msgid "Eingereicht am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:204
+#: src/Admin/ReisenSeite.php:274
 msgid "Keine Reisen zu genehmigen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:232
+#: src/Admin/ReisenSeite.php:302
 #: src/Reisen/Status.php:69
 #: templates/admin/reisen-seite/detail.php:44
 msgid "Erstattet"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:236
+#: src/Admin/ReisenSeite.php:306
 msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:244
+#: src/Admin/ReisenSeite.php:314
 #: src/Admin/Uebersicht.php:300
 msgid "Erstattet am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:246
+#: src/Admin/ReisenSeite.php:316
 msgid "Noch keine erstatteten Reisen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:251
+#: src/Admin/ReisenSeite.php:321
 msgid "Genehmigt am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:253
+#: src/Admin/ReisenSeite.php:323
 msgid "Keine Reisen zu erstatten."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:345
+#: src/Admin/ReisenSeite.php:415
 msgid "Die Verpflegungstage werden aus Beginn und Ende automatisch erzeugt."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:348
+#: src/Admin/ReisenSeite.php:418
 msgid "Fahrten, Übernachtungen, Spesen und Belege erfasst du nach dem Speichern."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:349
+#: src/Admin/ReisenSeite.php:419
 msgid "Fahrten, Spesen und Belege erfasst du nach dem Speichern."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:501
+#: src/Admin/ReisenSeite.php:575
 msgid "Die Position wurde nicht gefunden."
 msgstr ""
 
 #. translators: %s: Positionstyp.
-#: src/Admin/ReisenSeite.php:514
+#: src/Admin/ReisenSeite.php:588
 #, php-format
 msgid "%s bearbeiten"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:568
+#: src/Admin/ReisenSeite.php:642
 msgid "Fahrt hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:569
+#: src/Admin/ReisenSeite.php:643
 msgid "Übernachtung hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:570
+#: src/Admin/ReisenSeite.php:644
 msgid "Spesen hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:589
+#: src/Admin/ReisenSeite.php:663
 #: src/Belege/BelegService.php:102
 #: src/Pdf/PdfExport.php:51
 msgid "Die Reise wurde nicht gefunden."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:596
+#: src/Admin/ReisenSeite.php:671
 msgid "Du hast keine Berechtigung, diese Reise anzusehen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:667
+#: src/Admin/ReisenSeite.php:744
 msgid "Bearbeiten"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:677
+#: src/Admin/ReisenSeite.php:754
 #: templates/admin/reisen-seite/abschnitt-belege.php:51
 msgid "Löschen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:678
+#: src/Admin/ReisenSeite.php:755
 msgid "Position löschen?"
 msgstr ""
 
@@ -627,7 +627,7 @@ msgstr ""
 
 #: src/Admin/Uebersicht.php:290
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:41
-#: templates/admin/reisen-seite/formular.php:27
+#: templates/admin/reisen-seite/formular.php:28
 #: templates/admin/reisen-seite/liste.php:27
 #: templates/admin/reisen-seite/pruef-tabelle.php:24
 #: templates/admin/uebersicht/ergebnis.php:23
@@ -637,7 +637,7 @@ msgstr ""
 #: src/Admin/Uebersicht.php:291
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:42
 #: templates/admin/reisen-seite/detail.php:24
-#: templates/admin/reisen-seite/formular.php:31
+#: templates/admin/reisen-seite/formular.php:32
 #: templates/admin/reisen-seite/liste.php:28
 #: templates/admin/reisen-seite/pruef-tabelle.php:25
 #: templates/admin/uebersicht/ergebnis.php:24
@@ -646,17 +646,17 @@ msgstr ""
 
 #: src/Admin/Uebersicht.php:292
 #: templates/admin/reisen-seite/detail.php:26
-#: templates/admin/reisen-seite/formular.php:35
+#: templates/admin/reisen-seite/formular.php:36
 msgid "Mitreisende"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:293
-#: templates/admin/reisen-seite/formular.php:40
+#: templates/admin/reisen-seite/formular.php:41
 msgid "Beginn"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:294
-#: templates/admin/reisen-seite/formular.php:45
+#: templates/admin/reisen-seite/formular.php:46
 msgid "Ende"
 msgstr ""
 
@@ -683,7 +683,7 @@ msgstr ""
 
 #: src/Admin/Uebersicht.php:302
 #: templates/admin/reisen-seite/detail.php:45
-#: templates/admin/reisen-seite/detail.php:94
+#: templates/admin/reisen-seite/detail.php:95
 #: templates/admin/reisen-seite/pruef-tabelle.php:32
 msgid "Erstattet auf"
 msgstr ""
@@ -763,6 +763,18 @@ msgstr ""
 
 #: src/Belege/BelegService.php:278
 msgid "Der Upload ist fehlgeschlagen."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:103
+msgid "Bitte melde dich an, um deine Reisekosten zu erfassen."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:105
+msgid "Anmelden"
+msgstr ""
+
+#: src/Frontend/Bloecke.php:110
+msgid "Keine Berechtigung: Du darfst keine Reisekosten erfassen."
 msgstr ""
 
 #: src/Installation/Speicherort.php:113
@@ -912,7 +924,7 @@ msgstr ""
 
 #: src/Reisen/Benachrichtigungen.php:302
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:44
-#: templates/admin/reisen-seite/detail.php:157
+#: templates/admin/reisen-seite/detail.php:159
 #: templates/admin/reisen-seite/liste.php:31
 #: templates/admin/reisen-seite/pruef-tabelle.php:34
 #: templates/admin/uebersicht/archivjahre.php:23
@@ -1001,7 +1013,7 @@ msgstr ""
 
 #: src/Reisen/ReiseRepository.php:377
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:18
-#: templates/admin/reisen-seite/detail.php:160
+#: templates/admin/reisen-seite/detail.php:162
 msgid "Fahrtkosten"
 msgstr ""
 
@@ -1199,7 +1211,7 @@ msgstr ""
 #: templates/admin/einstellungen/spesenarten.php:24
 #: templates/admin/einstellungen/spesenarten.php:35
 #: templates/admin/reisen-seite/abschnitt-spesen.php:25
-#: templates/admin/reisen-seite/positions-formular.php:38
+#: templates/admin/reisen-seite/positions-formular.php:39
 msgid "Spesenart"
 msgstr ""
 
@@ -1289,12 +1301,12 @@ msgid "Belege"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-belege.php:22
-#: templates/admin/reisen-seite/abschnitt-belege.php:70
+#: templates/admin/reisen-seite/abschnitt-belege.php:71
 msgid "Datei"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-belege.php:23
-#: templates/admin/reisen-seite/abschnitt-belege.php:75
+#: templates/admin/reisen-seite/abschnitt-belege.php:76
 msgid "Beschreibung"
 msgstr ""
 
@@ -1318,32 +1330,32 @@ msgstr ""
 msgid "Beleg hochladen"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:72
+#: templates/admin/reisen-seite/abschnitt-belege.php:73
 msgid "PDF, JPG oder PNG, höchstens 10 MB."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:76
+#: templates/admin/reisen-seite/abschnitt-belege.php:77
 msgid "z. B. Hotelrechnung, Bahnticket"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:79
+#: templates/admin/reisen-seite/abschnitt-belege.php:80
 msgid "Hochladen"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:22
 #: templates/admin/reisen-seite/abschnitt-spesen.php:24
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:27
-#: templates/admin/reisen-seite/positions-formular.php:29
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:28
+#: templates/admin/reisen-seite/positions-formular.php:30
 msgid "Datum"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:23
-#: templates/admin/reisen-seite/positions-formular.php:73
+#: templates/admin/reisen-seite/positions-formular.php:74
 msgid "Verkehrsmittel"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:24
-#: templates/admin/reisen-seite/positions-formular.php:84
+#: templates/admin/reisen-seite/positions-formular.php:85
 msgid "Strecke"
 msgstr ""
 
@@ -1358,14 +1370,14 @@ msgstr ""
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:27
 #: templates/admin/reisen-seite/abschnitt-spesen.php:26
 #: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:26
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:34
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:35
 msgid "Betrag"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:28
 #: templates/admin/reisen-seite/abschnitt-spesen.php:27
 #: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:27
-#: templates/admin/reisen-seite/positions-formular.php:132
+#: templates/admin/reisen-seite/positions-formular.php:133
 msgid "Beleg"
 msgstr ""
 
@@ -1378,7 +1390,7 @@ msgid "Keine Spesen erfasst."
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:18
-#: templates/admin/reisen-seite/detail.php:165
+#: templates/admin/reisen-seite/detail.php:167
 msgid "Übernachtungen"
 msgstr ""
 
@@ -1387,12 +1399,12 @@ msgid "Anreise"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:23
-#: templates/admin/reisen-seite/positions-formular.php:113
+#: templates/admin/reisen-seite/positions-formular.php:114
 msgid "Nächte"
 msgstr ""
 
 #: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:24
-#: templates/admin/reisen-seite/positions-formular.php:117
+#: templates/admin/reisen-seite/positions-formular.php:118
 msgid "Unterkunft"
 msgstr ""
 
@@ -1416,23 +1428,23 @@ msgstr ""
 msgid "Die Tage ergeben sich aus dem Reisezeitraum. Bitte markieren, welche Mahlzeiten gestellt wurden (z. B. Frühstück im Hotelpreis, Essen beim Kunden)."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:28
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:29
 msgid "Tagesart"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:29
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:30
 msgid "Pauschale"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:33
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:34
 msgid "Kürzung"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:44
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:45
 msgid "nicht mehr als 8 Stunden – keine Pauschale"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:64
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:65
 msgid "Mahlzeiten speichern"
 msgstr ""
 
@@ -1457,8 +1469,8 @@ msgid "Archiviert"
 msgstr ""
 
 #: templates/admin/reisen-seite/detail.php:51
-#: templates/admin/reisen-seite/detail.php:105
-#: templates/admin/reisen-seite/formular.php:50
+#: templates/admin/reisen-seite/detail.php:106
+#: templates/admin/reisen-seite/formular.php:51
 msgid "Bemerkung"
 msgstr ""
 
@@ -1510,57 +1522,57 @@ msgstr ""
 msgid "Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:91
+#: templates/admin/reisen-seite/detail.php:92
 msgid "Erstatten"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:97
+#: templates/admin/reisen-seite/detail.php:98
 msgid "– bitte wählen –"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:108
+#: templates/admin/reisen-seite/detail.php:109
 msgid "Optional, z. B. Buchungsreferenz oder Quittungsnummer. Bei „Sonstiges“ Pflicht."
 msgstr ""
 
 #. translators: %s: Gesamtbetrag.
-#: templates/admin/reisen-seite/detail.php:115
+#: templates/admin/reisen-seite/detail.php:116
 #, php-format
 msgid "Als erstattet markieren (%s)"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:123
+#: templates/admin/reisen-seite/detail.php:124
 msgid "Ablehnen …"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:129
+#: templates/admin/reisen-seite/detail.php:131
 msgid "Begründung (wird dem Antragsteller angezeigt)"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:131
+#: templates/admin/reisen-seite/detail.php:133
 msgid "Eine Ablehnung ist endgültig. Soll nur etwas korrigiert werden, besser mit dem Antragsteller sprechen – er kann die Reise zurückziehen und neu einreichen."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:132
+#: templates/admin/reisen-seite/detail.php:134
 msgid "Reise endgültig ablehnen?"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:132
+#: templates/admin/reisen-seite/detail.php:134
 msgid "Endgültig ablehnen"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:138
+#: templates/admin/reisen-seite/detail.php:140
 msgid "Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip)."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:142
+#: templates/admin/reisen-seite/detail.php:144
 msgid "Diese Reise ist archiviert (Jahresabschluss) und kann nicht mehr geändert werden."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:146
+#: templates/admin/reisen-seite/detail.php:148
 msgid "Die Reise ist eingereicht und gesperrt. Zum Ändern zuerst zurückziehen."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:168
+#: templates/admin/reisen-seite/detail.php:170
 #: templates/admin/reisen-seite/pruef-tabelle.php:66
 msgid "Gesamt"
 msgstr ""
@@ -1569,23 +1581,23 @@ msgstr ""
 msgid "Reise bearbeiten"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:28
+#: templates/admin/reisen-seite/formular.php:29
 msgid "z. B. Wettkampf, Lehrgang, Tagung"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:37
+#: templates/admin/reisen-seite/formular.php:38
 msgid "Optional. Mehrere Namen durch Komma trennen."
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:42
+#: templates/admin/reisen-seite/formular.php:43
 msgid "Abfahrt von Wohnung oder erster Tätigkeitsstätte."
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:54
+#: templates/admin/reisen-seite/formular.php:55
 msgid "Änderungen speichern"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:54
+#: templates/admin/reisen-seite/formular.php:55
 msgid "Reise anlegen"
 msgstr ""
 
@@ -1597,103 +1609,103 @@ msgstr ""
 msgid "archiviert"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:29
+#: templates/admin/reisen-seite/positions-formular.php:30
 msgid "Anreisedatum"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:32
+#: templates/admin/reisen-seite/positions-formular.php:33
 msgid "Darf auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld)."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:41
+#: templates/admin/reisen-seite/positions-formular.php:42
 msgid "Sonstige (Bezeichnung und Betrag frei)"
 msgstr ""
 
 #. translators: 1: Name der Spesenart, 2: Einzelpreis.
-#: templates/admin/reisen-seite/positions-formular.php:46
+#: templates/admin/reisen-seite/positions-formular.php:47
 #, php-format
 msgid "%1$s (%2$s € je Einheit)"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:52
+#: templates/admin/reisen-seite/positions-formular.php:53
 msgid "Vordefinierte Spesenarten mit Einzelpreis lassen sich unter Reisekosten → Einstellungen anlegen."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:57
+#: templates/admin/reisen-seite/positions-formular.php:58
 msgid "Bezeichnung"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:58
+#: templates/admin/reisen-seite/positions-formular.php:59
 msgid "z. B. Startgeld"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:61
+#: templates/admin/reisen-seite/positions-formular.php:62
 msgid "Menge"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:64
+#: templates/admin/reisen-seite/positions-formular.php:65
 msgid "Der Betrag ist Menge × Einzelpreis und wird beim Speichern berechnet."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:67
-#: templates/admin/reisen-seite/positions-formular.php:107
-#: templates/admin/reisen-seite/positions-formular.php:121
+#: templates/admin/reisen-seite/positions-formular.php:68
+#: templates/admin/reisen-seite/positions-formular.php:108
+#: templates/admin/reisen-seite/positions-formular.php:122
 msgid "Betrag (€)"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:85
+#: templates/admin/reisen-seite/positions-formular.php:86
 msgid "z. B. Linz – München"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:88
+#: templates/admin/reisen-seite/positions-formular.php:89
 msgid "Kilometer"
 msgstr ""
 
 #. translators: Marker {km}, {satz}, {betrag} werden von reisen.js ersetzt – bitte unverändert lassen.
-#: templates/admin/reisen-seite/positions-formular.php:91
+#: templates/admin/reisen-seite/positions-formular.php:92
 msgid "{km} km × {satz} €/km = {betrag} €"
 msgstr ""
 
 #. translators: Marker {km}, {satz}, {betrag} werden von reisen.js ersetzt – bitte unverändert lassen.
-#: templates/admin/reisen-seite/positions-formular.php:91
+#: templates/admin/reisen-seite/positions-formular.php:92
 msgid "Betrag berechnen"
 msgstr ""
 
 #. translators: 1: Satz Pkw, 2: Satz Motorrad.
-#: templates/admin/reisen-seite/positions-formular.php:98
+#: templates/admin/reisen-seite/positions-formular.php:99
 #, php-format
 msgid "Nur bei Privatfahrzeug: Betrag = Kilometer × Satz (Pkw %1$s €/km, Motorrad %2$s €/km)."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:109
+#: templates/admin/reisen-seite/positions-formular.php:110
 msgid "Bei Bahn, Flug, Taxi usw.: Betrag laut Beleg. Bei Privatfahrzeug wird der Betrag beim Speichern immer aus Kilometern × Satz berechnet."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:126
+#: templates/admin/reisen-seite/positions-formular.php:127
 msgid "im Preis enthalten"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:127
+#: templates/admin/reisen-seite/positions-formular.php:128
 msgid "Dann bitte das Frühstück zusätzlich im Abschnitt Verpflegung als gestellt markieren."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:135
+#: templates/admin/reisen-seite/positions-formular.php:136
 msgid "– kein Beleg –"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:143
+#: templates/admin/reisen-seite/positions-formular.php:144
 msgid "Optional – Spesen brauchen keinen Beleg."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:146
+#: templates/admin/reisen-seite/positions-formular.php:147
 msgid "Belege zuerst unten im Abschnitt „Belege“ hochladen."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:151
+#: templates/admin/reisen-seite/positions-formular.php:152
 msgid "Position speichern"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:151
+#: templates/admin/reisen-seite/positions-formular.php:152
 msgid "Hinzufügen"
 msgstr ""
 
@@ -1787,4 +1799,63 @@ msgstr ""
 
 #: templates/mail/status.php:66
 msgid "Diese E-Mail wurde automatisch versendet."
+msgstr ""
+
+#: blocks/editor.js:14
+msgid "Zeigt angemeldeten Benutzern mit dem Recht „Reisekosten erfassen“ das Formular „Neue Reise“. Danach werden Fahrten, Übernachtungen, Spesen, Mahlzeiten und Belege direkt auf dieser Seite erfasst und die Reise eingereicht."
+msgstr ""
+
+#: blocks/editor.js:15
+msgid "Zeigt angemeldeten Benutzern mit dem Recht „Reisekosten erfassen“ ihre eigenen Reisen mit Status und Summe. Ein Klick öffnet die Detailansicht auf dieser Seite."
+msgstr ""
+
+#: blocks/editor.js:28
+msgid "Besucher ohne Anmeldung sehen einen Anmelde-Link, Benutzer ohne Recht einen Hinweis."
+msgstr ""
+
+#: blocks/erfassung/block.json
+msgctxt "block title"
+msgid "Reisekosten: Erfassung"
+msgstr ""
+
+#: blocks/erfassung/block.json
+msgctxt "block description"
+msgid "Neue Reise anlegen und vollständig erfassen: Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege und Einreichen. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“."
+msgstr ""
+
+#: blocks/erfassung/block.json
+#: blocks/meine-reisen/block.json
+msgctxt "block keyword"
+msgid "Reise"
+msgstr ""
+
+#: blocks/erfassung/block.json
+#: blocks/meine-reisen/block.json
+msgctxt "block keyword"
+msgid "Reisekosten"
+msgstr ""
+
+#: blocks/erfassung/block.json
+msgctxt "block keyword"
+msgid "Spesen"
+msgstr ""
+
+#: blocks/erfassung/block.json
+msgctxt "block keyword"
+msgid "Abrechnung"
+msgstr ""
+
+#: blocks/meine-reisen/block.json
+msgctxt "block title"
+msgid "Reisekosten: Meine Reisen"
+msgstr ""
+
+#: blocks/meine-reisen/block.json
+msgctxt "block description"
+msgid "Liste der eigenen Reisen mit Status und Summe, Detailansicht und Bearbeitung im Frontend. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“."
+msgstr ""
+
+#: blocks/meine-reisen/block.json
+msgctxt "block keyword"
+msgid "Übersicht"
 msgstr ""

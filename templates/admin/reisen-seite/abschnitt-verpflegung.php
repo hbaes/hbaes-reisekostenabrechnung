@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="action" value="hbaes_rk_mahlzeiten_speichern">
 	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_mahlzeiten_' . $reise->id ); ?>
+	<?php $this->ziel_feld(); ?>
 	<table class="widefat striped">
 		<thead>
 			<tr>
@@ -61,6 +62,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</tbody>
 	</table>
 	<?php if ( $bearbeitbar ) : ?>
-		<?php submit_button( __( 'Mahlzeiten speichern', 'hbaes-reisekostenabrechnung' ), 'secondary' ); ?>
+		<?php $this->knopf_absenden( __( 'Mahlzeiten speichern', 'hbaes-reisekostenabrechnung' ), false ); ?>
 	<?php endif; ?>
 </form>

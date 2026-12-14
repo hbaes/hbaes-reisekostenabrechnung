@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.6.0, Schema-Version 13.
+Stand: Version 1.7.0, Schema-Version 13.
 
 ## Inhalt
 
@@ -99,6 +99,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
 | | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
+| Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“ und „Meine Reisen“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
 
 Regeln:
 
@@ -486,7 +487,9 @@ Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berech
 | Belege | Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php), sonst `uploads/hbaes-reisekosten-belege/` | `hbaes_rk_belege.dateipfad` ist relativ, ein Umzug braucht keine DB-Änderung |
 | Backups | Konstante `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst neben dem Belegordner `…/hbaes-reisekosten-backup/` | je Backup ein Ordner `JJJJMMTT-HHMMSS` mit `daten.json` (alle `hbaes_rk_`-Tabellen, Sätze, Zuordnung Benutzer-ID → Login) und `belege/` |
 | Bibliotheken | `vendor-prefixed/setasign/` | FPDF/FPDI per Composer, durch `tools/vendor-praefixieren.php` präfixiert, vom Autoloader erst bei der PDF-Erzeugung geladen |
-| Vorlagen | `templates/admin/` | HTML der Admin-Seiten |
+| Vorlagen | `templates/admin/` | HTML der Admin-Seiten (auch für die Blöcke im Frontend) |
+| Blöcke | `blocks/` | `block.json` je Block, Editor-Skript `editor.js` (ohne Build), Stil `frontend.css` |
+| E-Mails | `templates/mail/` | HTML der Benachrichtigungen |
 
 ## Typische Abfragen
 

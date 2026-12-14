@@ -65,6 +65,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<input type="hidden" name="action" value="hbaes_rk_beleg_hochladen">
 		<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
 		<?php wp_nonce_field( 'hbaes_rk_beleg_hochladen_' . $reise->id ); ?>
+		<?php $this->ziel_feld(); ?>
 		<table class="form-table" role="presentation">
 			<tr>
 				<th scope="row"><label for="rk-beleg"><?php esc_html_e( 'Datei', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -76,6 +77,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<td><input type="text" id="rk-beleg-beschreibung" name="beschreibung" class="regular-text" maxlength="255" placeholder="<?php esc_attr_e( 'z. B. Hotelrechnung, Bahnticket', 'hbaes-reisekostenabrechnung' ); ?>"></td>
 			</tr>
 		</table>
-		<?php submit_button( __( 'Hochladen', 'hbaes-reisekostenabrechnung' ), 'secondary' ); ?>
+		<?php $this->knopf_absenden( __( 'Hochladen', 'hbaes-reisekostenabrechnung' ), false ); ?>
 	</form>
 <?php endif; ?>

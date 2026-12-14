@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.0 |
 | Schema-Version | 13 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -62,6 +62,12 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Ereignis ein Schalter in den Einstellungen; Versand und Fehler stehen im Protokoll
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
+- **Blöcke für das Frontend:** „Reisekosten: Erfassung“ (startet mit dem Formular „Neue Reise“) und „Reisekosten: Meine
+  Reisen“ (startet mit der Liste der eigenen Reisen). Beide zeigen auf derselben Seite auch Detailansicht, Kopfdaten,
+  Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege, PDF sowie Einreichen, Zurückziehen und Löschen – mit denselben
+  Rechten und Prüfungen wie im Backend. Im Frontend erscheinen nur die eigenen Reisen; Genehmigen und Erstatten laufen
+  weiter im Backend. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das Recht „Reisekosten erfassen“ einen Hinweis.
+  Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
 - **Backup:** Beim Deinstallieren werden Daten und Belege gesichert und bei einer Neuinstallation wiederhergestellt.
   Backups älter als 30 Tage werden gelöscht, das neueste bleibt
 
@@ -154,6 +160,13 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.7.0
+- Gutenberg-Blöcke „Reisekosten: Erfassung“ und „Reisekosten: Meine Reisen“: komplette Erfassung und eigene Reisen im
+  Frontend, mit Rechteprüfung (Anmelde-Link bzw. Hinweis ohne Recht), nur eigene Reisen
+- Formulare aus dem Frontend laufen über dieselben `admin-post.php`-Aktionen; das Feld `rk_ziel` führt danach zurück auf die
+  Seite des Blocks (nur Adressen dieser Website außerhalb von wp-admin)
+- Test `tests/test_bloecke.php`
 
 ### 1.6.0
 - Neue Einstellungen „Verpflegungsmehraufwand abrechnen“ und „Übernachtungskosten abrechnen“ (Standard an). Beim

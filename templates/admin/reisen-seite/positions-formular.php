@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
 	<input type="hidden" name="pos_id" value="<?php echo esc_attr( (string) ( $position->id ?? 0 ) ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_position_speichern_' . $reise->id ); ?>
+	<?php $this->ziel_feld(); ?>
 	<table class="form-table" role="presentation">
 		<tr>
 			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'uebernachtungen' === $typ ? __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) : __( 'Datum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
@@ -148,5 +149,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</td>
 		</tr>
 	</table>
-	<?php submit_button( $position ? __( 'Position speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Hinzufügen', 'hbaes-reisekostenabrechnung' ), $position ? 'primary' : 'secondary' ); ?>
+	<?php $this->knopf_absenden( $position ? __( 'Position speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Hinzufügen', 'hbaes-reisekostenabrechnung' ), null !== $position ); ?>
 </form>

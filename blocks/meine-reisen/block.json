@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/meine-reisen",
+	"title": "Reisekosten: Meine Reisen",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "Liste der eigenen Reisen mit Status und Summe, Detailansicht und Bearbeitung im Frontend. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“.",
+	"keywords": [ "Reise", "Reisekosten", "Übersicht" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}

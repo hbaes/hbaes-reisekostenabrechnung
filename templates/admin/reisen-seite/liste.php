@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <h1 class="wp-heading-inline"><?php esc_html_e( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ); ?></h1>
-<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG_NEU ) ); ?>" class="page-title-action"><?php esc_html_e( 'Neue Reise', 'hbaes-reisekostenabrechnung' ); ?></a>
+<a href="<?php echo esc_url( $this->neu_url() ); ?>" class="page-title-action"><?php esc_html_e( 'Neue Reise', 'hbaes-reisekostenabrechnung' ); ?></a>
 <hr class="wp-header-end">
 
 <table class="widefat striped">
@@ -37,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 	<?php foreach ( $reisen as $reise ) : ?>
 		<tr>
-			<td><strong><a href="<?php echo esc_url( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+			<td><strong><a href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
 			<td><?php echo esc_html( $reise->reiseziel ); ?></td>
 			<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
 			<td><?php echo esc_html( ( $status[ $reise->status ] ?? $reise->status ) . ( Status::ist_archiviert( $reise ) ? ' · ' . __( 'archiviert', 'hbaes-reisekostenabrechnung' ) : '' ) ); ?></td>

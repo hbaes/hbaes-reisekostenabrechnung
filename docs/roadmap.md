@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.6.0.
+Stand: Version 1.7.0.
 
 ## Erledigt
 
@@ -139,6 +139,13 @@ Stand: Version 1.6.0.
 - [x] Protokoll bei Satzänderungen auch über den `add_option`-Weg
 - [x] Tests `tests/test_kostenarten.php` und `tests/test_benachrichtigungen.php`, keine E-Mails aus Testläufen
 
+### 1.7.0 – Blöcke für das Frontend
+
+- [x] Gutenberg-Block „Reisekosten: Erfassung“ mit Rechteprüfung: Neue Reise, Positionen, Mahlzeiten, Belege, Einreichen im Frontend
+- [x] Gutenberg-Block „Reisekosten: Meine Reisen“ mit Rechteprüfung: Liste der eigenen Reisen und Detailansicht im Frontend
+- [x] Gemeinsame Vorlagen für Backend und Frontend, Rücksprung nach dem POST über `rk_ziel`
+- [x] Test `tests/test_bloecke.php`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -172,8 +179,7 @@ Stand: Version 1.6.0.
 Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.
 Die Jeweiligen Gruppen sollen beim editieren des Mandanten gepflegt werden. Mandantenname
 im Rechtenamen. 
-- [ ] Frontpage Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung. Auswahl für welchen Mandant.
-- [ ] [ ] Frontpage Gutenberg Block für Meine Reisekosten Übersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Mandantenauswahl in den Blöcken „Erfassung“ und „Meine Reisen“ (Blöcke selbst seit 1.7.0, Mandanten gibt es noch nicht)
 - [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.

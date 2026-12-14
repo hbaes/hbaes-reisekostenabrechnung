@@ -40,6 +40,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
         'Hbaes\\Reisekosten\\Belege\\BelegRepository' => __DIR__ . '/../..' . '/src/Belege/BelegRepository.php',
         'Hbaes\\Reisekosten\\Belege\\BelegService' => __DIR__ . '/../..' . '/src/Belege/BelegService.php',
         'Hbaes\\Reisekosten\\Container' => __DIR__ . '/../..' . '/src/Container.php',
+        'Hbaes\\Reisekosten\\Frontend\\Bloecke' => __DIR__ . '/../..' . '/src/Frontend/Bloecke.php',
         'Hbaes\\Reisekosten\\Infrastruktur\\Datenbank' => __DIR__ . '/../..' . '/src/Infrastruktur/Datenbank.php',
         'Hbaes\\Reisekosten\\Infrastruktur\\Ereignisse' => __DIR__ . '/../..' . '/src/Infrastruktur/Ereignisse.php',
         'Hbaes\\Reisekosten\\Infrastruktur\\Log' => __DIR__ . '/../..' . '/src/Infrastruktur/Log.php',

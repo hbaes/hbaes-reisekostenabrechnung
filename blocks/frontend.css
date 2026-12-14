@@ -1,0 +1,191 @@
+/**
+ * Frontend der Blöcke „Reisekosten: Erfassung“ und „Reisekosten: Meine Reisen“.
+ *
+ * Die Vorlagen sind dieselben wie im Backend und nutzen dessen Klassen (form-table, widefat, button, notice …).
+ * Hier bekommen sie ein schlichtes Aussehen, das Farben und Schrift vom Theme übernimmt.
+ */
+
+.hbaes-rk-frontend {
+	--hbaes-rk-rand: color-mix(in srgb, currentColor 20%, transparent);
+	--hbaes-rk-flaeche: color-mix(in srgb, currentColor 5%, transparent);
+	--hbaes-rk-fehler: #b32d2e;
+}
+
+.hbaes-rk-frontend [hidden] {
+	display: none !important;
+}
+
+.hbaes-rk-frontend h1 {
+	font-size: 1.6em;
+	margin: 0 0 0.5em;
+}
+
+.hbaes-rk-frontend h1.wp-heading-inline {
+	display: inline-block;
+	margin-right: 0.75em;
+}
+
+.hbaes-rk-frontend .wp-header-end {
+	border: 0;
+	margin: 0.5em 0 1em;
+}
+
+.hbaes-rk-frontend h2 {
+	font-size: 1.3em;
+	margin: 1.5em 0 0.5em;
+}
+
+.hbaes-rk-frontend h3 {
+	font-size: 1.1em;
+	margin: 1.25em 0 0.5em;
+}
+
+/* Tabellen */
+.hbaes-rk-frontend table.widefat,
+.hbaes-rk-frontend table.form-table {
+	border-collapse: collapse;
+	width: 100%;
+	margin: 0 0 1em;
+}
+
+.hbaes-rk-frontend .widefat th,
+.hbaes-rk-frontend .widefat td {
+	border-bottom: 1px solid var(--hbaes-rk-rand);
+	padding: 0.45em 0.6em;
+	text-align: left;
+	vertical-align: top;
+}
+
+.hbaes-rk-frontend .widefat thead th {
+	font-weight: 600;
+}
+
+.hbaes-rk-frontend .widefat.striped > tbody > tr:nth-child(odd) {
+	background: var(--hbaes-rk-flaeche);
+}
+
+.hbaes-rk-frontend .form-table th {
+	font-weight: 600;
+	padding: 0.6em 1em 0.6em 0;
+	text-align: left;
+	vertical-align: top;
+	width: 12em;
+}
+
+.hbaes-rk-frontend .form-table td {
+	padding: 0.4em 0;
+	vertical-align: top;
+}
+
+@media (max-width: 600px) {
+	.hbaes-rk-frontend .form-table th,
+	.hbaes-rk-frontend .form-table td {
+		display: block;
+		width: auto;
+		padding: 0.25em 0;
+	}
+
+	.hbaes-rk-frontend table.widefat {
+		display: block;
+		overflow-x: auto;
+	}
+}
+
+/* Formularfelder */
+.hbaes-rk-frontend input[type="text"],
+.hbaes-rk-frontend input[type="number"],
+.hbaes-rk-frontend input[type="date"],
+.hbaes-rk-frontend input[type="datetime-local"],
+.hbaes-rk-frontend select,
+.hbaes-rk-frontend textarea {
+	box-sizing: border-box;
+	font: inherit;
+	max-width: 100%;
+	padding: 0.35em 0.5em;
+}
+
+.hbaes-rk-frontend .regular-text {
+	width: 25em;
+}
+
+.hbaes-rk-frontend .small-text {
+	width: 7em;
+}
+
+.hbaes-rk-frontend .large-text {
+	width: 100%;
+}
+
+.hbaes-rk-frontend .description {
+	font-size: 0.9em;
+	margin: 0.3em 0 0;
+	opacity: 0.8;
+}
+
+.hbaes-rk-frontend p.submit {
+	margin: 0.75em 0 1.5em;
+}
+
+/* Buttons */
+.hbaes-rk-frontend .button,
+.hbaes-rk-frontend .page-title-action {
+	background: transparent;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	color: inherit;
+	cursor: pointer;
+	display: inline-block;
+	font: inherit;
+	line-height: 1.6;
+	margin: 0 0.25em 0.25em 0;
+	padding: 0.2em 0.9em;
+	text-decoration: none;
+}
+
+.hbaes-rk-frontend .button-primary {
+	background: var(--wp--preset--color--contrast, #1e1e1e);
+	border-color: var(--wp--preset--color--contrast, #1e1e1e);
+	color: var(--wp--preset--color--base, #fff);
+}
+
+.hbaes-rk-frontend .button-link {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	padding: 0;
+	text-decoration: underline;
+}
+
+.hbaes-rk-frontend .button-link-delete {
+	color: var(--hbaes-rk-fehler);
+}
+
+.hbaes-rk-frontend .button.button-link-delete {
+	border-color: var(--hbaes-rk-fehler);
+}
+
+.hbaes-rk-frontend details > summary.button {
+	list-style: none;
+}
+
+/* Hinweise */
+.hbaes-rk-frontend .notice {
+	background: var(--hbaes-rk-flaeche);
+	border-left: 4px solid #72aee6;
+	margin: 0 0 1em;
+	padding: 0.1em 1em;
+}
+
+.hbaes-rk-frontend .notice-success {
+	border-left-color: #00a32a;
+}
+
+.hbaes-rk-frontend .notice-warning {
+	border-left-color: #dba617;
+}
+
+.hbaes-rk-frontend .notice-error {
+	border-left-color: var(--hbaes-rk-fehler);
+}

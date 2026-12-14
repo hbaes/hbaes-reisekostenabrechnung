@@ -32,6 +32,7 @@ $GLOBALS['rk_sicherung'] = array(
 	'reise'   => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_reisen' ) ),
 	'log'     => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_log' ) ),
 	'user'    => (int) $wpdb->get_var( "SELECT COALESCE(MAX(ID), 0) FROM {$wpdb->users}" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	'post'    => (int) $wpdb->get_var( "SELECT COALESCE(MAX(ID), 0) FROM {$wpdb->posts}" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	'ordner'  => null,
 	'log_ids' => array(), // Von diesem Skript geschriebene Protokolleinträge.
 	'reisen'  => array(), // Beim Aufräumen gefundene Testreisen.
@@ -184,6 +185,12 @@ function rk_aufraeumen(): void {
 		wp_delete_user( (int) $uid );
 	}
 	delete_option( 'rktest_http_uid' );
+
+	// Testseiten (z. B. mit Blöcken): nur in diesem Lauf angelegte mit Titel „RKTEST…“, endgültig samt Revisionen.
+	$seiten = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_title LIKE %s AND post_type IN ('page', 'post')", $s['post'], 'RKTEST%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( $seiten as $seite ) {
+		wp_delete_post( (int) $seite, true );
+	}
 
 	$log = rk_protokoll_aufraeumen();
 

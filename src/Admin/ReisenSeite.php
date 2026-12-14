@@ -51,6 +51,26 @@ final class ReisenSeite {
 	public const SLUG_ERSTATTEN = 'hbaes-reisekosten-erstatten';
 
 	/**
+	 * Query-Parameter im Frontend (Präfix gegen Kollisionen mit WordPress-Query-Variablen): Backend-Name => Frontend-Name.
+	 */
+	public const FRONTEND_PARAMETER = array(
+		'aktion' => 'rk_aktion',
+		'reise'  => 'rk_reise',
+		'typ'    => 'rk_typ',
+		'pos'    => 'rk_pos',
+	);
+
+	/**
+	 * Verstecktes Formularfeld mit der Frontend-Seite, auf die ReisenAktionen nach dem POST zurückleitet.
+	 */
+	public const ZIEL_FELD = 'rk_ziel';
+
+	/**
+	 * Adresse der Frontend-Seite, solange ein Block ausgegeben wird (null = Backend).
+	 */
+	private ?string $frontend = null;
+
+	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
 	 * @param Berechtigungen  $rechte      Rechteprüfung.
@@ -122,30 +142,80 @@ final class ReisenSeite {
 			return;
 		}
 
-		$reise = $this->reise_fuer_anzeige( $reise_id );
-		if ( null !== $reise ) {
-			$uid = get_current_user_id();
-
-			if ( 'ansehen' === $aktion ) {
-				$this->detail( $reise );
-			} elseif ( 'bearbeiten' === $aktion && $this->rechte->darf_bearbeiten( $reise, $uid ) ) {
-				$this->formular( $reise );
-			} elseif ( 'position' === $aktion && in_array( $typ, ReiseRepository::POSITIONEN, true ) && $this->rechte->darf_bearbeiten( $reise, $uid ) ) {
-				$this->position_seite( $typ, $reise, $pos_id );
-			} else {
-				$this->hinweis( 'error', __( 'Diese Reise kann nicht mehr bearbeitet werden.', 'hbaes-reisekostenabrechnung' ) );
-				$this->zurueck_link(
-					$this->url(
-						array(
-							'aktion' => 'ansehen',
-							'reise'  => $reise->id,
-						)
-					)
-				);
-			}
-		}
+		$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
 
 		echo '</div>';
+	}
+
+	/**
+	 * Ausgabe in einem Block (Frontend): dieselben Ansichten wie im Backend, aber nur eigene Reisen und mit Links auf die
+	 * Seite des Blocks. Rechte (angemeldet, hbaes_rk_erfassen) prüft der Aufrufer.
+	 *
+	 * @param string $start Ansicht ohne Parameter: liste (Block „Meine Reisen“) oder neu (Block „Erfassung“).
+	 * @param string $basis Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 */
+	public function frontend_ausgeben( string $start, string $basis ): void {
+		$this->frontend = $basis;
+
+		try {
+			$aktion   = sanitize_key( $this->anfrage( 'aktion' ) );
+			$reise_id = absint( $this->anfrage( 'reise' ) );
+			$typ      = sanitize_key( $this->anfrage( 'typ' ) );
+			$pos_id   = absint( $this->anfrage( 'pos' ) );
+
+			$this->meldungen_ausgeben();
+
+			if ( '' === $aktion ) {
+				$aktion = $start;
+			}
+
+			if ( 'liste' === $aktion ) {
+				$this->liste();
+				return;
+			}
+			if ( 'neu' === $aktion ) {
+				$this->formular( null );
+				return;
+			}
+
+			$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
+		} finally {
+			$this->frontend = null;
+		}
+	}
+
+	/**
+	 * Gemeinsamer Teil von Backend und Frontend: Detail, Bearbeiten oder Position einer Reise.
+	 *
+	 * @param string $aktion   ansehen, bearbeiten oder position.
+	 * @param int    $reise_id Reise-ID.
+	 * @param string $typ      Positionstyp (bei position).
+	 * @param int    $pos_id   Positions-ID (bei position).
+	 */
+	private function ansicht( string $aktion, int $reise_id, string $typ, int $pos_id ): void {
+		$reise = $this->reise_fuer_anzeige( $reise_id );
+		if ( null === $reise ) {
+			return;
+		}
+
+		$uid = get_current_user_id();
+		if ( 'ansehen' === $aktion ) {
+			$this->detail( $reise );
+		} elseif ( 'bearbeiten' === $aktion && $this->rechte->darf_bearbeiten( $reise, $uid ) ) {
+			$this->formular( $reise );
+		} elseif ( 'position' === $aktion && in_array( $typ, ReiseRepository::POSITIONEN, true ) && $this->rechte->darf_bearbeiten( $reise, $uid ) ) {
+			$this->position_seite( $typ, $reise, $pos_id );
+		} else {
+			$this->hinweis( 'error', __( 'Diese Reise kann nicht mehr bearbeitet werden.', 'hbaes-reisekostenabrechnung' ) );
+			$this->zurueck_link(
+				$this->seiten_url(
+					array(
+						'aktion' => 'ansehen',
+						'reise'  => $reise->id,
+					)
+				)
+			);
+		}
 	}
 
 	/**
@@ -377,6 +447,10 @@ final class ReisenSeite {
 	 * @return string
 	 */
 	private function zurueck_url(): string {
+		if ( null !== $this->frontend ) {
+			return $this->frontend;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Navigation.
 		$von = isset( $_GET['von'] ) ? sanitize_key( wp_unslash( $_GET['von'] ) ) : '';
 
@@ -399,7 +473,7 @@ final class ReisenSeite {
 			return add_query_arg( $parameter, admin_url( 'admin.php' ) );
 		}
 
-		return $this->url();
+		return $this->seiten_url();
 	}
 
 	/**
@@ -500,7 +574,7 @@ final class ReisenSeite {
 		if ( null === $position || (int) $position->reise_id !== (int) $reise->id ) {
 			$this->hinweis( 'error', __( 'Die Position wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
 			$this->zurueck_link(
-				$this->url(
+				$this->seiten_url(
 					array(
 						'aktion' => 'ansehen',
 						'reise'  => $reise->id,
@@ -516,7 +590,7 @@ final class ReisenSeite {
 
 		$this->positions_formular( $typ, $reise, $position, $this->belege->fuer_reise( (int) $reise->id ) );
 		$this->zurueck_link(
-			$this->url(
+			$this->seiten_url(
 				array(
 					'aktion' => 'ansehen',
 					'reise'  => $reise->id,
@@ -587,14 +661,15 @@ final class ReisenSeite {
 
 		if ( null === $reise ) {
 			$this->hinweis( 'error', __( 'Die Reise wurde nicht gefunden.', 'hbaes-reisekostenabrechnung' ) );
-			$this->zurueck_link( $this->url() );
+			$this->zurueck_link( $this->seiten_url() );
 			return null;
 		}
 
-		if ( ! $this->rechte->darf_ansehen( $reise, $uid ) ) {
+		// Im Frontend nur eigene Reisen (Genehmigen und Erstatten laufen im Backend).
+		if ( ! $this->rechte->darf_ansehen( $reise, $uid ) || ( null !== $this->frontend && (int) $reise->benutzer_id !== $uid ) ) {
 			$this->fehler->zugriff_verweigert( 'Reise ansehen', $reise_id, $uid );
 			$this->hinweis( 'error', __( 'Du hast keine Berechtigung, diese Reise anzusehen.', 'hbaes-reisekostenabrechnung' ) );
-			$this->zurueck_link( $this->url() );
+			$this->zurueck_link( $this->seiten_url() );
 			return null;
 		}
 
@@ -617,6 +692,7 @@ final class ReisenSeite {
 			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise_id ); ?>">
 			<input type="hidden" name="neu" value="<?php echo esc_attr( $neu ); ?>">
 			<?php wp_nonce_field( 'hbaes_rk_status_' . $reise_id ); ?>
+			<?php $this->ziel_feld(); ?>
 			<button type="submit" class="button <?php echo $primaer ? 'button-primary' : ''; ?>"><?php echo esc_html( $text ); ?></button>
 		</form>
 		<?php
@@ -639,6 +715,7 @@ final class ReisenSeite {
 				<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $wert ); ?>">
 			<?php endforeach; ?>
 			<?php wp_nonce_field( $nonce_aktion ); ?>
+			<?php $this->ziel_feld(); ?>
 			<button type="submit" class="button-link button-link-delete"><?php echo esc_html( $text ); ?></button>
 		</form>
 		<?php
@@ -655,7 +732,7 @@ final class ReisenSeite {
 		printf(
 			'<a href="%s">%s</a> | ',
 			esc_url(
-				$this->url(
+				$this->seiten_url(
 					array(
 						'aktion' => 'position',
 						'reise'  => $reise->id,
@@ -710,6 +787,105 @@ final class ReisenSeite {
 	 */
 	private function darf_erfassen_oder_sterben(): void {
 		$this->darf_oder_sterben( Rollen::CAP_ERFASSEN );
+	}
+
+	/**
+	 * Wert eines Seitenparameters (im Frontend mit Präfix rk_, siehe FRONTEND_PARAMETER).
+	 *
+	 * @param string $name Backend-Name (aktion, reise, typ, pos).
+	 * @return string
+	 */
+	private function anfrage( string $name ): string {
+		$schluessel = null !== $this->frontend ? ( self::FRONTEND_PARAMETER[ $name ] ?? $name ) : $name;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige, keine Änderung.
+		return isset( $_GET[ $schluessel ] ) && is_scalar( $_GET[ $schluessel ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ $schluessel ] ) ) : '';
+	}
+
+	/**
+	 * URL einer Ansicht: im Backend die Hauptseite, im Frontend die Seite des Blocks.
+	 *
+	 * @param array<string, mixed> $parameter Backend-Parameter (aktion, reise, typ, pos).
+	 * @return string
+	 */
+	public function seiten_url( array $parameter = array() ): string {
+		return null !== $this->frontend ? self::frontend_url( $this->frontend, $parameter ) : self::url( $parameter );
+	}
+
+	/**
+	 * URL für „Neue Reise“.
+	 *
+	 * @return string
+	 */
+	public function neu_url(): string {
+		return null !== $this->frontend
+			? self::frontend_url( $this->frontend, array( 'aktion' => 'neu' ) )
+			: admin_url( 'admin.php?page=' . self::SLUG_NEU );
+	}
+
+	/**
+	 * Gibt im Frontend das versteckte Feld mit der Rücksprungadresse aus (im Backend nichts).
+	 */
+	public function ziel_feld(): void {
+		if ( null !== $this->frontend ) {
+			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::ZIEL_FELD ), esc_url( $this->frontend ) );
+		}
+	}
+
+	/**
+	 * Absende-Button (wie submit_button(), das es im Frontend nicht gibt).
+	 *
+	 * @param string $text    Beschriftung.
+	 * @param bool   $primaer Primärer Button.
+	 */
+	public function knopf_absenden( string $text, bool $primaer = true ): void {
+		printf(
+			'<p class="submit"><button type="submit" class="button%s">%s</button></p>',
+			$primaer ? ' button-primary' : '',
+			esc_html( $text )
+		);
+	}
+
+	/**
+	 * Frontend-URL aus Backend-Parametern (aktion, reise, typ, pos werden zu rk_aktion …).
+	 *
+	 * @param string               $basis     Adresse der Seite mit dem Block.
+	 * @param array<string, mixed> $parameter Backend-Parameter.
+	 * @return string
+	 */
+	public static function frontend_url( string $basis, array $parameter = array() ): string {
+		$frontend = array();
+		foreach ( self::FRONTEND_PARAMETER as $name => $schluessel ) {
+			if ( isset( $parameter[ $name ] ) && '' !== (string) $parameter[ $name ] ) {
+				$frontend[ $schluessel ] = $parameter[ $name ];
+			}
+		}
+
+		return add_query_arg( $frontend, remove_query_arg( array_values( self::FRONTEND_PARAMETER ), $basis ) );
+	}
+
+	/**
+	 * Übersetzt das Ziel einer Weiterleitung im Backend in die Frontend-Seite (für ReisenAktionen nach einem POST aus
+	 * einem Block). Die Hauptseite mit Parametern wird zur entsprechenden Ansicht, „Neue Reise“ zum Formular, alle
+	 * anderen Ziele zur Startansicht des Blocks. Der Anker bleibt erhalten.
+	 *
+	 * @param string $backend Ziel im Backend.
+	 * @param string $basis   Adresse der Seite mit dem Block.
+	 * @return string
+	 */
+	public static function frontend_ziel( string $backend, string $basis ): string {
+		$anker = (string) wp_parse_url( $backend, PHP_URL_FRAGMENT );
+		parse_str( (string) wp_parse_url( $backend, PHP_URL_QUERY ), $abfrage );
+
+		$seite     = (string) ( $abfrage['page'] ?? '' );
+		$parameter = array();
+		if ( self::SLUG === $seite ) {
+			$parameter = array_intersect_key( $abfrage, self::FRONTEND_PARAMETER );
+		} elseif ( self::SLUG_NEU === $seite ) {
+			$parameter = array( 'aktion' => 'neu' );
+		}
+
+		return self::frontend_url( $basis, $parameter ) . ( '' !== $anker ? '#' . $anker : '' );
 	}
 
 	/**

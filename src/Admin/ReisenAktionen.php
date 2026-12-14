@@ -388,6 +388,44 @@ final class ReisenAktionen {
 	}
 
 	/**
+	 * Weiterleiten und beenden. Kam das Formular aus einem Block (Feld rk_ziel), geht es zurück auf dessen Seite
+	 * (überschreibt SeitenHilfen::weiter()).
+	 *
+	 * @param string $url Ziel im Backend.
+	 * @return never
+	 */
+	protected function weiter( string $url ): never {
+		$basis = $this->frontend_basis();
+		if ( '' !== $basis ) {
+			$url = ReisenSeite::frontend_ziel( $url, $basis );
+		}
+
+		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/**
+	 * Rücksprungadresse aus dem Feld rk_ziel: nur Seiten dieser Website außerhalb von wp-admin, sonst leer.
+	 *
+	 * @return string
+	 */
+	private function frontend_basis(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce wird vor jeder Weiterleitung in anfrage_pruefen() geprüft.
+		$ziel = isset( $_POST[ ReisenSeite::ZIEL_FELD ] ) && is_scalar( $_POST[ ReisenSeite::ZIEL_FELD ] ) ? esc_url_raw( wp_unslash( (string) $_POST[ ReisenSeite::ZIEL_FELD ] ) ) : '';
+		if ( '' === $ziel ) {
+			return '';
+		}
+
+		$ziel = (string) wp_validate_redirect( $ziel, '' );
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( '' === $ziel || wp_parse_url( $ziel, PHP_URL_HOST ) !== $host || str_starts_with( $ziel, admin_url() ) ) {
+			return '';
+		}
+
+		return strtok( $ziel, '#' );
+	}
+
+	/**
 	 * Prüft Nonce und Grundrecht einer schreibenden Anfrage.
 	 *
 	 * @param string $nonce_aktion Nonce-Aktion.

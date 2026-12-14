@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="action" value="hbaes_rk_reise_speichern">
 	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) ( $reise->id ?? 0 ) ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_reise_speichern' ); ?>
+	<?php $this->ziel_feld(); ?>
 	<table class="form-table" role="presentation">
 		<tr>
 			<th scope="row"><label for="rk-zweck"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -51,7 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<td><textarea id="rk-bemerkung" name="bemerkung" rows="4" class="large-text"><?php echo esc_textarea( (string) $werte['bemerkung'] ); ?></textarea></td>
 		</tr>
 	</table>
-	<?php submit_button( $reise ? __( 'Änderungen speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Reise anlegen', 'hbaes-reisekostenabrechnung' ) ); ?>
+	<?php $this->knopf_absenden( $reise ? __( 'Änderungen speichern', 'hbaes-reisekostenabrechnung' ) : __( 'Reise anlegen', 'hbaes-reisekostenabrechnung' ) ); ?>
 </form>
 <?php
-$this->zurueck_link( $reise ? $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) : $this->url() );
+$this->zurueck_link( $reise ? $this->seiten_url( array( 'aktion' => 'ansehen', 'reise' => $reise->id ) ) : $this->seiten_url() );

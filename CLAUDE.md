@@ -165,9 +165,20 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   steuert nur den Zurück-Link). Welche Buttons erscheinen, entscheidet allein `darf_wechseln()`. Die Listen holen die Daten über
   `ReiseRepository::nach_status()`, eigene Reisen sind dort ausgeschlossen. Die Menüpunkte werden nur bei passender Capability
   registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
+- **Blöcke** (`Frontend\Bloecke`, `blocks/`): `hbaes-reisekosten/erfassung` (Startansicht `neu`) und
+  `hbaes-reisekosten/meine-reisen` (Startansicht `liste`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
+  mit `wp.element.createElement`, im Editor nur ein Platzhalter; Stil `blocks/frontend.css`, Frontend-Skript ist `admin/js/reisen.js`).
+  Ausgabe über `ReisenSeite::frontend_ausgeben( $start, $basis )`: **dieselben Vorlagen** wie im Backend. Deshalb in Vorlagen
+  Links nur über `$this->seiten_url()` bzw. `neu_url()` (nicht `url()`/`admin_url()`), in jedes Formular `$this->ziel_feld()`
+  nach dem Nonce-Feld und `$this->knopf_absenden()` statt `submit_button()` (gibt es im Frontend nicht). Im Frontend heißen die
+  Parameter `rk_aktion`, `rk_reise`, `rk_typ`, `rk_pos` (`ReisenSeite::FRONTEND_PARAMETER`), und es sind nur **eigene** Reisen
+  sichtbar (`reise_fuer_anzeige()`). `ReisenAktionen::weiter()` leitet bei gültigem `rk_ziel` (nur diese Website, nicht
+  wp-admin) über `ReisenSeite::frontend_ziel()` zurück ins Frontend. Rechte: nicht angemeldet → Anmelde-Link, ohne
+  `CAP_ERFASSEN` → Hinweis. Seiten mit den Blöcken senden `nocache_headers()` und `DONOTCACHEPAGE`. Test: `tests/test_bloecke.php`
+  (Testseiten mit Titel „RKTEST…“ räumt `bootstrap.php` weg)
 - **HTML steht in Vorlagen** unter `templates/admin/<seite>/<methode>.php` (Namespace `Hbaes\Reisekosten\Admin`). Die
   Controller-Methode bereitet die Daten auf und ruft `$this->vorlage( 'reisen-seite/detail', get_defined_vars() )` (Trait
-  `Vorlagen`). Die Vorlage läuft im Kontext der Seite: `$this` ist der Controller, seine Hilfsmethoden (`url()`, `geld()`,
+  `Vorlagen`). Die Vorlage läuft im Kontext der Seite: `$this` ist der Controller, seine Hilfsmethoden (`seiten_url()`, `geld()`,
   `status_button()` …) sind nutzbar. In Vorlagen keine Fachlogik und keine Datenbankzugriffe, nur Ausgabe (immer escapen).
   Klassen in Vorlagen brauchen ein `use` im Dateikopf
 - `Admin\Uebersicht`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den

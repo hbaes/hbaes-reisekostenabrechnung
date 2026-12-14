@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten;
 
 use Hbaes\Reisekosten\Admin\Admin;
+use Hbaes\Reisekosten\Frontend\Bloecke;
 use Hbaes\Reisekosten\Infrastruktur\Ereignisse;
 use Hbaes\Reisekosten\Installation\Deinstallation;
 use Hbaes\Reisekosten\Installation\Installer;
@@ -132,6 +133,9 @@ final class Plugin {
 
 		// Rechte und Rollen im Rollen-Editor von Members als Gruppe „Reisekosten“ (Members ist Pflicht).
 		$this->holen( Members::class )->registrieren();
+
+		// Gutenberg-Blöcke „Erfassung“ und „Meine Reisen“ (Frontend, Formulare laufen über admin-post.php).
+		$this->holen( Bloecke::class )->registrieren();
 
 		if ( is_admin() ) {
 			$this->holen( Admin::class )->registrieren();

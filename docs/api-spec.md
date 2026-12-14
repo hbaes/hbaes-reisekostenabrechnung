@@ -1,28 +1,30 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 1.6.0, Schema-Version 13. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.7.0, Schema-Version 13. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
 1. [Überblick](#überblick)
 2. [Seiten im Backend (GET)](#seiten-im-backend-get)
-3. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
-4. [Downloads](#downloads)
-5. [Fehlercodes](#fehlercodes)
-6. [WordPress-Hooks](#wordpress-hooks)
-7. [Optionen](#optionen)
-8. [PHP-Dienste](#php-dienste)
-9. [Rechte (Capabilities)](#rechte-capabilities)
+3. [Blöcke im Frontend](#blöcke-im-frontend)
+4. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
+5. [Downloads](#downloads)
+6. [Fehlercodes](#fehlercodes)
+7. [WordPress-Hooks](#wordpress-hooks)
+8. [Optionen](#optionen)
+9. [PHP-Dienste](#php-dienste)
+10. [Rechte (Capabilities)](#rechte-capabilities)
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**. Alles läuft im
-WordPress-Backend:
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt zwei dynamische Blöcke fürs
+Frontend, die Formulare laufen aber wie im Backend über `admin-post.php`:
 
 | Art | Einstieg | Antwort |
 |---|---|---|
 | Seiten | `wp-admin/admin.php?page=hbaes-reisekosten…` (GET) | HTML |
+| Blöcke | Seite mit `hbaes-reisekosten/erfassung` bzw. `…/meine-reisen`, Parameter `rk_…` (GET) | HTML |
 | Schreibende Aktionen | `wp-admin/admin-post.php` (POST, `action=hbaes_rk_…`) | Redirect (302) zurück auf eine Seite |
 | Downloads | `wp-admin/admin-post.php` (GET mit Nonce) | Datei (PDF, Beleg, CSV) |
 | Erweiterung | Actions `hbaes_reisekosten_…` | – |
@@ -37,7 +39,8 @@ Gemeinsame Regeln aller Aktionen:
   Fehlt es → `wp_die()` mit HTTP 403.
 - **Fachliche Rechte** prüfen die Dienste (`Berechtigungen::darf_bearbeiten()`, `darf_wechseln()`, `darf_ansehen()`). Ein
   Verstoß ist kein 403, sondern ein `WP_Error` (`rk_zugriff`), der als Meldung angezeigt und als Warnung protokolliert wird.
-- **Antwort:** Nach jedem POST folgt ein Redirect. Meldung (`success`/`error`) und bei Fehlern die Formulareingaben liegen
+- **Antwort:** Nach jedem POST folgt ein Redirect (aus einem Block zurück auf dessen Seite, siehe
+  [Blöcke im Frontend](#blöcke-im-frontend)). Meldung (`success`/`error`) und bei Fehlern die Formulareingaben liegen
   im Transient `hbaes_rk_meldung_<benutzer_id>` und werden auf der Zielseite einmal ausgegeben.
 - **Eingaben** werden im Handler nur bereinigt (`sanitize_text_field`, `absint` …), geprüft werden sie in
   `Reisen\Validierung`. Zahlen dürfen ein Dezimalkomma haben.
@@ -69,6 +72,35 @@ Der **Deep Link** in den E-Mails ist die Detailseite:
 `admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=<id>&von=genehmigen|erstatten`.
 
 URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $id ) )` bauen.
+
+## Blöcke im Frontend
+
+| Block | Startansicht | Recht |
+|---|---|---|
+| `hbaes-reisekosten/erfassung` („Reisekosten: Erfassung“) | Formular „Neue Reise“ | angemeldet und `hbaes_rk_erfassen` |
+| `hbaes-reisekosten/meine-reisen` („Reisekosten: Meine Reisen“) | Liste der eigenen Reisen | angemeldet und `hbaes_rk_erfassen` |
+
+Beide sind dynamisch (keine gespeicherten Attribute, `supports.multiple = false`). Nicht angemeldet: Hinweis mit Link auf
+`wp_login_url()` (zurück auf dieselbe Ansicht); ohne Recht: Hinweis „Keine Berechtigung“. Im Frontend sind nur **eigene**
+Reisen sichtbar, auch für Genehmiger und Admins. Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
+`DONOTCACHEPAGE`.
+
+Ansichten über GET-Parameter auf der Seite des Blocks (Präfix `rk_` gegen Kollisionen mit WordPress-Query-Variablen):
+
+| Parameter | Werte | Backend-Entsprechung |
+|---|---|---|
+| `rk_aktion` | `liste`, `neu`, `ansehen`, `bearbeiten`, `position` (leer = Startansicht) | `aktion` bzw. Seite „Neue Reise“ |
+| `rk_reise` | Reise-ID | `reise` |
+| `rk_typ` | `fahrtkosten`, `uebernachtungen`, `spesen` | `typ` |
+| `rk_pos` | Positions-ID | `pos` |
+
+Beispiel: `https://example.org/reisekosten/?rk_aktion=ansehen&rk_reise=12`.
+
+**Rücksprung nach dem POST:** Jedes Formular im Block enthält das versteckte Feld `rk_ziel` mit der Adresse der Seite.
+`ReisenAktionen` leitet nach der Aktion dorthin zurück (`ReisenSeite::frontend_ziel()`): Detail-, Bearbeiten- und
+Positionsansicht samt Anker bleiben erhalten, „Neue Reise“ wird `rk_aktion=neu`, alles andere die Startansicht.
+`rk_ziel` wird nur angenommen, wenn es auf denselben Host wie `home_url()` und nicht in `wp-admin` zeigt; sonst gilt das
+Backend-Ziel. Download-Links (PDF, Belege) sind dieselben wie im Backend.
 
 ## Aktionen über admin-post.php
 

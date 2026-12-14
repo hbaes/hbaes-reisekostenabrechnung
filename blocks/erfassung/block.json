@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/erfassung",
+	"title": "Reisekosten: Erfassung",
+	"category": "widgets",
+	"icon": "clipboard",
+	"description": "Neue Reise anlegen und vollständig erfassen: Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege und Einreichen. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“.",
+	"keywords": [ "Reise", "Reisekosten", "Spesen", "Abrechnung" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}

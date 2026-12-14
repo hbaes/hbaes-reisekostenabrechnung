@@ -55,7 +55,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <p>
 	<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=hbaes_rk_pdf&reise=' . $id ), 'hbaes_rk_pdf_' . $id ) ); ?>"><?php esc_html_e( 'PDF herunterladen', 'hbaes-reisekostenabrechnung' ); ?></a>
 	<?php if ( $bearbeitbar ) : ?>
-		<a class="button" href="<?php echo esc_url( $this->url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ); ?>"><?php esc_html_e( 'Kopfdaten bearbeiten', 'hbaes-reisekostenabrechnung' ); ?></a>
+		<a class="button" href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ); ?>"><?php esc_html_e( 'Kopfdaten bearbeiten', 'hbaes-reisekostenabrechnung' ); ?></a>
 	<?php endif; ?>
 	<?php
 	if ( $this->rechte->darf_wechseln( $reise, Status::EINGEREICHT, $uid ) ) {
@@ -88,6 +88,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
 		<input type="hidden" name="neu" value="<?php echo esc_attr( Status::ERSTATTET ); ?>">
 		<?php wp_nonce_field( 'hbaes_rk_status_' . $id ); ?>
+		<?php $this->ziel_feld(); ?>
 		<h2><?php esc_html_e( 'Erstatten', 'hbaes-reisekostenabrechnung' ); ?></h2>
 		<table class="form-table" role="presentation">
 			<tr>
@@ -126,6 +127,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
 			<input type="hidden" name="neu" value="<?php echo esc_attr( Status::ABGELEHNT ); ?>">
 			<?php wp_nonce_field( 'hbaes_rk_status_' . $id ); ?>
+			<?php $this->ziel_feld(); ?>
 			<label for="rk-grund"><strong><?php esc_html_e( 'Begründung (wird dem Antragsteller angezeigt)', 'hbaes-reisekostenabrechnung' ); ?></strong></label>
 			<textarea id="rk-grund" name="grund" rows="4" class="large-text" required></textarea>
 			<p class="description"><?php esc_html_e( 'Eine Ablehnung ist endgültig. Soll nur etwas korrigiert werden, besser mit dem Antragsteller sprechen – er kann die Reise zurückziehen und neu einreichen.', 'hbaes-reisekostenabrechnung' ); ?></p>

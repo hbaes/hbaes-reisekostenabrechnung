@@ -1,0 +1,264 @@
+<?php
+/**
+ * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“ und „Reisekosten: Meine Reisen“: Registrierung, Rechteprüfung,
+ * Umleitung der Formulare zurück ins Frontend und kompletter Ablauf über HTTP.
+ *
+ * @package HbaesReisekosten
+ */
+
+use Hbaes\Reisekosten\Admin\ReisenSeite;
+use Hbaes\Reisekosten\Reisen\ReiseService;
+
+global $wpdb;
+require __DIR__ . '/bootstrap.php';
+$fehler = 0;
+$t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler ) {
+	if ( ! $ok ) {
+		++$fehler;
+	}
+	echo ( $ok ? 'OK     ' : 'FEHLER ' ) . $text . ( '' !== $info ? "  [$info]" : '' ) . PHP_EOL;
+};
+
+// 1. Registrierung.
+$registry = WP_Block_Type_Registry::get_instance();
+$erfassung = $registry->get_registered( 'hbaes-reisekosten/erfassung' );
+$meine     = $registry->get_registered( 'hbaes-reisekosten/meine-reisen' );
+$t( 'Beide Blöcke registriert, dynamisch', null !== $erfassung && null !== $meine && $erfassung->is_dynamic() && $meine->is_dynamic() );
+$t( 'Skripte und Stil registriert', wp_script_is( 'hbaes-rk-bloecke', 'registered' ) && wp_script_is( 'hbaes-rk-reisen', 'registered' ) && wp_style_is( 'hbaes-rk-frontend', 'registered' ) );
+$t( 'Editor-Skript und Frontend-Skript am Block', in_array( 'hbaes-rk-bloecke', (array) $erfassung->editor_script_handles, true ) && in_array( 'hbaes-rk-reisen', (array) $meine->view_script_handles, true ) );
+
+// 2. Umleitung: Backend-Ziel → Frontend.
+$seite = 'https://beispiel.invalid/reisen/';
+$t(
+	'Detailseite mit Anker → rk_aktion/rk_reise',
+	ReisenSeite::frontend_ziel( ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => 7 ) ) . '#rk-fahrtkosten', $seite ) === $seite . '?rk_aktion=ansehen&rk_reise=7#rk-fahrtkosten'
+);
+$t( '„Neue Reise“ → rk_aktion=neu', ReisenSeite::frontend_ziel( admin_url( 'admin.php?page=' . ReisenSeite::SLUG_NEU ), $seite ) === $seite . '?rk_aktion=neu' );
+$t( 'Andere Seite (Zu genehmigen) → Startansicht', ReisenSeite::frontend_ziel( admin_url( 'admin.php?page=' . ReisenSeite::SLUG_GENEHMIGEN ), $seite ) === $seite );
+$t( 'Alte rk_-Parameter der Basis werden ersetzt', ReisenSeite::frontend_url( $seite . '?rk_reise=3&x=1', array( 'aktion' => 'neu' ) ) === $seite . '?x=1&rk_aktion=neu' );
+
+// 3. Ausgabe je nach Benutzer (direkt gerendert).
+$nutzer  = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_nutzer',
+		'user_pass'  => wp_generate_password(),
+		'user_email' => 'rktest_block_nutzer@example.invalid',
+		'role'       => 'hbaes_rk_nutzer',
+	)
+);
+$andere  = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_andere',
+		'user_pass'  => wp_generate_password(),
+		'role'       => 'hbaes_rk_nutzer',
+	)
+);
+$abonnent = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_abo',
+		'user_pass'  => wp_generate_password(),
+		'role'       => 'subscriber',
+	)
+);
+
+wp_set_current_user( 0 );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/erfassung /-->' );
+$t( 'Nicht angemeldet: Hinweis mit Anmelde-Link, kein Formular', str_contains( $html, 'wp-login.php' ) && ! str_contains( $html, '<form' ) );
+
+wp_set_current_user( $abonnent );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/meine-reisen /-->' );
+$t( 'Ohne Recht: „Keine Berechtigung“, keine Daten', str_contains( $html, 'Keine Berechtigung' ) && ! str_contains( $html, '<table' ) );
+
+wp_set_current_user( $nutzer );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/erfassung /-->' );
+$t( 'Erfassung: Formular „Neue Reise“ mit Rücksprungfeld', str_contains( $html, 'value="hbaes_rk_reise_speichern"' ) && str_contains( $html, 'name="rk_ziel"' ) && str_contains( $html, 'hbaes-rk-frontend' ) );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/meine-reisen /-->' );
+$t( 'Meine Reisen: Liste mit Link „Neue Reise“ im Frontend', str_contains( $html, 'Noch keine Reisen erfasst' ) && str_contains( $html, 'rk_aktion=neu' ) && ! str_contains( $html, 'wp-admin/admin.php?page=hbaes-reisekosten-neu' ) );
+
+// Reise eines anderen Benutzers (für den Zugriffstest).
+$fremd = rk( ReiseService::class )->anlegen(
+	array(
+		'zweck'     => 'RKTEST Block fremd',
+		'reiseziel' => 'Graz',
+		'beginn'    => '2026-10-05T08:00',
+		'ende'      => '2026-10-05T18:00',
+	),
+	$andere
+);
+wp_set_current_user( 0 );
+
+// 4. Testseiten mit den Blöcken.
+$seite_erfassung = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Erfassung',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:hbaes-reisekosten/erfassung /-->',
+	)
+);
+$seite_meine     = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Meine Reisen',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:hbaes-reisekosten/meine-reisen /-->',
+	)
+);
+$url_erfassung   = get_permalink( $seite_erfassung );
+$url_meine       = get_permalink( $seite_meine );
+
+// HTTP-Hilfen (Cookies je Benutzer).
+$cookies = function ( int $uid ): array {
+	$ablauf = time() + HOUR_IN_SECONDS;
+	$token  = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
+	return array(
+		new WP_Http_Cookie(
+			array(
+				'name'  => AUTH_COOKIE,
+				'value' => wp_generate_auth_cookie( $uid, $ablauf, 'auth', $token ),
+			)
+		),
+		new WP_Http_Cookie(
+			array(
+				'name'  => LOGGED_IN_COOKIE,
+				'value' => wp_generate_auth_cookie( $uid, $ablauf, 'logged_in', $token ),
+			)
+		),
+	);
+};
+$keks    = $cookies( $nutzer );
+$get     = fn( string $url, array $k = array() ) => wp_remote_get(
+	$url,
+	array(
+		'cookies'     => $k,
+		'redirection' => 0,
+		'timeout'     => 30,
+	)
+);
+$post    = fn( array $felder ) => wp_remote_post(
+	admin_url( 'admin-post.php' ),
+	array(
+		'cookies'     => $keks,
+		'redirection' => 0,
+		'timeout'     => 30,
+		'body'        => $felder,
+	)
+);
+$nonce   = function ( string $html, string $aktion, string $zusatz = '' ): string {
+	foreach ( preg_split( '/<form\b/i', $html ) as $form ) {
+		if ( str_contains( $form, 'value="' . $aktion . '"' ) && ( '' === $zusatz || str_contains( $form, $zusatz ) ) && preg_match( '/name="_wpnonce" value="([a-f0-9]+)"/', $form, $m ) ) {
+			return $m[1];
+		}
+	}
+	return '';
+};
+$ziel    = fn( $antwort ) => html_entity_decode( (string) wp_remote_retrieve_header( $antwort, 'location' ) );
+$code    = fn( $antwort ) => is_wp_error( $antwort ) ? $antwort->get_error_message() : (string) wp_remote_retrieve_response_code( $antwort );
+$body    = fn( $antwort ) => is_wp_error( $antwort ) ? '' : wp_remote_retrieve_body( $antwort );
+
+// 5. Seiten ohne Anmeldung bzw. ohne Recht.
+$r = $get( $url_erfassung );
+$t( 'Seite ohne Anmeldung: Anmelde-Link, nicht cachebar', '200' === $code( $r ) && str_contains( $body( $r ), 'wp-login.php?redirect_to=' ) && str_contains( (string) wp_remote_retrieve_header( $r, 'cache-control' ), 'no-cache' ), 'HTTP ' . $code( $r ) );
+$r = $get( $url_meine, $cookies( $abonnent ) );
+$t( 'Seite als Abonnent: „Keine Berechtigung“', str_contains( $body( $r ), 'Keine Berechtigung' ) && ! str_contains( $body( $r ), 'class="widefat' ) && ! str_contains( $body( $r ), 'Neue Reise' ) );
+
+// 6. Kompletter Ablauf im Frontend.
+$html = $body( $get( $url_erfassung, $keks ) );
+$n    = $nonce( $html, 'hbaes_rk_reise_speichern' );
+$t( 'Formular „Neue Reise“ mit Nonce, Rücksprungfeld und Skript', '' !== $n && str_contains( $html, 'name="rk_ziel" value="' . esc_url( $url_erfassung ) . '"' ) && str_contains( $html, 'admin/js/reisen.js' ) );
+
+$r = $post(
+	array(
+		'action'    => 'hbaes_rk_reise_speichern',
+		'_wpnonce'  => $n,
+		'rk_ziel'   => $url_erfassung,
+		'reise_id'  => 0,
+		'zweck'     => 'RKTEST Block',
+		'reiseziel' => '',
+		'beginn'    => '2026-10-12T08:00',
+		'ende'      => '2026-10-13T17:00',
+	)
+);
+$t( 'Fehlerhafte Eingabe → zurück auf das Formular im Frontend', '302' === $code( $r ) && str_starts_with( $ziel( $r ), $url_erfassung ) && str_contains( $ziel( $r ), 'rk_aktion=neu' ), $ziel( $r ) );
+$html = $body( $get( $ziel( $r ), $keks ) );
+$t( 'Fehlermeldung und Eingaben bleiben erhalten', str_contains( $html, 'Bitte das Reiseziel angeben' ) && str_contains( $html, 'value="RKTEST Block"' ) );
+
+$r = $post(
+	array(
+		'action'    => 'hbaes_rk_reise_speichern',
+		'_wpnonce'  => $nonce( $html, 'hbaes_rk_reise_speichern' ),
+		'rk_ziel'   => $url_erfassung,
+		'reise_id'  => 0,
+		'zweck'     => 'RKTEST Block',
+		'reiseziel' => 'Wien',
+		'beginn'    => '2026-10-12T08:00',
+		'ende'      => '2026-10-13T17:00',
+	)
+);
+preg_match( '/rk_reise=(\d+)/', $ziel( $r ), $m );
+$id = (int) ( $m[1] ?? 0 );
+$t( 'Reise angelegt → Detailansicht im Frontend', $id > 0 && str_starts_with( $ziel( $r ), $url_erfassung ) && str_contains( $ziel( $r ), 'rk_aktion=ansehen' ), $ziel( $r ) );
+
+$detail_url = ReisenSeite::frontend_url( $url_erfassung, array( 'aktion' => 'ansehen', 'reise' => $id ) );
+$html       = $body( $get( $detail_url, $keks ) );
+$t( 'Detail: Meldung, Verpflegungstage, Formulare mit Rücksprungfeld', str_contains( $html, 'Reise angelegt' ) && str_contains( $html, 'name="mahlzeiten[' ) && substr_count( $html, 'name="rk_ziel"' ) >= 5 );
+$t( 'Detail: Links bleiben im Frontend', str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_erfassung, array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ) ) && ! str_contains( $html, 'page=hbaes-reisekosten&amp;aktion' ) );
+
+$r = $post(
+	array(
+		'action'         => 'hbaes_rk_position_speichern',
+		'_wpnonce'       => $nonce( $html, 'hbaes_rk_position_speichern', 'value="fahrtkosten"' ),
+		'rk_ziel'        => $url_erfassung,
+		'typ'            => 'fahrtkosten',
+		'reise_id'       => $id,
+		'pos_id'         => 0,
+		'datum'          => '2026-10-12',
+		'verkehrsmittel' => 'pkw_privat',
+		'strecke'        => 'Linz – Wien',
+		'kilometer'      => '185',
+		'beleg_id'       => 0,
+	)
+);
+$t( 'Fahrt gespeichert → zurück zum Abschnitt im Frontend', str_starts_with( $ziel( $r ), $url_erfassung ) && str_ends_with( $ziel( $r ), '#rk-fahrtkosten' ), $ziel( $r ) );
+$html = $body( $get( $detail_url, $keks ) );
+$t( 'Fahrt mit km-Geld in der Detailansicht (55,50 €)', str_contains( $html, 'Linz – Wien' ) && str_contains( $html, '55,50 €' ) );
+
+$r = $post(
+	array(
+		'action'   => 'hbaes_rk_status',
+		'_wpnonce' => $nonce( $html, 'hbaes_rk_status', 'value="eingereicht"' ),
+		'rk_ziel'  => $url_erfassung,
+		'reise_id' => $id,
+		'neu'      => 'eingereicht',
+	)
+);
+$status = $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $wpdb->prefix . 'hbaes_rk_reisen', $id ) );
+$t( 'Einreichen im Frontend', 'eingereicht' === $status && str_starts_with( $ziel( $r ), $url_erfassung ), $ziel( $r ) );
+$html = $body( $get( $detail_url, $keks ) );
+$t( 'Eingereicht: gesperrt, Zurückziehen möglich, keine Bearbeitung', str_contains( $html, 'value="entwurf"' ) && ! str_contains( $html, 'value="hbaes_rk_position_speichern"' ) );
+
+// 7. Meine Reisen.
+$html = $body( $get( $url_meine, $keks ) );
+$t( 'Meine Reisen: eigene Reise mit Link auf die Detailansicht der Seite', str_contains( $html, 'RKTEST Block' ) && str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_meine, array( 'aktion' => 'ansehen', 'reise' => $id ) ) ) ) && ! str_contains( $html, 'RKTEST Block fremd' ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_meine, array( 'aktion' => 'ansehen', 'reise' => $id ) ), $keks ) );
+$t( 'Meine Reisen: Detail mit PDF-Link', str_contains( $html, 'Linz – Wien' ) && str_contains( $html, 'action=hbaes_rk_pdf' ) );
+
+// 8. Zugriffsschutz.
+$html = $body( $get( ReisenSeite::frontend_url( $url_meine, array( 'aktion' => 'ansehen', 'reise' => $fremd ) ), $keks ) );
+$t( 'Fremde Reise im Frontend nicht sichtbar', str_contains( $html, 'keine Berechtigung' ) && ! str_contains( $html, 'Graz' ) );
+
+$zurueckziehen = $nonce( $body( $get( $detail_url, $keks ) ), 'hbaes_rk_status', 'value="entwurf"' );
+foreach ( array( 'https://example.com/boese/', admin_url( 'users.php' ) ) as $boese ) {
+	$r = $post(
+		array(
+			'action'   => 'hbaes_rk_status',
+			'_wpnonce' => $zurueckziehen,
+			'rk_ziel'  => $boese,
+			'reise_id' => $id,
+			'neu'      => 'eingereicht' === $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $wpdb->prefix . 'hbaes_rk_reisen', $id ) ) ? 'entwurf' : 'eingereicht',
+		)
+	);
+	$t( 'Fremdes Rücksprungziel ignoriert (' . $boese . ')', str_starts_with( $ziel( $r ), admin_url( 'admin.php' ) ) && ! str_contains( $ziel( $r ), 'example.com' ), $ziel( $r ) );
+}
+
+echo PHP_EOL . ( 0 === $fehler ? 'Alle Prüfungen bestanden' : $fehler . ' FEHLER' ) . PHP_EOL;

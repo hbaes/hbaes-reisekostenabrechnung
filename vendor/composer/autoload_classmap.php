@@ -20,6 +20,7 @@ return array(
     'Hbaes\\Reisekosten\\Belege\\BelegRepository' => $baseDir . '/src/Belege/BelegRepository.php',
     'Hbaes\\Reisekosten\\Belege\\BelegService' => $baseDir . '/src/Belege/BelegService.php',
     'Hbaes\\Reisekosten\\Container' => $baseDir . '/src/Container.php',
+    'Hbaes\\Reisekosten\\Frontend\\Bloecke' => $baseDir . '/src/Frontend/Bloecke.php',
     'Hbaes\\Reisekosten\\Infrastruktur\\Datenbank' => $baseDir . '/src/Infrastruktur/Datenbank.php',
     'Hbaes\\Reisekosten\\Infrastruktur\\Ereignisse' => $baseDir . '/src/Infrastruktur/Ereignisse.php',
     'Hbaes\\Reisekosten\\Infrastruktur\\Log' => $baseDir . '/src/Infrastruktur/Log.php',
