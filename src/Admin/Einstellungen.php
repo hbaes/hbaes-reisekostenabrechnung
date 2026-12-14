@@ -70,66 +70,76 @@ final class Einstellungen {
 			'verpflegung' => __( 'Verpflegungspauschalen (Inland)', 'hbaes-reisekostenabrechnung' ),
 			'kuerzung'    => __( 'Kürzung bei gestellten Mahlzeiten', 'hbaes-reisekostenabrechnung' ),
 			'kilometer'   => __( 'Kilometersätze (Privatfahrzeug)', 'hbaes-reisekostenabrechnung' ),
+			'spesen'      => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
 		);
 	}
 
 	/**
-	 * Felddefinitionen. Schlüssel entsprechen denen aus Saetze::standard().
+	 * Felddefinitionen. Schlüssel entsprechen denen aus Saetze::standard(). Ohne „typ“ ist es ein Zahlenfeld,
+	 * „schalter“ ist eine Checkbox (gespeichert als 1 bzw. 0).
 	 *
-	 * @return array<string, array{label: string, abschnitt: string, einheit: string, max: float|null, hinweis: string}>
+	 * @return array<string, array{label: string, abschnitt: string, einheit: string, max: float|null, hinweis: string, typ?: string}>
 	 */
 	private function felder(): array {
 		$prozent_hinweis = __( 'Prozent der Pauschale für 24 Stunden.', 'hbaes-reisekostenabrechnung' );
 
 		return array(
-			'verpflegung_ab_8h'        => array(
+			'verpflegung_ab_8h'           => array(
 				'label'     => __( 'Mehr als 8 Stunden / An- und Abreisetag', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'verpflegung',
 				'einheit'   => '€',
 				'max'       => null,
 				'hinweis'   => '',
 			),
-			'verpflegung_24h'          => array(
+			'verpflegung_24h'             => array(
 				'label'     => __( 'Volle 24 Stunden', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'verpflegung',
 				'einheit'   => '€',
 				'max'       => null,
 				'hinweis'   => '',
 			),
-			'kuerzung_fruehstueck_pct' => array(
+			'kuerzung_fruehstueck_pct'    => array(
 				'label'     => __( 'Frühstück', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
 				'hinweis'   => $prozent_hinweis,
 			),
-			'kuerzung_mittagessen_pct' => array(
+			'kuerzung_mittagessen_pct'    => array(
 				'label'     => __( 'Mittagessen', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
 				'hinweis'   => $prozent_hinweis,
 			),
-			'kuerzung_abendessen_pct'  => array(
+			'kuerzung_abendessen_pct'     => array(
 				'label'     => __( 'Abendessen', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
 				'hinweis'   => $prozent_hinweis,
 			),
-			'km_pkw'                   => array(
+			'km_pkw'                      => array(
 				'label'     => __( 'Pkw', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kilometer',
 				'einheit'   => '€/km',
 				'max'       => null,
 				'hinweis'   => '',
 			),
-			'km_motorrad'              => array(
+			'km_motorrad'                 => array(
 				'label'     => __( 'Motorrad / Motorroller', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kilometer',
 				'einheit'   => '€/km',
 				'max'       => null,
 				'hinweis'   => '',
+			),
+			'spesen_nur_im_reisezeitraum' => array(
+				'label'     => __( 'Datum im Reisezeitraum', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'spesen',
+				'einheit'   => __( 'Spesen nur innerhalb des Reisezeitraums akzeptieren', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Ausgeschaltet darf das Spesendatum auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld). Bereits erfasste Spesen bleiben unverändert.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
 			),
 		);
 	}
@@ -183,7 +193,7 @@ final class Einstellungen {
 	}
 
 	/**
-	 * Gibt ein Zahlenfeld aus.
+	 * Gibt ein Zahlenfeld oder einen Schalter aus.
 	 *
 	 * @param array{schluessel: string, label_for: string} $args Feldargumente.
 	 */
@@ -191,6 +201,34 @@ final class Einstellungen {
 		$schluessel = $args['schluessel'];
 		$feld       = $this->felder()[ $schluessel ];
 		$wert       = $this->saetze()[ $schluessel ];
+
+		if ( 'schalter' === ( $feld['typ'] ?? '' ) ) {
+			printf(
+				'<input type="hidden" name="%2$s[%3$s]" value="0"><label><input type="checkbox" id="%1$s" name="%2$s[%3$s]" value="1"%4$s> %5$s</label>',
+				esc_attr( $args['label_for'] ),
+				esc_attr( Saetze::OPTION ),
+				esc_attr( $schluessel ),
+				checked( (float) $wert > 0, true, false ),
+				esc_html( $feld['einheit'] )
+			);
+		} else {
+			$this->zahlenfeld_ausgeben( $args, $feld, (float) $wert );
+		}
+
+		if ( '' !== $feld['hinweis'] ) {
+			printf( '<p class="description">%s</p>', esc_html( $feld['hinweis'] ) );
+		}
+	}
+
+	/**
+	 * Gibt ein Zahlenfeld aus.
+	 *
+	 * @param array{schluessel: string, label_for: string} $args Feldargumente.
+	 * @param array<string, mixed>                         $feld Felddefinition.
+	 * @param float                                        $wert Aktueller Wert.
+	 */
+	private function zahlenfeld_ausgeben( array $args, array $feld, float $wert ): void {
+		$schluessel = $args['schluessel'];
 
 		printf(
 			'<input type="number" id="%1$s" name="%2$s[%3$s]" value="%4$s" min="0"%5$s step="0.01" class="small-text"> %6$s',
@@ -201,14 +239,10 @@ final class Einstellungen {
 			null !== $feld['max'] ? ' max="' . esc_attr( (string) $feld['max'] ) . '"' : '',
 			esc_html( $feld['einheit'] )
 		);
-
-		if ( '' !== $feld['hinweis'] ) {
-			printf( '<p class="description">%s</p>', esc_html( $feld['hinweis'] ) );
-		}
 	}
 
 	/**
-	 * Bereinigt die Eingaben. Ungültige Werte behalten den bisherigen Wert.
+	 * Bereinigt die Eingaben. Ungültige oder fehlende Werte behalten den bisherigen Wert.
 	 *
 	 * @param mixed $eingabe Rohdaten aus dem Formular.
 	 * @return array<string, float>
@@ -220,6 +254,15 @@ final class Einstellungen {
 		$fehler  = array();
 
 		foreach ( $this->felder() as $schluessel => $feld ) {
+			if ( 'schalter' === ( $feld['typ'] ?? '' ) ) {
+				// Das Formular sendet per verstecktem Feld immer 0 oder 1. Fehlt der Schlüssel (z. B. update_option() mit
+				// Sätzen aus einer älteren Version oder einem Backup), bleibt der bisherige Wert.
+				$sauber[ $schluessel ] = isset( $eingabe[ $schluessel ] )
+					? ( empty( $eingabe[ $schluessel ] ) ? 0.0 : 1.0 )
+					: (float) $bisher[ $schluessel ];
+				continue;
+			}
+
 			$roh = isset( $eingabe[ $schluessel ] )
 				? str_replace( ',', '.', trim( sanitize_text_field( wp_unslash( (string) $eingabe[ $schluessel ] ) ) ) )
 				: '';

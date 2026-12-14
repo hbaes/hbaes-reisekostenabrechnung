@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.2.0.
+Stand: Version 1.3.0.
 
 ## Erledigt
 
@@ -114,6 +114,11 @@ Stand: Version 1.2.0.
 - [x] Spalte `hbaes_rk_spesen.datum` (Schema 12), Pflicht und im Reisezeitraum, bestehende Spesen bleiben ohne Datum
 - [x] Datum in Formular, Detailseite und PDF, Sortierung nach Datum, Prüfung bei Zeitraumänderungen
 
+### 1.3.0 – Einstellung „Spesen nur innerhalb des Reisezeitraums“
+
+- [x] Schalter unter *Einstellungen → Spesen* (Standard an); ausgeschaltet darf das Spesendatum außerhalb der Reise liegen
+- [x] Zeitraumänderungen prüfen Spesen nur bei aktiver Einstellung, Änderung wird protokolliert
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -140,7 +145,6 @@ Stand: Version 1.2.0.
 
 ### Ideen (noch nicht entschieden)
 
-- [ ] Neue Einstellung: Spesen nur innerhalb Reisezeit akzeptieren.(Default) wenn aus Spesen auch ausserhalb des Reisezeitraums akzeptieren.
 - [ ] Neue Einstellung: Definiere zusätzliche Liste an vordefinierten Spesenarten zB.: 
 Druckkosten, Portokosten, usw. mit Einzelpreis. Diese sollen bei den Spesen auswählbar sein. "Sonstige" als Default Eintrag ohne Einzelkosten (Faktor =1). Dies soll als Liste in den Einstellungen definiert werden können.
 - [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)

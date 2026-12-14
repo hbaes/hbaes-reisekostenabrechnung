@@ -34,8 +34,11 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `ReiseRepository::KOSTENARTEN` (fahrtkosten, verpflegung, uebernachtungen, spesen). Eine neue Kostenart braucht dort einen
   Eintrag, in `ReiseRepository::POSITIONEN` (wenn frei erfassbar), in `Datenbank::TABELLEN`, eine weitere Unterabfrage in
   `ReiseRepository::suchen()`/`export_zeilen()` sowie Abschnitte in Detailseite (Vorlage), PDF und CSV.
-  Spesen haben ab Schema 12 ein Pflicht-Datum im Reisezeitraum (Spalte nullable: Spesen von vorher bleiben ohne Datum und
-  zeigen „–“), der Beleg ist optional. `positionen()` sortiert alle Typen nach `datum, id`
+  Spesen haben ab Schema 12 ein Pflicht-Datum (Spalte nullable: Spesen von vorher bleiben ohne Datum und zeigen „–“), der
+  Beleg ist optional. Ob das Datum im Reisezeitraum liegen muss, steuert die Einstellung `spesen_nur_im_reisezeitraum`
+  (`Saetze::spesen_nur_im_reisezeitraum()`, Standard an), ausgewertet in `Validierung::spesen_validieren()`,
+  `ReiseService::positionen_ausserhalb()` und `ReisenSeite::positions_formular()` (min/max). `positionen()` sortiert alle
+  Typen nach `datum, id`
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
@@ -47,7 +50,9 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `Rollen::rechte_bezeichnungen()`, **neue Caps dort eintragen**. Test: `tests/test_members.php`
 - `Admin\Einstellungen`: Settings-API-Seite *Reisekosten → Einstellungen* für die Option `hbaes_reisekosten_saetze`
   (`Reisen\Saetze::OPTION`). Der Filter `option_page_capability_hbaes_reisekosten_einstellungen` ist nötig, weil `options.php`
-  sonst `manage_options` verlangt
+  sonst `manage_options` verlangt. Neben Zahlenfeldern gibt es Schalter (`'typ' => 'schalter'` in `felder()`, gespeichert als
+  1/0 in derselben Option, verstecktes Feld mit 0 vor der Checkbox). Fehlt ein Schalter in der Eingabe (`update_option()` mit
+  alten Sätzen, Backup), behält `bereinigen()` den bisherigen Wert
 - `Reisen\Status` (Konstanten und reine Regeln) und `Rechte\Berechtigungen` (wer darf was): Workflow
   `entwurf → eingereicht → genehmigt|abgelehnt`, danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf`
   (nur der Ersteller). **Jede Statusänderung und jede Bearbeitung muss über `Berechtigungen::darf_wechseln()` bzw.
@@ -102,7 +107,7 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   parallele Änderungen
 - Verpflegungstage werden **nicht** frei erfasst: `ReiseService::verpflegung_synchronisieren()` erzeugt sie aus Beginn und Ende
   (`Berechnung::verpflegungstage()`). Gestellte Mahlzeiten bleiben bei Zeitraumänderungen erhalten. Eine Zeitraumänderung wird
-  abgelehnt, wenn Fahrten, Übernachtungen oder Spesen danach außerhalb lägen
+  abgelehnt, wenn Fahrten, Übernachtungen oder (bei aktiver Einstellung) Spesen danach außerhalb lägen
 - `Reisen\Berechnung`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine, Zwischentage große Pauschale; Kürzung in
   Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für `pkw_privat` und `motorrad_privat`). Sätze werden beim
   Speichern in die Position übernommen. Die Reisedauer wird über `dauer_minuten()` (echte Zeitspanne in `wp_timezone()`,

@@ -45,7 +45,8 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 - **Papierkorb:** Gelöschte Reisen, Positionen und Belege werden nur als gelöscht markiert (`geloescht_am`). Der Reisekosten-Admin
   sieht gelöschte Reisen unter *Reisekosten → Papierkorb* und kann sie samt Positionen und Belegen wiederherstellen. Nach 30 Tagen
   werden sie automatisch endgültig gelöscht, auch die Belegdateien
-- **Einstellungen:** Pauschalen und km-Sätze unter *Reisekosten → Einstellungen*
+- **Einstellungen:** Pauschalen, km-Sätze und der Schalter „Spesen nur innerhalb des Reisezeitraums“ (Standard an) unter
+  *Reisekosten → Einstellungen*
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
 - **Backup:** Beim Deinstallieren werden Daten und Belege gesichert und bei einer Neuinstallation wiederhergestellt.
@@ -130,6 +131,11 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.3.0
+- Neue Einstellung „Spesen nur innerhalb des Reisezeitraums akzeptieren“ (Standard an). Ausgeschaltet darf das Spesendatum
+  auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld), und Änderungen des Reisezeitraums
+  prüfen die Spesen nicht mehr. Fahrten und Übernachtungen bleiben an den Reisezeitraum gebunden
 
 ### 1.2.0
 - Spesen haben ein Datum (Pflicht, innerhalb des Reisezeitraums): Formular, Detailseite und PDF zeigen es, Spesen werden

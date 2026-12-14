@@ -24,7 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<table class="form-table" role="presentation">
 		<tr>
 			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'uebernachtungen' === $typ ? __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) : __( 'Datum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
-			<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( $datum ); ?>"></td>
+			<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required<?php if ( $im_zeitraum ) : ?> min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>"<?php endif; ?> value="<?php echo esc_attr( $datum ); ?>">
+				<?php if ( ! $im_zeitraum ) : ?>
+					<p class="description"><?php esc_html_e( 'Darf auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld).', 'hbaes-reisekostenabrechnung' ); ?></p>
+				<?php endif; ?></td>
 		</tr>
 		<?php if ( 'spesen' === $typ ) : ?>
 			<tr>

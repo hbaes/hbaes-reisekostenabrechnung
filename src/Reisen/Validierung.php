@@ -31,10 +31,12 @@ final class Validierung {
 	 *
 	 * @param Berechnung      $berechnung Pauschalen, Kürzungen, km-Geld, Dauer.
 	 * @param BelegRepository $belege     Lesezugriff auf Belege.
+	 * @param Saetze          $saetze     Sätze und Einstellungen.
 	 */
 	public function __construct(
 		private readonly Berechnung $berechnung,
 		private readonly BelegRepository $belege,
+		private readonly Saetze $saetze,
 	) {}
 
 	/**
@@ -184,21 +186,26 @@ final class Validierung {
 	}
 
 	/**
-	 * Validiert eine Spesenposition (Datum im Reisezeitraum, Spesenart als Freitext, z. B. Startgeld; Beleg optional).
+	 * Validiert eine Spesenposition (Datum Pflicht, Spesenart als Freitext, z. B. Startgeld; Beleg optional).
+	 * Das Datum muss im Reisezeitraum liegen, außer die Einstellung „Spesen nur innerhalb des Reisezeitraums“ ist aus.
 	 *
 	 * @param array<string, string> $eingabe Formularwerte.
 	 * @param object                $reise   Reise.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function spesen_validieren( array $eingabe, object $reise ) {
-		$fehler    = array();
-		$datum     = $this->datum_im_zeitraum( (string) ( $eingabe['datum'] ?? '' ), $reise );
-		$spesenart = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
-		$betrag    = $this->zahl( $eingabe['betrag'] ?? '' );
-		$beleg_id  = $this->beleg_pruefen( $eingabe['beleg_id'] ?? 0, (int) $reise->id );
+		$fehler      = array();
+		$im_zeitraum = $this->saetze->spesen_nur_im_reisezeitraum();
+		$datum_roh   = (string) ( $eingabe['datum'] ?? '' );
+		$datum       = $im_zeitraum ? $this->datum_im_zeitraum( $datum_roh, $reise ) : $this->datum( $datum_roh );
+		$spesenart   = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
+		$betrag      = $this->zahl( $eingabe['betrag'] ?? '' );
+		$beleg_id    = $this->beleg_pruefen( $eingabe['beleg_id'] ?? 0, (int) $reise->id );
 
 		if ( null === $datum ) {
-			$fehler[] = __( 'Das Datum muss innerhalb des Reisezeitraums liegen.', 'hbaes-reisekostenabrechnung' );
+			$fehler[] = $im_zeitraum
+				? __( 'Das Datum muss innerhalb des Reisezeitraums liegen.', 'hbaes-reisekostenabrechnung' )
+				: __( 'Bitte ein gültiges Datum angeben.', 'hbaes-reisekostenabrechnung' );
 		}
 		if ( '' === $spesenart ) {
 			$fehler[] = __( 'Bitte die Spesenart angeben (z. B. Startgeld).', 'hbaes-reisekostenabrechnung' );
@@ -259,14 +266,28 @@ final class Validierung {
 	 * @return string|null Datum oder null.
 	 */
 	private function datum_im_zeitraum( string $wert, object $reise ): ?string {
+		$wert = $this->datum( $wert );
+		if ( null === $wert ) {
+			return null;
+		}
+
+		return ( $wert >= substr( $reise->beginn, 0, 10 ) && $wert <= substr( $reise->ende, 0, 10 ) ) ? $wert : null;
+	}
+
+	/**
+	 * Prüft ein Datum im Format Y-m-d (ohne Bezug zum Reisezeitraum).
+	 *
+	 * @param string $wert Eingabe.
+	 * @return string|null Datum oder null.
+	 */
+	private function datum( string $wert ): ?string {
 		$datum = DateTimeImmutable::createFromFormat( '!Y-m-d', trim( $wert ) );
 		if ( ! $datum || $datum->format( 'Y-m-d' ) !== trim( $wert ) ) {
 			return null;
 		}
 
-		$wert = $datum->format( 'Y-m-d' );
-
-		return ( $wert >= substr( $reise->beginn, 0, 10 ) && $wert <= substr( $reise->ende, 0, 10 ) ) ? $wert : null;
+		// Spaltentyp DATE: vierstellige Jahre (MariaDB 1000–9999).
+		return ( $datum->format( 'Y' ) >= '1000' && $datum->format( 'Y' ) <= '9999' ) ? $datum->format( 'Y-m-d' ) : null;
 	}
 
 	/**

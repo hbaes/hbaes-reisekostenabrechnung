@@ -397,6 +397,68 @@ $d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r3 );
 $t( 'Detail: Datumsspalte, Altdaten mit „–“', (bool) preg_match( '#<td>–</td>\s*<td>Altspese</td>#u', $d ) && (bool) preg_match( '#<td>02\.07\.2025</td>\s*<td>Startgeld</td>#', $d ) );
 $h = $html( 'anna', $U2 . '&aktion=position&reise=' . $r3 . '&typ=spesen&pos=' . $alt_id );
 $t( 'Bearbeiten von Altdaten: Datumsfeld leer', str_contains( $h, 'name="datum" required min="2025-07-01" max="2025-07-03" value=""' ) );
+// Einstellung „Spesen nur innerhalb des Reisezeitraums“ (Standard: an).
+$saetze_vorher = get_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION );
+register_shutdown_function( fn() => update_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION, $saetze_vorher ) );
+$schalter = fn() => rk( \Hbaes\Reisekosten\Reisen\Saetze::class )->spesen_nur_im_reisezeitraum();
+$t( 'Einstellung standardmäßig an', 1.0 === rk( \Hbaes\Reisekosten\Reisen\Saetze::class )->standard()['spesen_nur_im_reisezeitraum'] && $schalter() );
+
+$e = $html( 'adm', '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen' );
+$t( 'Einstellungsseite: Abschnitt Spesen mit Schalter', (bool) preg_match( '#<h2[^>]*>Spesen</h2>#', $e ) && str_contains( $e, 'name="hbaes_reisekosten_saetze[spesen_nur_im_reisezeitraum]" value="0"' ) && (bool) preg_match( '#id="hbaes-rk-spesen_nur_im_reisezeitraum" name="hbaes_reisekosten_saetze\[spesen_nur_im_reisezeitraum\]" value="1"\s+checked#', $e ) );
+preg_match( '#name="_wpnonce" value="([a-f0-9]+)"#', $e, $m );
+$formular = array(
+	'option_page'      => 'hbaes_reisekosten_einstellungen',
+	'action'           => 'update',
+	'_wpnonce'         => $m[1] ?? '',
+	'_wp_http_referer' => '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen',
+);
+foreach ( rk( \Hbaes\Reisekosten\Reisen\Saetze::class )->alle() as $k => $v ) {
+	$formular[ 'hbaes_reisekosten_saetze[' . $k . ']' ] = 'spesen_nur_im_reisezeitraum' === $k ? '0' : (string) $v; // Checkbox aus: nur das versteckte Feld.
+}
+wp_remote_post(
+	$basis . '/wp-admin/options.php',
+	array(
+		'cookies'     => $benutzer['adm']['cookies'],
+		'redirection' => 0,
+		'timeout'     => 60,
+		'body'        => $formular,
+	)
+);
+wp_cache_delete( 'alloptions', 'options' );
+wp_cache_delete( \Hbaes\Reisekosten\Reisen\Saetze::OPTION, 'options' );
+$gespeichert = get_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION );
+$t( 'Einstellungsseite: Schalter aus gespeichert, Sätze unverändert', 0.0 === (float) ( $gespeichert['spesen_nur_im_reisezeitraum'] ?? 1 ) && 0.30 === (float) $gespeichert['km_pkw'], wp_json_encode( $gespeichert ) );
+$log = (string) $wpdb->get_var( $wpdb->prepare( "SELECT kontext FROM %i WHERE id > %d AND bereich = 'einstellungen' ORDER BY id DESC LIMIT 1", $log_tab, $log_max ) );
+$t( 'Änderung der Einstellung protokolliert', str_contains( $log, 'spesen_nur_im_reisezeitraum' ), $log );
+
+$vorab = $spese( '2025-06-15', 'Startgeld vorab' );
+$t( 'Ausgeschaltet: Spesen vor Reisebeginn erlaubt', is_int( $vorab ), is_wp_error( $vorab ) ? $vorab->get_error_message() : '' );
+$f8 = $spese( '2025-02-30', 'Ungültig' );
+$t( 'Ausgeschaltet: ungültiges Datum weiter abgelehnt', is_wp_error( $f8 ) && str_contains( $f8->get_error_message(), 'gültiges Datum' ) );
+$h = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r3 );
+$t( 'Ausgeschaltet: Formular ohne min/max, mit Hinweis; Fahrten weiter begrenzt', str_contains( $h, 'id="rk-spesen-datum" name="datum" required value="2025-07-01"' ) && str_contains( $h, 'Darf auch vor Reisebeginn' ) && str_contains( $h, 'id="rk-fahrtkosten-datum" name="datum" required min="2025-07-01"' ) );
+$z = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->aktualisieren(
+	$r3,
+	array(
+		'zweck'     => 'RKTEST Spesen Datum',
+		'reiseziel' => 'Linz',
+		'beginn'    => '2025-07-01 08:00',
+		'ende'      => '2025-07-02 18:00',
+	),
+	$an
+);
+$t( 'Ausgeschaltet: Zeitraum verkürzen trotz Spesen danach erlaubt', true === $z, is_wp_error( $z ) ? $z->get_error_message() : '' );
+
+// Wieder an: Spesen außerhalb werden abgelehnt; update_option() ohne den Schlüssel ändert den Schalter nicht.
+$s = get_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION );
+$s['spesen_nur_im_reisezeitraum'] = 1.0;
+update_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION, $s );
+$t( 'Eingeschaltet: Spesen außerhalb wieder abgelehnt', $schalter() && is_wp_error( $spese( '2025-06-15', 'Startgeld vorab' ) ) );
+$bereinigt = rk( \Hbaes\Reisekosten\Admin\Einstellungen::class )->bereinigen( array_diff_key( $s, array( 'spesen_nur_im_reisezeitraum' => 0 ) ) );
+$t( 'bereinigen(): fehlender Schalter behält den bisherigen Wert', 1.0 === $bereinigt['spesen_nur_im_reisezeitraum'] );
+// Vor dem Aufräumen zurücksetzen, damit der Protokolleintrag dazu mit entfernt wird.
+update_option( \Hbaes\Reisekosten\Reisen\Saetze::OPTION, $saetze_vorher );
+
 $erg = rk( \Hbaes\Reisekosten\Pdf\PdfErzeuger::class )->erzeugen( rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 ) );
 $t( 'PDF mit Spesen-Datum erzeugt', str_starts_with( $erg['pdf'], '%PDF' ) );
 

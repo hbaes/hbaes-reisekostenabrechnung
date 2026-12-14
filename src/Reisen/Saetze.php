@@ -29,14 +29,24 @@ final class Saetze {
 	 */
 	public function standard(): array {
 		return array(
-			'verpflegung_ab_8h'        => 14.00, // Eintägig > 8 Std. sowie An- und Abreisetag.
-			'verpflegung_24h'          => 28.00, // Volle Kalendertage.
-			'kuerzung_fruehstueck_pct' => 20.0,  // Prozent der 24-Std.-Pauschale.
-			'kuerzung_mittagessen_pct' => 40.0,
-			'kuerzung_abendessen_pct'  => 40.0,
-			'km_pkw'                   => 0.30,
-			'km_motorrad'              => 0.20,
+			'verpflegung_ab_8h'           => 14.00, // Eintägig > 8 Std. sowie An- und Abreisetag.
+			'verpflegung_24h'             => 28.00, // Volle Kalendertage.
+			'kuerzung_fruehstueck_pct'    => 20.0,  // Prozent der 24-Std.-Pauschale.
+			'kuerzung_mittagessen_pct'    => 40.0,
+			'kuerzung_abendessen_pct'     => 40.0,
+			'km_pkw'                      => 0.30,
+			'km_motorrad'                 => 0.20,
+			'spesen_nur_im_reisezeitraum' => 1.0,   // Schalter (1 = an, 0 = aus): Spesendatum im Reisezeitraum.
 		);
+	}
+
+	/**
+	 * Muss das Datum von Spesen innerhalb des Reisezeitraums liegen? (Einstellung, Standard: ja)
+	 *
+	 * @return bool
+	 */
+	public function spesen_nur_im_reisezeitraum(): bool {
+		return $this->alle()['spesen_nur_im_reisezeitraum'] > 0;
 	}
 
 	/**

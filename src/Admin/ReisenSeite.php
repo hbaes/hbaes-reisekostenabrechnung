@@ -515,6 +515,9 @@ final class ReisenSeite {
 		// damit das Datum bewusst gewählt wird.
 		$datum = array_key_exists( 'datum', $werte ) ? (string) $werte['datum'] : $von;
 
+		// Spesen dürfen je nach Einstellung auch außerhalb des Reisezeitraums liegen.
+		$im_zeitraum = 'spesen' !== $typ || $this->saetze->spesen_nur_im_reisezeitraum();
+
 		$feld_id = static fn( string $name ): string => 'rk-' . $typ . '-' . $name . ( $position ? '-' . $position->id : '' );
 		$saetze  = $this->saetze->alle();
 

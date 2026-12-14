@@ -43,6 +43,7 @@ final class ReiseService {
 	 * @param Fehler          $fehler      Fehlermeldungen der Fachlogik.
 	 * @param Validierung     $validierung Prüfung der Eingaben.
 	 * @param BelegRepository $belege      Lesezugriff auf Belege.
+	 * @param Saetze          $saetze      Sätze und Einstellungen.
 	 */
 	public function __construct(
 		private readonly Datenbank $db,
@@ -53,6 +54,7 @@ final class ReiseService {
 		private readonly Fehler $fehler,
 		private readonly Validierung $validierung,
 		private readonly BelegRepository $belege,
+		private readonly Saetze $saetze,
 	) {}
 
 	/**
@@ -458,8 +460,10 @@ final class ReiseService {
 			}
 		}
 
-		// Spesen ohne Datum (vor Schema 12) hängen am Zeitraum nicht.
-		foreach ( $this->reisen->positionen( 'spesen', $reise_id ) as $spese ) {
+		// Spesen nur, wenn die Einstellung sie auf den Reisezeitraum beschränkt. Spesen ohne Datum (vor Schema 12)
+		// hängen am Zeitraum nicht.
+		$spesen = $this->saetze->spesen_nur_im_reisezeitraum() ? $this->reisen->positionen( 'spesen', $reise_id ) : array();
+		foreach ( $spesen as $spese ) {
 			if ( null !== $spese->datum && ( $spese->datum < $von || $spese->datum > $bis ) ) {
 				$liste[] = sprintf( 'Spesen am %s', mysql2date( 'd.m.Y', $spese->datum ) );
 			}
