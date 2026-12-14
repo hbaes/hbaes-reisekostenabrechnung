@@ -22,6 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="pos_id" value="<?php echo esc_attr( (string) ( $position->id ?? 0 ) ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_position_speichern_' . $reise->id ); ?>
 	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'uebernachtungen' === $typ ? __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) : __( 'Datum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
+			<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( $datum ); ?>"></td>
+		</tr>
 		<?php if ( 'spesen' === $typ ) : ?>
 			<tr>
 				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'spesenart' ) ); ?>"><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -32,10 +36,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'betrag' ) ); ?>" name="betrag" min="0.01" step="0.01" class="small-text" required value="<?php echo esc_attr( (string) ( $werte['betrag'] ?? '' ) ); ?>"></td>
 			</tr>
 		<?php else : ?>
-		<tr>
-			<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>"><?php echo esc_html( 'fahrtkosten' === $typ ? __( 'Datum', 'hbaes-reisekostenabrechnung' ) : __( 'Anreisedatum', 'hbaes-reisekostenabrechnung' ) ); ?></label></th>
-			<td><input type="date" id="<?php echo esc_attr( $feld_id( 'datum' ) ); ?>" name="datum" required min="<?php echo esc_attr( $von ); ?>" max="<?php echo esc_attr( $bis ); ?>" value="<?php echo esc_attr( (string) ( $werte['datum'] ?? $von ) ); ?>"></td>
-		</tr>
 			<?php if ( 'fahrtkosten' === $typ ) : ?>
 			<tr>
 				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'verkehrsmittel' ) ); ?>"><?php esc_html_e( 'Verkehrsmittel', 'hbaes-reisekostenabrechnung' ); ?></label></th>

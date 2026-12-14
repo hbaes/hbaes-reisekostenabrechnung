@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.1.0, Schema-Version 11.
+Stand: Version 1.2.0, Schema-Version 12.
 
 ## Inhalt
 
@@ -261,18 +261,22 @@ Indizes: `PRIMARY (id)`, `reise_id (reise_id)`, `geloescht_am (geloescht_am)`.
 
 ### hbaes_rk_spesen
 
-Sonstige Kosten, z. B. Startgeld. Ohne Datum, Beleg optional.
+Sonstige Kosten, z. B. Startgeld. Datum Pflicht (ab Schema 12), Beleg optional.
 
 | Spalte | Typ | Null | Standard | Bedeutung |
 |---|---|---|---|---|
-| `id` | `int(11)` | nein | AUTO_INCREMENT | Primärschlüssel (bestimmt die Reihenfolge) |
+| `id` | `int(11)` | nein | AUTO_INCREMENT | Primärschlüssel (Reihenfolge bei gleichem Datum) |
 | `reise_id` | `int(11)` | nein | – | → `hbaes_rk_reisen.id` |
+| `datum` | `date` | ja | NULL | Tag der Ausgabe, innerhalb des Reisezeitraums (Pflicht bei neuen/geänderten Spesen; NULL nur bei Spesen vor Schema 12) |
 | `spesenart` | `varchar(255)` | nein | `''` | Freitext, z. B. „Startgeld“ (Pflicht) |
 | `betrag` | `decimal(10,2)` | nein | `0.00` | größer als 0 |
 | `beleg_id` | `int(11)` | ja | NULL | → `hbaes_rk_belege.id` (optional) |
 | `geloescht_am` | `datetime` | ja | NULL | Gesetzt = gelöscht (Papierkorb) |
 
 Indizes: `PRIMARY (id)`, `reise_id (reise_id)`, `geloescht_am (geloescht_am)`.
+
+Sortierung nach `datum, id` (Spesen ohne Datum zuerst). Bei bestehenden Installationen hängt `dbDelta()` die Spalte `datum`
+hinten an. Eine Zeitraumänderung der Reise wird abgelehnt, wenn Spesen danach außerhalb lägen.
 
 ### hbaes_rk_belege
 
@@ -362,7 +366,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 
 | Name | Inhalt |
 |---|---|
-| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `11`) |
+| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `12`) |
 | `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze (Array, siehe unten) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
@@ -397,6 +401,7 @@ wirken deshalb nicht rückwirkend.
 | 9 | 0.10.0 | Tabellen umbenannt in `hbaes_rk_…` (Migration mit Daten), alle IDs `int(11)` ohne `unsigned`, Soft-Delete `geloescht_am` in allen Fachtabellen, `hbaes_rk_reisen.geloescht_von` |
 | 11 | 0.12.0 | `hbaes_rk_reisen.erstattet_auf`, `erstattung_bemerkung` |
 | 10 | 0.11.0 | keine Tabellenänderung: neue Rolle Supervisor (`hbaes_rk_supervisor`) mit `hbaes_rk_vier_augen_aufheben` |
+| 12 | 1.2.0 | `hbaes_rk_spesen.datum` (bestehende Spesen bleiben ohne Datum) |
 
 Checkliste für eine Schemaänderung:
 

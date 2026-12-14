@@ -17,7 +17,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 
 - **Reisen erfassen:** Zweck (z. B. Wettkampf, Lehrgang, Tagung), Ziel, Mitreisende (optional), Beginn und Ende. Die Dauer wird daraus
   berechnet und in Minuten gespeichert (`dauer_minuten`), angezeigt auf Detailseite, im PDF und im CSV; im Formular als Vorschau. Dazu Fahrtkosten, Verpflegung, Übernachtungen, Spesen und Belege
-- **Spesen:** Sonstige Kosten mit frei wählbarer Spesenart (z. B. Startgeld) und Betrag. Ein Beleg ist möglich, aber nicht
+- **Spesen:** Sonstige Kosten mit Datum (im Reisezeitraum), frei wählbarer Spesenart (z. B. Startgeld) und Betrag. Ein Beleg ist möglich, aber nicht
   nötig. Spesen zählen in allen Summen mit (Detailseite, Listen, Übersicht, Archiv, PDF, CSV-Spalte *Spesen*)
 - **Verpflegung:** Die Tage werden aus dem Reisezeitraum erzeugt (eintägig über 8 Std. sowie An- und Abreisetag 14 €,
   volle Tage 28 €). Gestellte Mahlzeiten werden gekürzt (Frühstück 20 %, Mittag- und Abendessen je 40 % der 24-Std.-Pauschale, höchstens bis 0 €)
@@ -130,6 +130,12 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.2.0
+- Spesen haben ein Datum (Pflicht, innerhalb des Reisezeitraums): Formular, Detailseite und PDF zeigen es, Spesen werden
+  danach sortiert. Spesen aus älteren Versionen bleiben ohne Datum („–“), beim Bearbeiten muss eins gewählt werden
+- Eine Änderung des Reisezeitraums wird abgelehnt, wenn Spesen danach außerhalb lägen
+- Schema 12
 
 ### 1.1.0
 - Plugin **Members** ist Pflicht (`Requires Plugins: members`). Im Rollen-Editor von Members erscheinen die Rechte und

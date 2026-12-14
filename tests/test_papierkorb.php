@@ -152,6 +152,7 @@ $s1 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2026-11-02',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '25',
 	),
@@ -161,6 +162,7 @@ $s2 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2026-11-02',
 		'spesenart' => 'Parken',
 		'betrag'    => '5',
 		'beleg_id'  => $b2,
@@ -190,6 +192,7 @@ $t(
 			'spesen',
 			$r,
 			array(
+				'datum'     => '2026-11-02',
 				'spesenart' => 'X',
 				'betrag'    => '1',
 				'beleg_id'  => $b1,
@@ -231,6 +234,7 @@ $t(
 			'spesen',
 			$r,
 			array(
+				'datum'     => '2026-11-02',
 				'spesenart' => 'X',
 				'betrag'    => '1',
 			),
@@ -279,6 +283,7 @@ $s3       = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_spe
 	'spesen',
 	$r2,
 	array(
+		'datum'     => '2026-11-10',
 		'spesenart' => 'Weg',
 		'betrag'    => '3',
 	),
@@ -357,6 +362,7 @@ if ( rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->existiert( $alt_lo
 		'spesen',
 		$r2,
 		array(
+			'datum'     => '2026-11-10',
 			'spesenart' => 'Neu',
 			'betrag'    => '2',
 		),

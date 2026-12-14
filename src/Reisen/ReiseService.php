@@ -458,6 +458,13 @@ final class ReiseService {
 			}
 		}
 
+		// Spesen ohne Datum (vor Schema 12) hängen am Zeitraum nicht.
+		foreach ( $this->reisen->positionen( 'spesen', $reise_id ) as $spese ) {
+			if ( null !== $spese->datum && ( $spese->datum < $von || $spese->datum > $bis ) ) {
+				$liste[] = sprintf( 'Spesen am %s', mysql2date( 'd.m.Y', $spese->datum ) );
+			}
+		}
+
 		return $liste;
 	}
 }

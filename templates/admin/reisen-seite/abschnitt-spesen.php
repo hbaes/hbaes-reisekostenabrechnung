@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <table class="widefat striped">
 	<thead>
 		<tr>
+			<th><?php esc_html_e( 'Datum', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th style="text-align:right"><?php esc_html_e( 'Betrag', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th><?php esc_html_e( 'Beleg', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -29,10 +30,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</thead>
 	<tbody>
 	<?php if ( empty( $spesen ) ) : ?>
-		<tr><td colspan="<?php echo $bearbeitbar ? 4 : 3; ?>"><?php esc_html_e( 'Keine Spesen erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+		<tr><td colspan="<?php echo $bearbeitbar ? 5 : 4; ?>"><?php esc_html_e( 'Keine Spesen erfasst.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $spesen as $spese ) : ?>
 		<tr>
+			<td><?php echo esc_html( null !== $spese->datum ? mysql2date( 'd.m.Y', $spese->datum ) : '–' ); ?></td>
 			<td><?php echo esc_html( $spese->spesenart ); ?></td>
 			<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $spese->betrag ) ); ?></td>
 			<td><?php $this->beleg_verweis( $spese->beleg_id, $belege ); ?></td>

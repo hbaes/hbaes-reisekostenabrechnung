@@ -303,7 +303,8 @@ final class ReiseRepository {
 	}
 
 	/**
-	 * Positionen einer Reise (fahrtkosten, uebernachtungen, spesen oder verpflegung). Spesen haben kein Datum.
+	 * Positionen einer Reise (fahrtkosten, uebernachtungen, spesen oder verpflegung), nach Datum sortiert.
+	 * Spesen aus der Zeit vor Schema 12 haben kein Datum (NULL) und stehen vorne.
 	 *
 	 * @param string $typ      Positionstyp.
 	 * @param int    $reise_id Reise-ID.
@@ -316,16 +317,8 @@ final class ReiseRepository {
 			return array();
 		}
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		if ( 'spesen' === $typ ) {
-			// Spesen haben kein Datum: Reihenfolge der Erfassung.
-			$positionen = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY id', $this->db->tabelle( $typ ), $reise_id ) );
-		} else {
-			$positionen = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY datum, id', $this->db->tabelle( $typ ), $reise_id ) );
-		}
-		// phpcs:enable
-
-		return $positionen;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE reise_id = %d AND geloescht_am IS NULL ORDER BY datum, id', $this->db->tabelle( $typ ), $reise_id ) );
 	}
 
 	/**

@@ -393,6 +393,7 @@ final class PdfErzeuger {
 		foreach ( $this->reisen->positionen( 'spesen', $id ) as $spese ) {
 			$summe   += (float) $spese->betrag;
 			$zeilen[] = array(
+				null !== $spese->datum ? mysql2date( 'd.m.Y', $spese->datum ) : '–',
 				(string) $spese->spesenart,
 				$this->geld( (float) $spese->betrag ),
 				$nummern[ (int) $spese->beleg_id ] ?? '–',
@@ -403,8 +404,12 @@ final class PdfErzeuger {
 		$pdf->tabelle(
 			array(
 				array(
+					'titel'  => 'Datum',
+					'breite' => 20,
+				),
+				array(
 					'titel'  => 'Spesenart',
-					'breite' => 142,
+					'breite' => 122,
 				),
 				array(
 					'titel'       => 'Betrag',
@@ -418,7 +423,7 @@ final class PdfErzeuger {
 				),
 			),
 			$zeilen,
-			empty( $zeilen ) ? null : array( 'Summe Spesen', 1, $this->geld( $summe ) ),
+			empty( $zeilen ) ? null : array( 'Summe Spesen', 2, $this->geld( $summe ) ),
 			'Keine Spesen erfasst.'
 		);
 	}

@@ -132,7 +132,9 @@ $U2        = '/wp-admin/admin.php?page=hbaes-reisekosten';
 
 // Schema.
 $spalten = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ) ) );
-$t( 'Tabelle hbaes_rk_spesen (spesenart, betrag, beleg_id, geloescht_am)', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( 'hbaes_reisekosten_schema_version' ) && array( 'id', 'reise_id', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' ) === $spalten, implode( ',', $spalten ) );
+// Reihenfolge nicht prüfen: dbDelta hängt neue Spalten (datum ab Schema 12) bei bestehenden Installationen hinten an.
+$soll = array( 'id', 'reise_id', 'datum', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' );
+$t( 'Tabelle hbaes_rk_spesen (datum, spesenart, betrag, beleg_id, geloescht_am)', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( 'hbaes_reisekosten_schema_version' ) && array() === array_diff( $soll, $spalten ) && count( $soll ) === count( $spalten ), implode( ',', $spalten ) );
 $t( 'spesen in Backup-Tabellen und Kostenarten', in_array( 'spesen', \Hbaes\Reisekosten\Infrastruktur\Datenbank::TABELLEN, true ) && in_array( 'spesen', \Hbaes\Reisekosten\Reisen\ReiseRepository::KOSTENARTEN, true ) );
 
 // Reise mit Beleg.
@@ -142,7 +144,7 @@ $t( 'Beleg abgelegt', is_int( $beleg ), is_wp_error( $beleg ) ? $beleg->get_erro
 
 // Oberfläche: Abschnitt und Formular.
 $d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r );
-$t( 'Detail: Abschnitt Spesen mit Formular', str_contains( $d, 'id="rk-spesen"' ) && str_contains( $d, 'Spesen hinzufügen' ) && str_contains( $d, 'name="spesenart"' ) && str_contains( $d, 'placeholder="z. B. Startgeld"' ) && str_contains( $d, 'Spesen brauchen keinen Beleg' ) );
+$t( 'Detail: Abschnitt Spesen mit Formular', str_contains( $d, 'id="rk-spesen"' ) && str_contains( $d, 'Spesen hinzufügen' ) && str_contains( $d, 'name="spesenart"' ) && str_contains( $d, 'id="rk-spesen-datum" name="datum" required min="2025-05-10" max="2025-05-10" value="2025-05-10"' ) && str_contains( $d, 'placeholder="z. B. Startgeld"' ) && str_contains( $d, 'Spesen brauchen keinen Beleg' ) );
 preg_match( '#value="spesen">\s*<input type="hidden" name="reise_id" value="' . $r . '">\s*<input type="hidden" name="pos_id" value="0">\s*<input type="hidden" id="_wpnonce" name="_wpnonce" value="([a-f0-9]+)"#', $d, $m );
 $pn = $m[1] ?? '';
 $t( 'Formular-Nonce gefunden', '' !== $pn );
@@ -156,13 +158,14 @@ $post(
 		'reise_id'  => $r,
 		'pos_id'    => 0,
 		'_wpnonce'  => $pn,
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '25,50',
 		'beleg_id'  => 0,
 	)
 );
 $sp = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r );
-$t( 'Spesen ohne Beleg gespeichert', 1 === count( $sp ) && 'Startgeld' === $sp[0]->spesenart && 25.5 === (float) $sp[0]->betrag && null === $sp[0]->beleg_id );
+$t( 'Spesen ohne Beleg gespeichert', 1 === count( $sp ) && 'Startgeld' === $sp[0]->spesenart && '2025-05-10' === $sp[0]->datum && 25.5 === (float) $sp[0]->betrag && null === $sp[0]->beleg_id );
 
 // Mit Beleg.
 $post(
@@ -173,6 +176,7 @@ $post(
 		'reise_id'  => $r,
 		'pos_id'    => 0,
 		'_wpnonce'  => $pn,
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Parkgebühr',
 		'betrag'    => '4.50',
 		'beleg_id'  => $beleg,
@@ -186,6 +190,7 @@ $f1 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2025-05-10',
 		'spesenart' => '',
 		'betrag'    => '10',
 	),
@@ -195,6 +200,7 @@ $f2 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '0',
 	),
@@ -204,6 +210,7 @@ $f3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '5',
 		'beleg_id'  => 999999,
@@ -214,6 +221,7 @@ $f4 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '5',
 	),
@@ -228,6 +236,7 @@ $post(
 		'reise_id'  => $r,
 		'pos_id'    => 0,
 		'_wpnonce'  => $pn,
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Ohne Betrag',
 		'betrag'    => '',
 		'beleg_id'  => 0,
@@ -238,11 +247,12 @@ $t( 'Fehlermeldung, Eingabe bleibt im Spesen-Formular', str_contains( $d, 'Bitte
 
 // Bearbeiten-Seite.
 $h = $html( 'anna', $U2 . '&aktion=position&reise=' . $r . '&typ=spesen&pos=' . $sp[0]->id );
-$t( 'Seite „Spesen bearbeiten“ vorbelegt, ohne Datumsfeld', str_contains( $h, 'Spesen bearbeiten' ) && str_contains( $h, 'value="Startgeld"' ) && ! str_contains( $h, 'name="datum"' ) );
+$t( 'Seite „Spesen bearbeiten“ vorbelegt, mit Datumsfeld', str_contains( $h, 'Spesen bearbeiten' ) && str_contains( $h, 'value="Startgeld"' ) && str_contains( $h, 'name="datum" required min="2025-05-10" max="2025-05-10" value="2025-05-10"' ) );
 $ok  = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
 	'spesen',
 	$r,
 	array(
+		'datum'     => '2025-05-10',
 		'spesenart' => 'Startgeld Halbmarathon',
 		'betrag'    => '30',
 	),
@@ -293,6 +303,7 @@ $t(
 			'spesen',
 			$r,
 			array(
+				'datum'     => '2025-05-10',
 				'spesenart' => 'X',
 				'betrag'    => '1',
 			),
@@ -314,6 +325,7 @@ $p2 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r2,
 	array(
+		'datum'     => '2025-06-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '12',
 		'beleg_id'  => $b2,
@@ -327,6 +339,7 @@ $p3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 	'spesen',
 	$r2,
 	array(
+		'datum'     => '2025-06-10',
 		'spesenart' => 'Startgeld',
 		'betrag'    => '7',
 	),
@@ -335,6 +348,57 @@ $p3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->loeschen( $r2, $an );
 // Ab Schema 9 liegt die Reise im Papierkorb und wird beim Aufräumen endgültig entfernt.
 $t( 'Reise löschen entfernt auch Spesen', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->position_holen( 'spesen', $p3 ) );
+
+// Datum (ab Schema 12): Pflicht, im Reisezeitraum, Sortierung, Zeitraumänderung, Altdaten ohne Datum.
+$r3    = $neu( 'Spesen Datum', $an, '2025-07-01 08:00', '2025-07-03 18:00' );
+$spese = fn( string $datum, string $art ) => rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern(
+	'spesen',
+	$r3,
+	array(
+		'datum'     => $datum,
+		'spesenart' => $art,
+		'betrag'    => '5',
+	),
+	$an
+);
+$f5    = $spese( '', 'Ohne Datum' );
+$f6    = $spese( '2025-07-04', 'Nach Reiseende' );
+$f7    = $spese( '03.07.2025', 'Falsches Format' );
+$t( 'Validierung: Datum fehlt, außerhalb, falsches Format', is_wp_error( $f5 ) && str_contains( $f5->get_error_message(), 'Datum' ) && is_wp_error( $f6 ) && is_wp_error( $f7 ) && 0 === count( rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r3 ) ) );
+$p_spaet = $spese( '2025-07-03', 'Abschlussessen' );
+$p_frueh = $spese( '2025-07-02', 'Startgeld' );
+$sp      = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r3 );
+$t( 'Spesen nach Datum sortiert', 2 === count( $sp ) && (int) $sp[0]->id === $p_frueh && (int) $sp[1]->id === $p_spaet );
+$z = rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->aktualisieren(
+	$r3,
+	array(
+		'zweck'     => 'RKTEST Spesen Datum',
+		'reiseziel' => 'Linz',
+		'beginn'    => '2025-07-01 08:00',
+		'ende'      => '2025-07-02 18:00',
+	),
+	$an
+);
+$t( 'Zeitraum verkürzen abgelehnt, wenn Spesen danach außerhalb', is_wp_error( $z ) && str_contains( $z->get_error_message(), 'Spesen am 03.07.2025' ), is_wp_error( $z ) ? $z->get_error_message() : 'kein Fehler' );
+
+// Altdaten: Spesen ohne Datum (vor Schema 12) werden angezeigt, das Bearbeiten verlangt ein Datum.
+$wpdb->insert(
+	rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ),
+	array(
+		'reise_id'  => $r3,
+		'spesenart' => 'Altspese',
+		'betrag'    => 1,
+	)
+);
+$alt_id = (int) $wpdb->insert_id;
+$sp     = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r3 );
+$t( 'Spesen ohne Datum stehen vorne', 3 === count( $sp ) && (int) $sp[0]->id === $alt_id && null === $sp[0]->datum );
+$d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r3 );
+$t( 'Detail: Datumsspalte, Altdaten mit „–“', (bool) preg_match( '#<td>–</td>\s*<td>Altspese</td>#u', $d ) && (bool) preg_match( '#<td>02\.07\.2025</td>\s*<td>Startgeld</td>#', $d ) );
+$h = $html( 'anna', $U2 . '&aktion=position&reise=' . $r3 . '&typ=spesen&pos=' . $alt_id );
+$t( 'Bearbeiten von Altdaten: Datumsfeld leer', str_contains( $h, 'name="datum" required min="2025-07-01" max="2025-07-03" value=""' ) );
+$erg = rk( \Hbaes\Reisekosten\Pdf\PdfErzeuger::class )->erzeugen( rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 ) );
+$t( 'PDF mit Spesen-Datum erzeugt', str_starts_with( $erg['pdf'], '%PDF' ) );
 
 $dbg = WP_CONTENT_DIR . '/debug.log';
 $t( 'Keine PHP-Warnungen im debug.log', ! file_exists( $dbg ) || ! preg_match( '/reisekosten/i', (string) file_get_contents( $dbg, false, null, max( 0, filesize( $dbg ) - 20000 ) ) ) );

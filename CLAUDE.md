@@ -34,7 +34,8 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `ReiseRepository::KOSTENARTEN` (fahrtkosten, verpflegung, uebernachtungen, spesen). Eine neue Kostenart braucht dort einen
   Eintrag, in `ReiseRepository::POSITIONEN` (wenn frei erfassbar), in `Datenbank::TABELLEN`, eine weitere Unterabfrage in
   `ReiseRepository::suchen()`/`export_zeilen()` sowie Abschnitte in Detailseite (Vorlage), PDF und CSV.
-  Spesen haben kein Datum (`positionen()` sortiert sie nach `id`), der Beleg ist optional
+  Spesen haben ab Schema 12 ein Pflicht-Datum im Reisezeitraum (Spalte nullable: Spesen von vorher bleiben ohne Datum und
+  zeigen „–“), der Beleg ist optional. `positionen()` sortiert alle Typen nach `datum, id`
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
@@ -101,7 +102,7 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   parallele Änderungen
 - Verpflegungstage werden **nicht** frei erfasst: `ReiseService::verpflegung_synchronisieren()` erzeugt sie aus Beginn und Ende
   (`Berechnung::verpflegungstage()`). Gestellte Mahlzeiten bleiben bei Zeitraumänderungen erhalten. Eine Zeitraumänderung wird
-  abgelehnt, wenn Fahrten oder Übernachtungen danach außerhalb lägen
+  abgelehnt, wenn Fahrten, Übernachtungen oder Spesen danach außerhalb lägen
 - `Reisen\Berechnung`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine, Zwischentage große Pauschale; Kürzung in
   Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für `pkw_privat` und `motorrad_privat`). Sätze werden beim
   Speichern in die Position übernommen. Die Reisedauer wird über `dauer_minuten()` (echte Zeitspanne in `wp_timezone()`,

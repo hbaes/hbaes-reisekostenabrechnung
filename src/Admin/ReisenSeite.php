@@ -511,6 +511,10 @@ final class ReisenSeite {
 			$werte = $this->alte_eingabe;
 		}
 
+		// Neue Position: Reisebeginn vorschlagen. Bestehende Spesen ohne Datum (vor Schema 12) bleiben leer,
+		// damit das Datum bewusst gewählt wird.
+		$datum = array_key_exists( 'datum', $werte ) ? (string) $werte['datum'] : $von;
+
 		$feld_id = static fn( string $name ): string => 'rk-' . $typ . '-' . $name . ( $position ? '-' . $position->id : '' );
 		$saetze  = $this->saetze->alle();
 

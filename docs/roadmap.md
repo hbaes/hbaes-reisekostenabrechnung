@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.1.0.
+Stand: Version 1.2.0.
 
 ## Erledigt
 
@@ -109,6 +109,11 @@ Stand: Version 1.1.0.
 - [x] Rechte- und Rollengruppe „Reisekosten“ mit deutschen Bezeichnungen im Rollen-Editor von Members
 - [x] Test `tests/test_members.php`
 
+### 1.2.0 – Datum bei Spesen
+
+- [x] Spalte `hbaes_rk_spesen.datum` (Schema 12), Pflicht und im Reisezeitraum, bestehende Spesen bleiben ohne Datum
+- [x] Datum in Formular, Detailseite und PDF, Sortierung nach Datum, Prüfung bei Zeitraumänderungen
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -136,14 +141,18 @@ Stand: Version 1.1.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
-- [ ] Datum bei Spesen
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege in einem Unterverzeichnis je Mandant.
-- [ ] Frontpage Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung.
-- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung.
-- [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung.
-- [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung
-- [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung
-
+- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant.
+Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.
+Die Jeweiligen Gruppen sollen beim editieren des Mandanten gepflegt werden. Mandantenname
+im Rechtenamen. 
+- [ ] Frontpage Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Definition von eigenen Spesen Arten mit Kosten, konfigurierbar in jedem Mandanten.
+Zur Verfügung stellen als Auswahl. Beispiel: Druckkosten 0,1 € ..
+Alle Beträge in allen Feldern als 2 stellige Währungszahlen.
 

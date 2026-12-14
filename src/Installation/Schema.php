@@ -28,7 +28,7 @@ final class Schema {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '11';
+	public const SCHEMA_VERSION = '12';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -245,6 +245,7 @@ final class Schema {
 			"CREATE TABLE {$spesen} (
 				id int(11) NOT NULL AUTO_INCREMENT,
 				reise_id int(11) NOT NULL,
+				datum date DEFAULT NULL,
 				spesenart varchar(255) NOT NULL DEFAULT '',
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
 				beleg_id int(11) DEFAULT NULL,

@@ -184,7 +184,7 @@ final class Validierung {
 	}
 
 	/**
-	 * Validiert eine Spesenposition (Spesenart als Freitext, z. B. Startgeld; Beleg optional).
+	 * Validiert eine Spesenposition (Datum im Reisezeitraum, Spesenart als Freitext, z. B. Startgeld; Beleg optional).
 	 *
 	 * @param array<string, string> $eingabe Formularwerte.
 	 * @param object                $reise   Reise.
@@ -192,10 +192,14 @@ final class Validierung {
 	 */
 	public function spesen_validieren( array $eingabe, object $reise ) {
 		$fehler    = array();
+		$datum     = $this->datum_im_zeitraum( (string) ( $eingabe['datum'] ?? '' ), $reise );
 		$spesenart = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
 		$betrag    = $this->zahl( $eingabe['betrag'] ?? '' );
 		$beleg_id  = $this->beleg_pruefen( $eingabe['beleg_id'] ?? 0, (int) $reise->id );
 
+		if ( null === $datum ) {
+			$fehler[] = __( 'Das Datum muss innerhalb des Reisezeitraums liegen.', 'hbaes-reisekostenabrechnung' );
+		}
 		if ( '' === $spesenart ) {
 			$fehler[] = __( 'Bitte die Spesenart angeben (z. B. Startgeld).', 'hbaes-reisekostenabrechnung' );
 		}
@@ -211,6 +215,7 @@ final class Validierung {
 		}
 
 		return array(
+			'datum'     => $datum,
 			'spesenart' => $spesenart,
 			'betrag'    => round( $betrag, 2 ),
 			'beleg_id'  => $beleg_id,
