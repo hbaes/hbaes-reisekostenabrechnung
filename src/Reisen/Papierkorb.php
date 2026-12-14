@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Reisen;
 use Hbaes\Reisekosten\Belege\BelegService;
 use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use WP_Error;
 
@@ -48,16 +49,17 @@ final class Papierkorb {
 	) {}
 
 	/**
-	 * Gelöschte Reisen, zuletzt gelöschte zuerst, jeweils mit der Summe der mitgelöschten Positionen.
+	 * Gelöschte Reisen eines Mandanten, zuletzt gelöschte zuerst, jeweils mit der Summe der mitgelöschten Positionen.
 	 *
+	 * @param int $mandant Mandant.
 	 * @return object[] Reisen mit zusätzlichem Feld summe.
 	 */
-	public function papierkorb(): array {
+	public function papierkorb( int $mandant = MandantRepository::STANDARD ): array {
 		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$reisen = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE geloescht_am IS NOT NULL ORDER BY geloescht_am DESC, id DESC', $this->tabelle_reisen() )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE mandant_id = %d AND geloescht_am IS NOT NULL ORDER BY geloescht_am DESC, id DESC', $this->tabelle_reisen(), $mandant )
 		);
 
 		foreach ( (array) $reisen as $reise ) {
@@ -104,13 +106,14 @@ final class Papierkorb {
 	public function wiederherstellen( int $id, int $benutzer_id ) {
 		$wpdb = $this->db->wpdb;
 
-		if ( ! $this->rechte->darf_papierkorb( $benutzer_id ) ) {
-			return $this->fehler->zugriff_verweigert( 'Reise wiederherstellen', $id, $benutzer_id );
-		}
-
 		$reise = $this->reisen->holen( $id, true );
 		if ( null === $reise || null === $reise->geloescht_am ) {
 			return $this->fehler->nicht_gefunden();
+		}
+
+		// Recht im Mandanten der Reise.
+		if ( ! $this->rechte->darf_papierkorb( $benutzer_id, Berechtigungen::mandant_von( $reise ) ) ) {
+			return $this->fehler->zugriff_verweigert( 'Reise wiederherstellen', $id, $benutzer_id );
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

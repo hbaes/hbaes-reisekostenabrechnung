@@ -9,6 +9,7 @@ namespace Hbaes\Reisekosten\Reisen;
 
 use DateTimeImmutable;
 use Hbaes\Reisekosten\Belege\BelegRepository;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use WP_Error;
 
 // Direkten Aufruf der Datei verhindern.
@@ -126,7 +127,7 @@ final class Validierung {
 				$fehler[] = __( 'Bitte die gefahrenen Kilometer angeben.', 'hbaes-reisekostenabrechnung' );
 			} else {
 				$daten['kilometer'] = round( $km, 1 );
-				$daten              = array_merge( $daten, $this->berechnung->kilometergeld( $verkehrsmittel, $daten['kilometer'] ) );
+				$daten              = array_merge( $daten, $this->berechnung->kilometergeld( $verkehrsmittel, $daten['kilometer'], Berechtigungen::mandant_von( $reise ) ) );
 			}
 		} else {
 			$betrag = $this->zahl( $eingabe['betrag'] ?? '' );
@@ -201,7 +202,7 @@ final class Validierung {
 	 */
 	public function spesen_validieren( array $eingabe, object $reise ) {
 		$fehler      = array();
-		$im_zeitraum = $this->saetze->spesen_nur_im_reisezeitraum();
+		$im_zeitraum = $this->saetze->spesen_nur_im_reisezeitraum( Berechtigungen::mandant_von( $reise ) );
 		$datum_roh   = (string) ( $eingabe['datum'] ?? '' );
 		$datum       = $im_zeitraum ? $this->datum_im_zeitraum( $datum_roh, $reise ) : $this->datum( $datum_roh );
 		$wahl        = trim( sanitize_text_field( (string) ( $eingabe['spesenart_wahl'] ?? '' ) ) );
@@ -234,7 +235,7 @@ final class Validierung {
 				$daten['betrag'] = round( $betrag, 2 );
 			}
 		} else {
-			$art   = $this->spesenarten->finden( $wahl );
+			$art   = $this->spesenarten->finden( $wahl, Berechtigungen::mandant_von( $reise ) );
 			$menge = $this->zahl( $eingabe['menge'] ?? '' );
 
 			if ( null === $art ) {

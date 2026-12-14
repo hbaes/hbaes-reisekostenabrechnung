@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Mandanten\Anzeige;
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Installation\Backup;
 use Hbaes\Reisekosten\Rechte\Rollen;
@@ -36,10 +37,12 @@ final class Protokoll {
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param Log $log Protokoll.
+	 * @param Log     $log     Protokoll.
+	 * @param Anzeige $anzeige Aktiver Mandant und Überschriften.
 	 */
 	public function __construct(
 		private readonly Log $log,
+		private readonly Anzeige $anzeige,
 	) {}
 
 	/**
@@ -91,7 +94,13 @@ final class Protokoll {
 
 		delete_option( Backup::OPTION_WARNUNGEN );
 
-		$eintraege = $this->log->eintraege( self::ANZAHL );
+		// Einträge des aktiven Mandanten; übergreifende (Plugin, Backup, Rollen …) nur für den globalen Admin.
+		$mandanten = array( $this->anzeige->aktiv() );
+		if ( current_user_can( Rollen::CAP_MANDANTEN ) ) {
+			$mandanten[] = 0;
+		}
+		$eintraege = $this->log->eintraege( self::ANZAHL, $mandanten );
+		$titel     = $this->anzeige->ueberschrift( get_admin_page_title() );
 		$stufen    = array(
 			Log::INFO    => __( 'Info', 'hbaes-reisekostenabrechnung' ),
 			Log::WARNUNG => __( 'Warnung', 'hbaes-reisekostenabrechnung' ),

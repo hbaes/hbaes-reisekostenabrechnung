@@ -10,6 +10,8 @@ namespace Hbaes\Reisekosten\Reisen;
 use Hbaes\Reisekosten\Belege\BelegRepository;
 use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use WP_Error;
@@ -44,6 +46,8 @@ final class ReiseService {
 	 * @param Validierung     $validierung Prüfung der Eingaben.
 	 * @param BelegRepository $belege      Lesezugriff auf Belege.
 	 * @param Saetze          $saetze      Sätze und Einstellungen.
+	 * @param Kontext           $kontext     Aktiver Mandant.
+	 * @param MandantRepository $mandanten   Mandanten.
 	 */
 	public function __construct(
 		private readonly Datenbank $db,
@@ -55,10 +59,14 @@ final class ReiseService {
 		private readonly Validierung $validierung,
 		private readonly BelegRepository $belege,
 		private readonly Saetze $saetze,
+		private readonly Kontext $kontext,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
 	 * Legt eine Reise als Entwurf an und erzeugt die Verpflegungstage.
+	 *
+	 * Der Mandant kommt aus `mandant_id` in der Eingabe (Block, Formular), sonst gilt der aktive Mandant des Benutzers.
 	 *
 	 * @param array<string, string> $eingabe     Formularwerte.
 	 * @param int                   $benutzer_id Ersteller.
@@ -67,7 +75,10 @@ final class ReiseService {
 	public function anlegen( array $eingabe, int $benutzer_id ) {
 		$wpdb = $this->db->wpdb;
 
-		if ( ! user_can( $benutzer_id, Rollen::CAP_ERFASSEN ) ) {
+		$mandant = absint( $eingabe['mandant_id'] ?? 0 );
+		$mandant = $mandant > 0 ? $mandant : $this->kontext->aktiv( $benutzer_id );
+
+		if ( ! $this->mandanten->existiert( $mandant ) || ! $this->rechte->kann( $benutzer_id, Rollen::CAP_ERFASSEN, $mandant ) ) {
 			return $this->fehler->zugriff_verweigert( 'Reise anlegen', 0, $benutzer_id );
 		}
 
@@ -83,6 +94,7 @@ final class ReiseService {
 			array_merge(
 				$kopf,
 				array(
+					'mandant_id'   => $mandant,
 					'benutzer_id'  => $benutzer_id,
 					'status'       => Status::ENTWURF,
 					'erstellt_am'  => $jetzt,
@@ -102,7 +114,10 @@ final class ReiseService {
 		$this->log->info(
 			'reise',
 			sprintf( 'Reise #%d angelegt: %s (%s).', $id, $kopf['zweck'], $kopf['reiseziel'] ),
-			array( 'reise_id' => $id ) + $kopf
+			array(
+				'reise_id'   => $id,
+				'mandant_id' => $mandant,
+			) + $kopf
 		);
 
 		return $id;
@@ -136,7 +151,7 @@ final class ReiseService {
 
 		// Erfasste Positionen müssen im neuen Zeitraum liegen.
 		if ( $zeitraum_geaendert ) {
-			$ausserhalb = $this->positionen_ausserhalb( $id, substr( $kopf['beginn'], 0, 10 ), substr( $kopf['ende'], 0, 10 ) );
+			$ausserhalb = $this->positionen_ausserhalb( $id, substr( $kopf['beginn'], 0, 10 ), substr( $kopf['ende'], 0, 10 ), Berechtigungen::mandant_von( $reise ) );
 			if ( ! empty( $ausserhalb ) ) {
 				return new WP_Error(
 					'rk_zeitraum',
@@ -386,7 +401,8 @@ final class ReiseService {
 		$wpdb = $this->db->wpdb;
 
 		$tabelle = $this->db->tabelle( 'verpflegung' );
-		$soll    = $this->saetze->verpflegung_abrechnen() ? $this->berechnung->verpflegungstage( $reise->beginn, $reise->ende ) : array();
+		$mandant = Berechtigungen::mandant_von( $reise );
+		$soll    = $this->saetze->verpflegung_abrechnen( $mandant ) ? $this->berechnung->verpflegungstage( $reise->beginn, $reise->ende, $mandant ) : array();
 		$ist     = array();
 
 		foreach ( $this->reisen->positionen( 'verpflegung', (int) $reise->id ) as $tag ) {
@@ -404,7 +420,8 @@ final class ReiseService {
 				$vorhanden && $vorhanden->fruehstueck,
 				$vorhanden && $vorhanden->mittagessen,
 				$vorhanden && $vorhanden->abendessen,
-				$tag['pauschale']
+				$tag['pauschale'],
+				$mandant
 			);
 			$werte     = array(
 				'tagesart'  => $tag['tagesart'],
@@ -453,17 +470,19 @@ final class ReiseService {
 	 * werden. Eingereichte, entschiedene, erstattete und archivierte Reisen bleiben unverändert. Läuft nach einer Änderung
 	 * der Einstellungen (Plugin), deshalb ohne Rechteprüfung.
 	 *
-	 * @param int[]|null $nur Nur diese Reisen (null = alle Entwürfe; für Tests, die keine fremden Entwürfe ändern dürfen).
+	 * @param int[]|null $nur     Nur diese Reisen (null = alle Entwürfe; für Tests, die keine fremden Entwürfe ändern dürfen).
+	 * @param int        $mandant Mandant, dessen Einstellungen geändert wurden (nur seine Entwürfe).
 	 * @return int Anzahl der geänderten Entwürfe.
 	 */
-	public function entwuerfe_angleichen( ?array $nur = null ): int {
+	public function entwuerfe_angleichen( ?array $nur = null, int $mandant = MandantRepository::STANDARD ): int {
 		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				'SELECT id FROM %i WHERE status = %s AND archiviert_am IS NULL AND geloescht_am IS NULL',
+				'SELECT id FROM %i WHERE mandant_id = %d AND status = %s AND archiviert_am IS NULL AND geloescht_am IS NULL',
 				$this->db->tabelle( 'reisen' ),
+				$mandant,
 				Status::ENTWURF
 			)
 		);
@@ -473,7 +492,7 @@ final class ReiseService {
 		}
 
 		$geaendert       = array();
-		$uebernachtungen = $this->saetze->uebernachtungen_abrechnen();
+		$uebernachtungen = $this->saetze->uebernachtungen_abrechnen( $mandant );
 
 		$stand = fn( int $id ): array => array(
 			'summen'          => $this->reisen->summen( $id ),
@@ -513,11 +532,14 @@ final class ReiseService {
 				'reise',
 				sprintf(
 					'Entwürfe an die Einstellungen angepasst (Verpflegung %s, Übernachtungen %s): %s.',
-					$this->saetze->verpflegung_abrechnen() ? 'an' : 'aus',
+					$this->saetze->verpflegung_abrechnen( $mandant ) ? 'an' : 'aus',
 					$uebernachtungen ? 'an' : 'aus',
 					implode( ', ', array_map( static fn( $id ) => '#' . $id, array_keys( $geaendert ) ) )
 				),
-				array( 'summen' => $geaendert )
+				array(
+					'summen'     => $geaendert,
+					'mandant_id' => $mandant,
+				)
 			);
 		}
 
@@ -530,9 +552,10 @@ final class ReiseService {
 	 * @param int    $reise_id Reise-ID.
 	 * @param string $von      Y-m-d.
 	 * @param string $bis      Y-m-d.
+	 * @param int    $mandant  Mandant der Reise.
 	 * @return string[]
 	 */
-	private function positionen_ausserhalb( int $reise_id, string $von, string $bis ): array {
+	private function positionen_ausserhalb( int $reise_id, string $von, string $bis, int $mandant ): array {
 		$liste = array();
 
 		foreach ( $this->reisen->positionen( 'fahrtkosten', $reise_id ) as $fahrt ) {
@@ -550,7 +573,7 @@ final class ReiseService {
 
 		// Spesen nur, wenn die Einstellung sie auf den Reisezeitraum beschränkt. Spesen ohne Datum (vor Schema 12)
 		// hängen am Zeitraum nicht.
-		$spesen = $this->saetze->spesen_nur_im_reisezeitraum() ? $this->reisen->positionen( 'spesen', $reise_id ) : array();
+		$spesen = $this->saetze->spesen_nur_im_reisezeitraum( $mandant ) ? $this->reisen->positionen( 'spesen', $reise_id ) : array();
 		foreach ( $spesen as $spese ) {
 			if ( null !== $spese->datum && ( $spese->datum < $von || $spese->datum > $bis ) ) {
 				$liste[] = sprintf( 'Spesen am %s', mysql2date( 'd.m.Y', $spese->datum ) );

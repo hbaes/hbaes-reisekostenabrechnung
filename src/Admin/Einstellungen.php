@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Mandanten\Anzeige;
 use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Rechte\Rollen;
@@ -42,13 +43,42 @@ final class Einstellungen {
 	 * @param Saetze      $saetze      Pauschalen und km-Sätze.
 	 * @param Speicherort $speicherort Umzug der Ordner.
 	 * @param Spesenarten $spesenarten Vordefinierte Spesenarten.
+	 * @param Anzeige     $anzeige     Aktiver Mandant (dessen Einstellungen bearbeitet werden).
 	 */
 	public function __construct(
 		private readonly Pfade $pfade,
 		private readonly Saetze $saetze,
 		private readonly Speicherort $speicherort,
 		private readonly Spesenarten $spesenarten,
+		private readonly Anzeige $anzeige,
 	) {}
+
+	/**
+	 * Mandant, dessen Einstellungen die Seite bearbeitet: der aktive Mandant des Benutzers.
+	 *
+	 * @return int
+	 */
+	public function mandant(): int {
+		return $this->anzeige->aktiv();
+	}
+
+	/**
+	 * Name der Sätze-Option des Mandanten.
+	 *
+	 * @return string
+	 */
+	private function saetze_option(): string {
+		return Saetze::option( $this->mandant() );
+	}
+
+	/**
+	 * Name der Spesenarten-Option des Mandanten.
+	 *
+	 * @return string
+	 */
+	private function spesen_option(): string {
+		return Spesenarten::option( $this->mandant() );
+	}
 
 	/**
 	 * Leere Zeilen für neue Spesenarten unter der Liste.
@@ -75,6 +105,7 @@ final class Einstellungen {
 	 */
 	private function abschnitte(): array {
 		return array(
+			'mandant'            => __( 'Mandant', 'hbaes-reisekostenabrechnung' ),
 			'kostenarten'        => __( 'Abgerechnete Kostenarten', 'hbaes-reisekostenabrechnung' ),
 			'verpflegung'        => __( 'Verpflegungspauschalen (Inland)', 'hbaes-reisekostenabrechnung' ),
 			'kuerzung'           => __( 'Kürzung bei gestellten Mahlzeiten', 'hbaes-reisekostenabrechnung' ),
@@ -161,6 +192,14 @@ final class Einstellungen {
 				'max'       => null,
 				'hinweis'   => '',
 			),
+			'mandant_in_ueberschrift'     => array(
+				'label'     => __( 'Name in Überschriften', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'mandant',
+				'einheit'   => __( 'Mandantenname in den Überschriften anzeigen', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Z. B. „Meine Reisen – Musterverein“. Den Namen ändert der Admin aller Mandanten unter Reisekosten → Mandanten.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
 			'spesen_nur_im_reisezeitraum' => array(
 				'label'     => __( 'Datum im Reisezeitraum', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'spesen',
@@ -218,7 +257,7 @@ final class Einstellungen {
 	public function einstellungen_registrieren(): void {
 		register_setting(
 			self::GRUPPE,
-			Saetze::OPTION,
+			$this->saetze_option(),
 			array(
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'bereinigen' ),
@@ -230,7 +269,7 @@ final class Einstellungen {
 		// Zweite Option derselben Gruppe: Liste der vordefinierten Spesenarten.
 		register_setting(
 			self::GRUPPE,
-			Spesenarten::OPTION,
+			$this->spesen_option(),
 			array(
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'spesenarten_bereinigen' ),
@@ -271,7 +310,8 @@ final class Einstellungen {
 	 * leerem Namen wird beim Speichern entfernt. „Sonstige“ ist fest eingebaut und steht nur als Hinweis darüber.
 	 */
 	public function spesenarten_ausgeben(): void {
-		$arten = $this->spesenarten->alle();
+		$option = $this->spesen_option();
+		$arten  = $this->spesenarten->alle( $this->mandant() );
 		for ( $i = 0; $i < self::LEERE_ZEILEN; $i++ ) {
 			$arten[] = array(
 				'name'  => '',
@@ -293,7 +333,7 @@ final class Einstellungen {
 	 */
 	public function spesenarten_bereinigen( $eingabe ): array {
 		if ( ! is_array( $eingabe ) ) {
-			return $this->spesenarten->alle();
+			return $this->spesenarten->alle( $this->mandant() );
 		}
 
 		$zeilen = isset( $eingabe['zeilen'] ) && is_array( $eingabe['zeilen'] ) ? $eingabe['zeilen'] : $eingabe;
@@ -331,7 +371,7 @@ final class Einstellungen {
 
 		if ( ! empty( $fehler ) ) {
 			add_settings_error(
-				Spesenarten::OPTION,
+				$this->spesen_option(),
 				'hbaes_rk_spesenarten',
 				sprintf(
 					/* translators: %s: Liste der Spesenarten. */
@@ -350,7 +390,7 @@ final class Einstellungen {
 	 * @return array<string, float>
 	 */
 	private function saetze(): array {
-		$gespeichert = get_option( Saetze::OPTION, array() );
+		$gespeichert = get_option( $this->saetze_option(), array() );
 
 		return array_merge(
 			$this->saetze->standard(),
@@ -372,7 +412,7 @@ final class Einstellungen {
 			printf(
 				'<input type="hidden" name="%2$s[%3$s]" value="0"><label><input type="checkbox" id="%1$s" name="%2$s[%3$s]" value="1"%4$s> %5$s</label>',
 				esc_attr( $args['label_for'] ),
-				esc_attr( Saetze::OPTION ),
+				esc_attr( $this->saetze_option() ),
 				esc_attr( $schluessel ),
 				checked( (float) $wert > 0, true, false ),
 				esc_html( $feld['einheit'] )
@@ -420,7 +460,7 @@ final class Einstellungen {
 			$zahlenfeld = sprintf(
 				'<input type="number" id="%1$s" name="%2$s[%3$s]" value="%4$s" min="0"%5$s step="0.01" class="small-text" aria-label="%6$s"> %7$s',
 				esc_attr( $option['id'] ),
-				esc_attr( Saetze::OPTION ),
+				esc_attr( $this->saetze_option() ),
 				esc_attr( $option['feld'] ),
 				esc_attr( number_format( (float) $saetze[ $option['feld'] ], 2, '.', '' ) ),
 				$option['max'],
@@ -429,7 +469,7 @@ final class Einstellungen {
 			);
 			printf(
 				'<label style="display:block;margin-bottom:.4em"><input type="radio" name="%1$s[%2$s]" value="%3$s"%4$s> %5$s</label>',
-				esc_attr( Saetze::OPTION ),
+				esc_attr( $this->saetze_option() ),
 				esc_attr( $basis . '_in_euro' ),
 				esc_attr( (string) $wert ),
 				checked( $option['aktiv'], true, false ),
@@ -452,7 +492,7 @@ final class Einstellungen {
 		printf(
 			'<input type="number" id="%1$s" name="%2$s[%3$s]" value="%4$s" min="0"%5$s step="0.01" class="small-text"> %6$s',
 			esc_attr( $args['label_for'] ),
-			esc_attr( Saetze::OPTION ),
+			esc_attr( $this->saetze_option() ),
 			esc_attr( $schluessel ),
 			esc_attr( number_format( (float) $wert, 2, '.', '' ) ),
 			null !== $feld['max'] ? ' max="' . esc_attr( (string) $feld['max'] ) . '"' : '',
@@ -498,7 +538,7 @@ final class Einstellungen {
 
 		if ( ! empty( $fehler ) ) {
 			add_settings_error(
-				Saetze::OPTION,
+				$this->saetze_option(),
 				'hbaes_rk_ungueltig',
 				sprintf(
 					/* translators: %s: Liste der Feldnamen. */
@@ -547,6 +587,9 @@ final class Einstellungen {
 		if ( ! current_user_can( Rollen::CAP_VERWALTEN ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ) );
 		}
+
+		$titel = $this->anzeige->ueberschrift( get_admin_page_title(), $this->mandant() );
+		$name  = $this->anzeige->name( $this->mandant() );
 
 		$this->vorlage( 'einstellungen/seite-ausgeben', get_defined_vars() );
 	}

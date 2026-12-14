@@ -8,6 +8,8 @@
 namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\Anzeige;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Archiv;
@@ -54,12 +56,16 @@ final class Uebersicht {
 	 * @param Berechtigungen  $rechte Rechteprüfung.
 	 * @param ReiseRepository $reisen Lesezugriff auf Reisen und Positionen.
 	 * @param Archiv          $archiv Jahresabschluss.
+	 * @param Anzeige         $anzeige Aktiver Mandant und Überschriften.
+	 * @param MandantRepository $mandanten Mandanten (Name im CSV).
 	 */
 	public function __construct(
 		private readonly Log $log,
 		private readonly Berechtigungen $rechte,
 		private readonly ReiseRepository $reisen,
 		private readonly Archiv $archiv,
+		private readonly Anzeige $anzeige,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -97,7 +103,7 @@ final class Uebersicht {
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
-		printf( '<h1>%s</h1>', esc_html__( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ) );
+		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ) ) ) );
 		echo '<p class="description">' . esc_html__( 'Alle Reisen, die du einsehen darfst. Archivierte Reisen findest du im Archiv.', 'hbaes-reisekostenabrechnung' ) . '</p>';
 
 		$this->filterformular( self::SLUG, $filter, $this->reisen->filter_werte( $uid, false ), array_keys( Status::bezeichnungen() ) );
@@ -116,7 +122,7 @@ final class Uebersicht {
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
-		printf( '<h1>%s</h1>', esc_html__( 'Archiv', 'hbaes-reisekostenabrechnung' ) );
+		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Archiv', 'hbaes-reisekostenabrechnung' ) ) ) );
 
 		if ( $this->rechte->darf_archivieren( $uid ) ) {
 			$this->jahresabschluss();
@@ -133,7 +139,7 @@ final class Uebersicht {
 	 * Abschnitt Jahresabschluss: archivierbare Jahre mit Vorschau und Button.
 	 */
 	private function jahresabschluss(): void {
-		$kandidaten = array_filter( $this->archiv->archiv_kandidaten(), static fn( array $werte ): bool => $werte['archivierbar'] > 0 );
+		$kandidaten = array_filter( $this->archiv->archiv_kandidaten( $this->anzeige->aktiv() ), static fn( array $werte ): bool => $werte['archivierbar'] > 0 );
 		$aktuell    = (int) wp_date( 'Y' );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Jahresabschluss', 'hbaes-reisekostenabrechnung' ) );
@@ -153,7 +159,7 @@ final class Uebersicht {
 	 * @param int $uid Benutzer.
 	 */
 	private function archivjahre( int $uid ): void {
-		$jahre   = $this->archiv->archivjahre();
+		$jahre   = $this->archiv->archivjahre( $this->anzeige->aktiv() );
 		$oeffnen = $this->rechte->darf_archiv_oeffnen( $uid );
 
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Jahre', 'hbaes-reisekostenabrechnung' ) );
@@ -229,7 +235,7 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archivieren_' . $jahr );
 
-		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id() );
+		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id(), $this->anzeige->aktiv() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Anzahl, 2: Jahr. */
@@ -245,7 +251,7 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archiv_oeffnen_' . $jahr );
 
-		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id() );
+		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id(), $this->anzeige->aktiv() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Jahr, 2: Anzahl. */
@@ -267,7 +273,8 @@ final class Uebersicht {
 		$filter  = $this->filter();
 		$uid     = get_current_user_id();
 
-		$dateiname = 'reisekosten-' . $bereich;
+		$mandant   = $this->anzeige->aktiv();
+		$dateiname = 'reisekosten-' . sanitize_title( $this->mandanten->name( $mandant ) ) . '-' . $bereich;
 		foreach ( array( 'jahr', 'status' ) as $feld ) {
 			if ( ! empty( $filter[ $feld ] ) ) {
 				$dateiname .= '-' . $filter[ $feld ];
@@ -286,6 +293,7 @@ final class Uebersicht {
 			$ausgabe,
 			array(
 				__( 'Nr.', 'hbaes-reisekostenabrechnung' ),
+				__( 'Mandant', 'hbaes-reisekostenabrechnung' ),
 				__( 'Antragsteller', 'hbaes-reisekostenabrechnung' ),
 				__( 'Reisezweck', 'hbaes-reisekostenabrechnung' ),
 				__( 'Reiseziel', 'hbaes-reisekostenabrechnung' ),
@@ -311,6 +319,7 @@ final class Uebersicht {
 		);
 
 		$bezeichnungen = Status::bezeichnungen();
+		$mandant_name  = $this->csv_text( $this->mandanten->name( $mandant ) );
 		$anzahl        = 0;
 		$summe         = 0.0;
 		foreach ( $this->reisen->export_zeilen( $filter, $uid, 'archiv' === $bereich ) as $reise ) {
@@ -318,6 +327,7 @@ final class Uebersicht {
 				$ausgabe,
 				array(
 					(int) $reise->id,
+					$mandant_name,
 					$this->csv_text( $this->benutzername( (int) $reise->benutzer_id ) ),
 					$this->csv_text( (string) $reise->zweck ),
 					$this->csv_text( (string) $reise->reiseziel ),
@@ -350,7 +360,7 @@ final class Uebersicht {
 		$this->log->info(
 			'export',
 			sprintf( 'CSV-Export %s: %d Reise(n), Summe %s €.', 'archiv' === $bereich ? 'Archiv' : 'Übersicht', $anzahl, number_format( $summe, 2, ',', '.' ) ),
-			array_filter( array_diff_key( $filter, array( 'paged' => 1 ) ) )
+			array_filter( array_diff_key( $filter, array( 'paged' => 1 ) ) ) + array( 'mandant_id' => $mandant )
 		);
 		exit;
 	}

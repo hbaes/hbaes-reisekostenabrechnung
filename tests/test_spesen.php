@@ -294,7 +294,7 @@ $csv    = wp_remote_retrieve_body(
 	)
 );
 $zeilen = array_map( fn( $l ) => str_getcsv( $l, ';', '"', '' ), array_filter( explode( "\n", preg_replace( '/^\xEF\xBB\xBF/', '', str_replace( "\r", '', $csv ) ) ) ) );
-$t( 'CSV: Spalte Spesen 34,50, Summe 34,50', isset( $zeilen[1] ) && 'Spesen (EUR)' === $zeilen[0][20] && '34,50' === $zeilen[1][20] && '34,50' === $zeilen[1][21], implode( '|', $zeilen[1] ?? array() ) );
+$t( 'CSV: Spalte Spesen 34,50, Summe 34,50', isset( $zeilen[1] ) && 'Spesen (EUR)' === $zeilen[0][21] && '34,50' === $zeilen[1][21] && '34,50' === $zeilen[1][22], implode( '|', $zeilen[1] ?? array() ) );
 
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r, 'erstattet', $ab, '', array( 'erstattet_auf' => 'ueberweisung' ) );
 $k = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archiv_kandidaten();

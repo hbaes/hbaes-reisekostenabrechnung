@@ -9,6 +9,8 @@ namespace Hbaes\Reisekosten\Pdf;
 
 use Hbaes\Reisekosten\Belege\BelegRepository;
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Reisen\Berechnung;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -39,6 +41,7 @@ final class PdfErzeuger {
 	 * @param BelegRepository $belege     Lesezugriff auf Belege.
 	 * @param PdfAnlagen      $anlagen    Belege als Anlage im PDF.
 	 * @param Saetze          $saetze     Einstellungen (abgerechnete Kostenarten).
+	 * @param MandantRepository $mandanten Name des Mandanten im Kopf.
 	 */
 	public function __construct(
 		private readonly Log $log,
@@ -47,6 +50,7 @@ final class PdfErzeuger {
 		private readonly BelegRepository $belege,
 		private readonly PdfAnlagen $anlagen,
 		private readonly Saetze $saetze,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -74,7 +78,7 @@ final class PdfErzeuger {
 		$pdf->SetAuthor( $this->benutzername( (int) $reise->benutzer_id ), true );
 		$pdf->SetCreator( 'Reisekostenabrechnung (WordPress)', true );
 
-		$pdf->kopf_links    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$pdf->kopf_links    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) . ' – ' . $this->mandanten->name( Berechtigungen::mandant_von( $reise ) );
 		$pdf->kopf_rechts   = sprintf( 'Reisekostenabrechnung #%d', $id );
 		$pdf->fuss_links    = sprintf( 'Erstellt am %s von %s', wp_date( 'd.m.Y H:i' ), $this->benutzername( get_current_user_id() ) );
 		$pdf->wasserzeichen = match ( $reise->status ) {
@@ -166,7 +170,8 @@ final class PdfErzeuger {
 			array( 'Beginn', mysql2date( 'd.m.Y, H:i', $reise->beginn ) . ' Uhr' ),
 			array( 'Ende', mysql2date( 'd.m.Y, H:i', $reise->ende ) . ' Uhr' ),
 			array( 'Dauer', $this->berechnung->dauer_text( $this->reisen->dauer( $reise ) ) ),
-			array( 'Reise-Nr.', '#' . (int) $reise->id )
+			array( 'Reise-Nr.', '#' . (int) $reise->id ),
+			array( 'Mandant', $this->mandanten->name( Berechtigungen::mandant_von( $reise ) ) )
 		);
 		if ( '' !== trim( (string) $reise->bemerkung ) ) {
 			$felder[] = array( 'Bemerkung', (string) $reise->bemerkung );
@@ -255,7 +260,7 @@ final class PdfErzeuger {
 		$zeilen     = array();
 
 		// Nicht abgerechnet und keine Tage: Abschnitt weglassen.
-		if ( empty( $tage ) && ! $this->saetze->verpflegung_abrechnen() ) {
+		if ( empty( $tage ) && ! $this->saetze->verpflegung_abrechnen( $this->mandanten->mandant_der_reise( $id ) ) ) {
 			return;
 		}
 
@@ -339,7 +344,7 @@ final class PdfErzeuger {
 		$zeilen  = array();
 
 		// Nicht abgerechnet und keine Übernachtungen: Abschnitt weglassen.
-		if ( empty( $naechte ) && ! $this->saetze->uebernachtungen_abrechnen() ) {
+		if ( empty( $naechte ) && ! $this->saetze->uebernachtungen_abrechnen( $this->mandanten->mandant_der_reise( $id ) ) ) {
 			return;
 		}
 
@@ -469,8 +474,8 @@ final class PdfErzeuger {
 					array(
 						array( 'Fahrtkosten', $this->geld( $summen['fahrtkosten'] ) ),
 						// Nicht abgerechnete Kostenarten nur, wenn die Reise noch Beträge dazu hat.
-						$this->saetze->verpflegung_abrechnen() || $summen['verpflegung'] > 0 ? array( 'Verpflegungsmehraufwand', $this->geld( $summen['verpflegung'] ) ) : null,
-						$this->saetze->uebernachtungen_abrechnen() || $summen['uebernachtungen'] > 0 ? array( 'Übernachtungen', $this->geld( $summen['uebernachtungen'] ) ) : null,
+						$this->saetze->verpflegung_abrechnen( $this->mandanten->mandant_der_reise( $id ) ) || $summen['verpflegung'] > 0 ? array( 'Verpflegungsmehraufwand', $this->geld( $summen['verpflegung'] ) ) : null,
+						$this->saetze->uebernachtungen_abrechnen( $this->mandanten->mandant_der_reise( $id ) ) || $summen['uebernachtungen'] > 0 ? array( 'Übernachtungen', $this->geld( $summen['uebernachtungen'] ) ) : null,
 						array( 'Spesen', $this->geld( $summen['spesen'] ) ),
 					)
 				)

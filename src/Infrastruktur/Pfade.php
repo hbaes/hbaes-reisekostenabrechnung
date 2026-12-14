@@ -42,6 +42,16 @@ final class Pfade {
 	}
 
 	/**
+	 * Unterordner eines Mandanten im Beleg- bzw. Backup-Ordner, z. B. „m2/“ (relativ, mit abschließendem Slash).
+	 *
+	 * @param int $mandant Mandanten-ID.
+	 * @return string
+	 */
+	public static function mandanten_ordner( int $mandant ): string {
+		return 'm' . $mandant . '/';
+	}
+
+	/**
 	 * Liest einen Ordner aus einer Konstante (relative Angaben gelten ab ABSPATH).
 	 *
 	 * @param string $name Name der Konstante.

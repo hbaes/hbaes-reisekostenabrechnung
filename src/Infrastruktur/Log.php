@@ -78,19 +78,27 @@ final class Log {
 	public function schreiben( string $stufe, string $bereich, string $nachricht, array $kontext = array() ): void {
 		$wpdb = $this->db->wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$wpdb->insert(
-			$this->db->tabelle( Datenbank::TABELLE_LOG ),
-			array(
-				'zeitpunkt'   => current_time( 'mysql', true ),
-				'stufe'       => $stufe,
-				'bereich'     => $bereich,
-				'nachricht'   => $nachricht,
-				'kontext'     => empty( $kontext ) ? null : wp_json_encode( $kontext, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
-				'benutzer_id' => get_current_user_id(),
-			),
-			array( '%s', '%s', '%s', '%s', '%s', '%d' )
+		$tabelle = $this->db->tabelle( Datenbank::TABELLE_LOG );
+		$zeile   = array(
+			'zeitpunkt'   => current_time( 'mysql', true ),
+			'stufe'       => $stufe,
+			'bereich'     => $bereich,
+			'nachricht'   => $nachricht,
+			'kontext'     => empty( $kontext ) ? null : wp_json_encode( $kontext, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+			'benutzer_id' => get_current_user_id(),
+			'mandant_id'  => $this->mandant( $kontext ),
 		);
+
+		// Vor dem Schema-Update auf Version 14 fehlt die Spalte mandant_id: dann ohne sie schreiben.
+		$wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$ok = $wpdb->insert( $tabelle, $zeile, array( '%s', '%s', '%s', '%s', '%s', '%d', '%d' ) );
+		$wpdb->suppress_errors( false );
+		if ( false === $ok ) {
+			unset( $zeile['mandant_id'] );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$wpdb->insert( $tabelle, $zeile, array( '%s', '%s', '%s', '%s', '%s', '%d' ) );
+		}
 
 		if ( $wpdb->insert_id ) {
 			/**
@@ -102,6 +110,26 @@ final class Log {
 			 */
 			do_action( 'hbaes_reisekosten_protokolliert', (int) $wpdb->insert_id, $stufe, $bereich );
 		}
+	}
+
+	/**
+	 * Mandant eines Eintrags: mandant_id aus dem Kontext, sonst der Mandant der Reise (reise_id), sonst 0 (übergreifend).
+	 *
+	 * @param array<string, mixed> $kontext Kontext.
+	 * @return int
+	 */
+	private function mandant( array $kontext ): int {
+		if ( isset( $kontext['mandant_id'] ) && is_numeric( $kontext['mandant_id'] ) ) {
+			return (int) $kontext['mandant_id'];
+		}
+
+		if ( ! empty( $kontext['reise_id'] ) && is_numeric( $kontext['reise_id'] ) ) {
+			$wpdb = $this->db->wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT mandant_id FROM %i WHERE id = %d', $this->db->tabelle( 'reisen' ), (int) $kontext['reise_id'] ) );
+		}
+
+		return 0;
 	}
 
 	/**
@@ -140,20 +168,35 @@ final class Log {
 	/**
 	 * Neueste Einträge zuerst.
 	 *
-	 * @param int $anzahl Maximale Anzahl.
+	 * @param int        $anzahl    Maximale Anzahl.
+	 * @param int[]|null $mandanten Nur Einträge dieser Mandanten (0 = übergreifend), null = alle.
 	 * @return object[]
 	 */
-	public function eintraege( int $anzahl = 200 ): array {
+	public function eintraege( int $anzahl = 200, ?array $mandanten = null ): array {
 		$wpdb = $this->db->wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( null === $mandanten ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return $wpdb->get_results(
+				$wpdb->prepare(
+					// Nach Zeitpunkt, da wiederhergestellte Einträge ihre alten IDs behalten.
+					'SELECT * FROM %i ORDER BY zeitpunkt DESC, id DESC LIMIT %d',
+					$this->db->tabelle( Datenbank::TABELLE_LOG ),
+					$anzahl
+				)
+			);
+		}
+
+		$mandanten = empty( $mandanten ) ? array( -1 ) : array_map( 'intval', $mandanten );
+		$liste     = implode( ', ', array_fill( 0, count( $mandanten ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterliste ist fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				// Nach Zeitpunkt, da wiederhergestellte Einträge ihre alten IDs behalten.
-				'SELECT * FROM %i ORDER BY zeitpunkt DESC, id DESC LIMIT %d',
-				$this->db->tabelle( Datenbank::TABELLE_LOG ),
-				$anzahl
+				"SELECT * FROM %i WHERE mandant_id IN ( $liste ) ORDER BY zeitpunkt DESC, id DESC LIMIT %d",
+				array_merge( array( $this->db->tabelle( Datenbank::TABELLE_LOG ) ), $mandanten, array( $anzahl ) )
 			)
 		);
+		// phpcs:enable
 	}
 }

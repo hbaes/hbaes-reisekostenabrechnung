@@ -15,12 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<h1><?php echo esc_html( $reise ? __( 'Reise bearbeiten', 'hbaes-reisekostenabrechnung' ) : __( 'Neue Reise', 'hbaes-reisekostenabrechnung' ) ); ?></h1>
+<h1><?php echo esc_html( $titel ); ?></h1>
 <p><?php echo esc_html( $hinweis ); ?></p>
 
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="hbaes_rk_reise_speichern">
 	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) ( $reise->id ?? 0 ) ); ?>">
+	<input type="hidden" name="mandant_id" value="<?php echo esc_attr( (string) $mandant ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_reise_speichern' ); ?>
 	<?php $this->ziel_feld(); ?>
 	<table class="form-table" role="presentation">

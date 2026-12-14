@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Reisen;
 use Generator;
 use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 
 // Direkten Aufruf der Datei verhindern.
@@ -73,11 +74,24 @@ final class ReiseRepository {
 	/**
 	 * Reisen eines Benutzers, neueste zuerst.
 	 *
-	 * @param int $benutzer_id Benutzer.
+	 * @param int      $benutzer_id Benutzer.
+	 * @param int|null $mandant     Nur Reisen dieses Mandanten (null = alle).
 	 * @return object[]
 	 */
-	public function fuer_benutzer( int $benutzer_id ): array {
+	public function fuer_benutzer( int $benutzer_id, ?int $mandant = null ): array {
 		$wpdb = $this->db->wpdb;
+
+		if ( null !== $mandant ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE benutzer_id = %d AND mandant_id = %d AND geloescht_am IS NULL ORDER BY beginn DESC, id DESC',
+					$this->db->tabelle( 'reisen' ),
+					$benutzer_id,
+					$mandant
+				)
+			);
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_results(
@@ -97,9 +111,10 @@ final class ReiseRepository {
 	 * @param string   $sortierung      Spalte für die Sortierung: eingereicht_am, entschieden_am oder erstattet_am.
 	 * @param bool     $absteigend      Neueste zuerst.
 	 * @param int      $limit           Höchstzahl.
+	 * @param int      $mandant         Mandant.
 	 * @return object[]
 	 */
-	public function nach_status( array $status, int $ausser_benutzer, string $sortierung = 'eingereicht_am', bool $absteigend = false, int $limit = 200 ): array {
+	public function nach_status( array $status, int $ausser_benutzer, string $sortierung = 'eingereicht_am', bool $absteigend = false, int $limit = 200, int $mandant = MandantRepository::STANDARD ): array {
 		$wpdb = $this->db->wpdb;
 
 		$status = array_values( array_filter( $status, array( Status::class, 'ist_gueltig' ) ) );
@@ -113,8 +128,8 @@ final class ReiseRepository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalter und Richtung sind fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM %i WHERE status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
-				array_merge( array( $this->db->tabelle( 'reisen' ) ), $status, array( $ausser_benutzer, $sortierung, $limit ) )
+				"SELECT * FROM %i WHERE mandant_id = %d AND status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
+				array_merge( array( $this->db->tabelle( 'reisen' ), $mandant ), $status, array( $ausser_benutzer, $sortierung, $limit ) )
 			)
 		);
 		// phpcs:enable
@@ -125,16 +140,18 @@ final class ReiseRepository {
 	 *
 	 * @param string $status          Status-Wert.
 	 * @param int    $ausser_benutzer Reisen dieses Benutzers nicht zählen.
+	 * @param int    $mandant         Mandant.
 	 * @return int
 	 */
-	public function anzahl_nach_status( string $status, int $ausser_benutzer ): int {
+	public function anzahl_nach_status( string $status, int $ausser_benutzer, int $mandant = MandantRepository::STANDARD ): int {
 		$wpdb = $this->db->wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE status = %s AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL',
+				'SELECT COUNT(*) FROM %i WHERE mandant_id = %d AND status = %s AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL',
 				$this->db->tabelle( 'reisen' ),
+				$mandant,
 				$status,
 				$ausser_benutzer
 			)

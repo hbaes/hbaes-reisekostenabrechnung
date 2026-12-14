@@ -42,7 +42,7 @@ $neu_lesen = function (): array {
 
 // Schema.
 $spalten = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ) ) );
-$t( 'Schema 13: Spalten menge und einzelpreis', '13' === get_option( 'hbaes_reisekosten_schema_version' ) && in_array( 'menge', $spalten, true ) && in_array( 'einzelpreis', $spalten, true ) );
+$t( 'Schema 13+: Spalten menge und einzelpreis', (int) get_option( 'hbaes_reisekosten_schema_version' ) >= 13 && in_array( 'menge', $spalten, true ) && in_array( 'einzelpreis', $spalten, true ) );
 
 // Bereinigen.
 $sauber = rk( \Hbaes\Reisekosten\Admin\Einstellungen::class )->spesenarten_bereinigen(

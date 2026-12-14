@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Mandanten\Anzeige;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Papierkorb;
 
@@ -32,9 +33,11 @@ final class PapierkorbSeite {
 	 * Abhängigkeiten kommen über den Container.
 	 *
 	 * @param Papierkorb $papierkorb Gelöschte Reisen.
+	 * @param Anzeige    $anzeige    Aktiver Mandant und Überschriften.
 	 */
 	public function __construct(
 		private readonly Papierkorb $papierkorb,
+		private readonly Anzeige $anzeige,
 	) {}
 
 	/**
@@ -50,7 +53,8 @@ final class PapierkorbSeite {
 	public function seite_ausgeben(): void {
 		$this->darf_oder_sterben( Rollen::CAP_VERWALTEN );
 
-		$reisen = $this->papierkorb->papierkorb();
+		$reisen = $this->papierkorb->papierkorb( $this->anzeige->aktiv() );
+		$titel  = $this->anzeige->ueberschrift( __( 'Papierkorb', 'hbaes-reisekostenabrechnung' ) );
 
 		$this->vorlage( 'papierkorb-seite/seite-ausgeben', get_defined_vars() );
 	}

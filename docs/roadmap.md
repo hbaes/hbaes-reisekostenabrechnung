@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.7.0.
+Stand: Version 2.0.0.
 
 ## Erledigt
 
@@ -146,6 +146,16 @@ Stand: Version 1.7.0.
 - [x] Gemeinsame Vorlagen für Backend und Frontend, Rücksprung nach dem POST über `rk_ziel`
 - [x] Test `tests/test_bloecke.php`
 
+### 2.0.0 – Mandanten
+
+- [x] Mandanten mit eigenen Reisen, Einstellungen (Pauschalen, km-Sätze, Kürzungen, Spesenarten, Schalter, E-Mails), Rollen, Rechten, Belegen, Backups und Protokoll
+- [x] Standard-Mandant „Standard“ (umbenennbar), bestehende Daten und Rollen gehören dazu; bisheriger Reisekosten-Admin wird Admin aller Mandanten
+- [x] Seite *Mandanten*: anlegen, umbenennen, leere löschen, Benutzer den Rollen zuordnen (Gruppenpflege), Backup und Wiederherstellung je Mandant
+- [x] Rechtekennung mit Mandanten-ID, Mandantenname in Rollen, Rechtegruppen (Members), Überschriften (abschaltbar), PDF, CSV und E-Mails
+- [x] Admin-Rolle je Mandant und globale Admin-Rolle über alle Mandanten
+- [x] Aktiver Mandant je Benutzer mit Umschalter; Mandantenauswahl in den Blöcken „Erfassung“ und „Meine Reisen“
+- [x] Test `tests/test_mandanten.php`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -158,7 +168,7 @@ Stand: Version 1.7.0.
 
 ### Vor dem Livegang
 
-- [ ] Auf einer Testumgebung mit **MariaDB** testen (lokal läuft alles nur auf SQLite), vor allem die Migration auf Schema 9
+- [ ] Auf einer Testumgebung mit **MariaDB** testen (lokal läuft alles nur auf SQLite), vor allem die Migrationen auf Schema 9 und 14 (Mandanten)
 - [ ] Pauschalen und km-Sätze fachlich prüfen und ggf. unter *Einstellungen* anpassen
 - [ ] `HBAES_REISEKOSTEN_BELEGE_DIR` (und optional `HBAES_REISEKOSTEN_BACKUP_DIR`) in der `wp-config.php` des Live-Servers auf einen Ordner außerhalb des Webroots setzen
 - [ ] Rollen an die echten Benutzer vergeben (Nutzer, Genehmiger, Abrechnung, Reisekosten-Admin)
@@ -175,11 +185,6 @@ Stand: Version 1.7.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant. In den Einstellungen soll der Mandant konfiguriert werden können. Auch die neue Option ob der Mandantenname in den Überschriften angezeigt wird (default: ja) 
-Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.
-Die Jeweiligen Gruppen sollen beim editieren des Mandanten gepflegt werden. Mandantenname
-im Rechtenamen. 
-- [ ] Mandantenauswahl in den Blöcken „Erfassung“ und „Meine Reisen“ (Blöcke selbst seit 1.7.0, Mandanten gibt es noch nicht)
 - [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.

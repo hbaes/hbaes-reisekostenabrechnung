@@ -8,6 +8,9 @@
 namespace Hbaes\Reisekosten\Frontend;
 
 use Hbaes\Reisekosten\Admin\ReisenSeite;
+use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use WP_Post;
 
@@ -36,10 +39,16 @@ final class Bloecke {
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param ReisenSeite $seite Ansichten der Reisen (Vorlagen wie im Backend).
+	 * @param ReisenSeite       $seite     Ansichten der Reisen (Vorlagen wie im Backend).
+	 * @param Berechtigungen    $rechte    Rechte im Mandanten des Blocks.
+	 * @param Kontext           $kontext   Aktiver Mandant (wenn der Block keinen festlegt).
+	 * @param MandantRepository $mandanten Mandanten (Auswahl im Editor).
 	 */
 	public function __construct(
 		private readonly ReisenSeite $seite,
+		private readonly Berechtigungen $rechte,
+		private readonly Kontext $kontext,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -63,6 +72,21 @@ final class Bloecke {
 		);
 		wp_set_script_translations( 'hbaes-rk-bloecke', 'hbaes-reisekostenabrechnung', HBAES_REISEKOSTEN_DIR . 'languages' );
 
+		// Mandanten für die Auswahl im Editor (nur ID und Name, erst beim Laden des Editors abgefragt).
+		add_action(
+			'enqueue_block_editor_assets',
+			function (): void {
+				$liste = array();
+				foreach ( $this->mandanten->alle() as $id => $mandant ) {
+					$liste[] = array(
+						'id'   => (int) $id,
+						'name' => (string) $mandant->name,
+					);
+				}
+				wp_add_inline_script( 'hbaes-rk-bloecke', 'window.hbaesRkMandanten = ' . wp_json_encode( $liste ) . ';', 'before' );
+			}
+		);
+
 		// Dasselbe Skript wie im Backend (Betrag berechnen, Dauer-Vorschau, Spesenarten).
 		wp_register_script(
 			'hbaes-rk-reisen',
@@ -81,7 +105,7 @@ final class Bloecke {
 			register_block_type(
 				HBAES_REISEKOSTEN_DIR . 'blocks/' . substr( $name, strlen( 'hbaes-reisekosten/' ) ),
 				array(
-					'render_callback' => fn(): string => $this->ausgeben( $start ),
+					'render_callback' => fn( array $attribute = array() ): string => $this->ausgeben( $start, (int) ( $attribute['mandant'] ?? 0 ) ),
 				)
 			);
 		}
@@ -90,10 +114,11 @@ final class Bloecke {
 	/**
 	 * Ausgabe eines Blocks mit Rechteprüfung.
 	 *
-	 * @param string $start Startansicht (liste oder neu).
+	 * @param string $start   Startansicht (liste oder neu).
+	 * @param int    $mandant Mandant des Blocks, 0 = aktiver Mandant des Benutzers.
 	 * @return string HTML.
 	 */
-	public function ausgeben( string $start ): string {
+	public function ausgeben( string $start, int $mandant = 0 ): string {
 		ob_start();
 		echo '<div ' . get_block_wrapper_attributes( array( 'class' => 'hbaes-rk-frontend' ) ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() escaped selbst.
 
@@ -104,14 +129,19 @@ final class Bloecke {
 				esc_url( wp_login_url( $this->aktuelle_url() ) ),
 				esc_html__( 'Anmelden', 'hbaes-reisekostenabrechnung' )
 			);
-		} elseif ( ! current_user_can( Rollen::CAP_ERFASSEN ) ) {
-			printf(
-				'<div class="notice notice-error"><p>%s</p></div>',
-				esc_html__( 'Keine Berechtigung: Du darfst keine Reisekosten erfassen.', 'hbaes-reisekostenabrechnung' )
-			);
 		} else {
-			wp_enqueue_script( 'hbaes-rk-reisen' );
-			$this->seite->frontend_ausgeben( $start, $this->basis() );
+			$uid     = get_current_user_id();
+			$mandant = $mandant > 0 ? $mandant : $this->kontext->aktiv( $uid );
+
+			if ( ! $this->mandanten->existiert( $mandant ) || ! $this->rechte->kann( $uid, Rollen::CAP_ERFASSEN, $mandant ) ) {
+				printf(
+					'<div class="notice notice-error"><p>%s</p></div>',
+					esc_html__( 'Keine Berechtigung: Du darfst keine Reisekosten erfassen.', 'hbaes-reisekostenabrechnung' )
+				);
+			} else {
+				wp_enqueue_script( 'hbaes-rk-reisen' );
+				$this->seite->frontend_ausgeben( $start, $this->basis(), $mandant );
+			}
 		}
 
 		echo '</div>';

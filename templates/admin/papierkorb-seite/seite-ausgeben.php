@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
-	<h1><?php esc_html_e( 'Papierkorb', 'hbaes-reisekostenabrechnung' ); ?></h1>
+	<h1><?php echo esc_html( $titel ); ?></h1>
 	<?php $this->meldungen_ausgeben(); ?>
 	<p>
 		<?php

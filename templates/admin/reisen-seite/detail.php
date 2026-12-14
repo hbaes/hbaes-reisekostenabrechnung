@@ -18,9 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<h1><?php echo esc_html( $reise->zweck ); ?></h1>
+<h1><?php echo esc_html( $titel ); ?></h1>
 
 <table class="form-table" role="presentation">
+	<tr><th scope="row"><?php esc_html_e( 'Mandant', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $mandant_txt ); ?></td></tr>
 	<tr><th scope="row"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->reiseziel ); ?></td></tr>
 	<?php if ( '' !== (string) ( $reise->mitreisende ?? '' ) ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Mitreisende', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->mitreisende ); ?></td></tr>
@@ -136,7 +137,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</details>
 <?php endif; ?>
 
-<?php if ( (int) $reise->benutzer_id === $uid && in_array( $reise->status, array( Status::EINGEREICHT, Status::GENEHMIGT ), true ) && ( current_user_can( Rollen::CAP_GENEHMIGEN ) || current_user_can( Rollen::CAP_ERSTATTEN ) ) && ! $this->rechte->darf_vier_augen_aufheben( $uid ) ) : ?>
+<?php if ( (int) $reise->benutzer_id === $uid && in_array( $reise->status, array( Status::EINGEREICHT, Status::GENEHMIGT ), true ) && ( $this->rechte->kann( $uid, Rollen::CAP_GENEHMIGEN, $mandant ) || $this->rechte->kann( $uid, Rollen::CAP_ERSTATTEN, $mandant ) ) && ! $this->rechte->darf_vier_augen_aufheben( $uid, $mandant ) ) : ?>
 	<?php $this->hinweis( 'info', __( 'Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip).', 'hbaes-reisekostenabrechnung' ) ); ?>
 <?php endif; ?>
 

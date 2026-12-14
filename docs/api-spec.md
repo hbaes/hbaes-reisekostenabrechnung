@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 1.7.0, Schema-Version 13. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.0.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -35,6 +35,8 @@ Gemeinsame Regeln aller Aktionen:
 - **Anmeldung** ist Pflicht (`admin-post.php` ohne Login ruft nur `admin_post_nopriv_…`, das das Plugin nicht registriert).
 - **Nonce:** Jede Aktion prüft eine Nonce mit `check_admin_referer()` (Feld `_wpnonce`). Die Nonces sind **pro Objekt**,
   z. B. `hbaes_rk_status_<reise_id>`. Ungültige Nonce → WordPress-Fehlerseite „Der Link ist abgelaufen“ (HTTP 403).
+- **Mandant:** Seiten und Listen arbeiten im **aktiven Mandanten** des Benutzers (User-Meta `hbaes_reisekosten_mandant`,
+  Umschalter `hbaes_rk_mandant_wechseln`). Aktionen auf eine Reise prüfen die Rechte im Mandanten der Reise.
 - **Grundrecht:** Danach `hbaes_rk_erfassen` (Reisen, Positionen, Belege) bzw. das jeweilige Recht (Archiv, CSV, Papierkorb).
   Fehlt es → `wp_die()` mit HTTP 403.
 - **Fachliche Rechte** prüfen die Dienste (`Berechtigungen::darf_bearbeiten()`, `darf_wechseln()`, `darf_ansehen()`). Ein
@@ -62,8 +64,9 @@ Basis-URL: `admin_url( 'admin.php' )`. Seiten ohne passende Capability sind nich
 | `hbaes-reisekosten-uebersicht` | `[status][&jahr][&antragsteller][&paged]` | Übersicht | genehmigen, erstatten oder verwalten |
 | `hbaes-reisekosten-archiv` | wie Übersicht | Archiv, Jahresabschluss | wie Übersicht |
 | `hbaes-reisekosten-papierkorb` | – | Papierkorb | `hbaes_rk_verwalten` |
-| `hbaes-reisekosten-protokoll` | – | Protokoll | `hbaes_rk_verwalten` |
-| `hbaes-reisekosten-einstellungen` | – | Einstellungen (Settings API, speichert über `options.php`) | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-protokoll` | – | Protokoll (aktiver Mandant, übergreifende Einträge nur mit `hbaes_rk_mandanten_verwalten`) | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-mandanten` | `[mandant=<id>]` | Mandanten: Liste bzw. Bearbeiten (Name, Rollen der Benutzer, Backups, Löschen) | `hbaes_rk_mandanten_verwalten` |
+| `hbaes-reisekosten-einstellungen` | – | Einstellungen des aktiven Mandanten (Settings API, speichert über `options.php`) | `hbaes_rk_verwalten` |
 
 Filter der Übersicht/des Archivs: `status` (Wert aus [Wertelisten](architecture.md#wertelisten), sonst ignoriert),
 `jahr` (Jahr des Reisebeginns), `antragsteller` (Benutzer-ID), `paged` (ab 1, 50 je Seite).
@@ -80,7 +83,8 @@ URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise
 | `hbaes-reisekosten/erfassung` („Reisekosten: Erfassung“) | Formular „Neue Reise“ | angemeldet und `hbaes_rk_erfassen` |
 | `hbaes-reisekosten/meine-reisen` („Reisekosten: Meine Reisen“) | Liste der eigenen Reisen | angemeldet und `hbaes_rk_erfassen` |
 
-Beide sind dynamisch (keine gespeicherten Attribute, `supports.multiple = false`). Nicht angemeldet: Hinweis mit Link auf
+Beide sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
+Auswahl im Editor in der Seitenleiste). Das Recht wird in diesem Mandanten geprüft, neue Reisen landen dort. Nicht angemeldet: Hinweis mit Link auf
 `wp_login_url()` (zurück auf dieselbe Ansicht); ohne Recht: Hinweis „Keine Berechtigung“. Im Frontend sind nur **eigene**
 Reisen sichtbar, auch für Genehmiger und Admins. Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
 `DONOTCACHEPAGE`.
@@ -110,7 +114,7 @@ Alle als `POST` an `admin_url( 'admin-post.php' )` mit `action` und `_wpnonce`.
 
 | `action` | Nonce | Felder | Dienst | Redirect bei Erfolg |
 |---|---|---|---|---|
-| `hbaes_rk_reise_speichern` | `hbaes_rk_reise_speichern` | `reise_id` (0 = neu), `zweck`*, `reiseziel`*, `mitreisende`, `beginn`*, `ende`* (`YYYY-MM-DDTHH:MM`, lokale Zeit), `bemerkung` | `ReiseService::anlegen()` / `aktualisieren()` | Detailseite |
+| `hbaes_rk_reise_speichern` | `hbaes_rk_reise_speichern` | `reise_id` (0 = neu), `mandant_id` (nur bei neu, sonst aktiver Mandant), `zweck`*, `reiseziel`*, `mitreisende`, `beginn`*, `ende`* (`YYYY-MM-DDTHH:MM`, lokale Zeit), `bemerkung` | `ReiseService::anlegen()` / `aktualisieren()` | Detailseite |
 | `hbaes_rk_reise_loeschen` | `hbaes_rk_reise_loeschen_<reise_id>` | `reise_id` | `ReiseService::loeschen()` | Meine Reisen |
 | `hbaes_rk_status` | `hbaes_rk_status_<reise_id>` | `reise_id`, `neu`, `grund` (Pflicht bei `abgelehnt`), `erstattet_auf` (Pflicht bei `erstattet`), `erstattung_bemerkung` (Pflicht bei `sonstiges`) | `ReiseService::status_wechseln()` | Detailseite bzw. nach Genehmigen/Ablehnen die Liste „Zu genehmigen“, nach Erstatten „Zu erstatten“ |
 
@@ -160,6 +164,21 @@ gestellten Mahlzeiten. Ist `verpflegung_abrechnen` aus, lehnt `mahlzeiten_speich
 | `hbaes_rk_wiederherstellen` | POST | `hbaes_rk_wiederherstellen_<reise_id>` | `reise_id` | `darf_papierkorb()` (verwalten) |
 | `hbaes_rk_csv` | GET | `hbaes_rk_csv` | siehe [Downloads](#downloads) | `darf_uebersicht()` |
 
+Alle im aktiven Mandanten.
+
+### Mandanten
+
+Alle POST, Recht `hbaes_rk_mandanten_verwalten`, Redirect auf *Mandanten*.
+
+| `action` | Nonce | Felder | Dienst |
+|---|---|---|---|
+| `hbaes_rk_mandant_wechseln` | `hbaes_rk_mandant_wechseln` | `mandant` (nur Mandanten mit Rechten; jeder angemeldete Benutzer) | `Kontext::setzen()` |
+| `hbaes_rk_mandant_speichern` | `hbaes_rk_mandant_speichern_<id>` | `mandant_id` (0 = neu), `name`* (höchstens 100 Zeichen, eindeutig) | `MandantService::anlegen()` / `umbenennen()` |
+| `hbaes_rk_mandant_loeschen` | `hbaes_rk_mandant_loeschen_<id>` | `mandant_id` (nicht 1, ohne Reisen) | `MandantService::loeschen()` |
+| `hbaes_rk_mandant_rollen` | `hbaes_rk_mandant_rollen_<id>` | `mandant_id`, `benutzer[]`, `rollen[<benutzer_id>][nutzer\|genehmiger\|abrechnung\|admin\|supervisor]=1` | `MandantService::rollen_setzen()` |
+| `hbaes_rk_mandant_backup` | `hbaes_rk_mandant_backup_<id>` | `mandant_id` | `MandantService::backup_erstellen()` |
+| `hbaes_rk_mandant_restore` | `hbaes_rk_mandant_restore_<quelle>_<backup>` | `quelle` (Mandant im Backup-Ordner), `backup` (Ordnername) | `MandantService::backup_wiederherstellen()` |
+
 ## Downloads
 
 GET-Links, die Nonce steckt in `_wpnonce` (über `wp_nonce_url()` erzeugt).
@@ -168,7 +187,7 @@ GET-Links, die Nonce steckt in `_wpnonce` (über `wp_nonce_url()` erzeugt).
 |---|---|---|---|
 | `hbaes_rk_pdf` | `reise=<id>` | `hbaes_rk_pdf_<id>` | `application/pdf`, Abrechnung mit Belegen als Anlage, nur mit `darf_ansehen()` |
 | `hbaes_rk_beleg_herunterladen` | `beleg=<id>` | `hbaes_rk_beleg_<id>` | Belegdatei mit gespeichertem MIME-Typ, nur mit `darf_ansehen()` der Reise |
-| `hbaes_rk_csv` | `bereich=uebersicht\|archiv`, Filter wie die Seite (`status`, `jahr`, `antragsteller`) | `hbaes_rk_csv` | `text/csv`, UTF-8 mit BOM, Semikolon, Dezimalkomma, alle Treffer ohne Seitenbegrenzung |
+| `hbaes_rk_csv` | `bereich=uebersicht\|archiv`, Filter wie die Seite (`status`, `jahr`, `antragsteller`) | `hbaes_rk_csv` | `text/csv`, UTF-8 mit BOM, Semikolon, Dezimalkomma, alle Treffer des aktiven Mandanten ohne Seitenbegrenzung, Spalte „Mandant“ |
 
 CSV: Freitext läuft durch `csv_text()` (Schutz vor CSV-Injection), jeder Export wird protokolliert (Bereich `export`).
 
@@ -225,8 +244,10 @@ add_action(
 | `admin_menu`, `admin_init`, `admin_enqueue_scripts`, `admin_notices` | Menü, Settings API, `reisen.js`, Hinweise |
 | `admin_post_hbaes_rk_*` | Aktionen (siehe oben) |
 | `option_page_capability_hbaes_reisekosten_einstellungen` | Einstellungen mit `hbaes_rk_verwalten` statt `manage_options` speichern |
-| `update_option_hbaes_reisekosten_saetze`, `add_option_hbaes_reisekosten_saetze` | Protokoll der Änderungen, Entwürfe an die Kostenarten-Schalter angleichen (beide Hooks nötig, siehe CLAUDE.md) |
-| `update_option_hbaes_reisekosten_spesenarten`, `add_option_hbaes_reisekosten_spesenarten` | Protokoll |
+| `updated_option`, `added_option` | Sätze und Spesenarten aller Mandanten: Protokoll, Entwürfe des Mandanten an die Kostenarten-Schalter angleichen (beide Hooks nötig, siehe CLAUDE.md) |
+| `user_has_cap` | Rechte des aktiven Mandanten als Rechte ohne Kennung (`Kontext::rechte_im_mandanten()`) |
+| `all_admin_notices` | Umschalter des aktiven Mandanten auf den Reisekosten-Seiten |
+| `enqueue_block_editor_assets` | Mandantenliste für die Auswahl in den Blöcken |
 | `add_user_role`, `remove_user_role`, `delete_user` | Protokoll von Rollenänderungen und gelöschten Benutzern mit Reisen |
 | `members_register_cap_groups`, `members_register_caps`, `members_register_role_groups` | Gruppe „Reisekosten“ im Rollen-Editor von Members |
 
@@ -234,8 +255,8 @@ add_action(
 
 | Option | Format | Lesen über |
 |---|---|---|
-| `hbaes_reisekosten_saetze` | Array Schlüssel → Zahl (Schalter als 1/0), Standardwerte in `Saetze::standard()` | `Saetze::alle()`, `kuerzung()`, `verpflegung_abrechnen()`, `uebernachtungen_abrechnen()`, `spesen_nur_im_reisezeitraum()`, `benachrichtigung( $ereignis )` |
-| `hbaes_reisekosten_spesenarten` | Liste von `array( 'name' => string, 'preis' => float )` | `Spesenarten::alle()`, `finden()` |
+| `hbaes_reisekosten_saetze` (Standard-Mandant), `…_saetze_m<id>` | Array Schlüssel → Zahl (Schalter als 1/0), Standardwerte in `Saetze::standard()` | `Saetze::alle()`, `kuerzung()`, `verpflegung_abrechnen()`, `uebernachtungen_abrechnen()`, `spesen_nur_im_reisezeitraum()`, `benachrichtigung( $ereignis )` |
+| `hbaes_reisekosten_spesenarten` (Standard-Mandant), `…_spesenarten_m<id>` | Liste von `array( 'name' => string, 'preis' => float )` | `Spesenarten::alle()`, `finden()` |
 | `hbaes_reisekosten_schema_version` | String | `Schema` |
 
 Alle Schlüssel mit Bedeutung: [architecture.md → Optionen und Transients](architecture.md#optionen-und-transients).
@@ -261,7 +282,9 @@ Konstruktor-Injektion, der Container erzeugt eine geteilte Instanz je Klasse. Sc
 | `ReiseRepository::summen( int $reise_id )` | `array` mit `fahrtkosten`, `verpflegung`, `uebernachtungen`, `spesen`, `gesamt` (float) |
 | `ReiseRepository::dauer( object $reise )` | Minuten |
 | `BelegRepository::fuer_reise( int $reise_id )`, `holen( int $id )` | Belege |
-| `Papierkorb::papierkorb()` | gelöschte Reisen |
+| `Papierkorb::papierkorb( int $mandant )` | gelöschte Reisen des Mandanten |
+| `MandantRepository::alle()`, `holen( int $id )`, `name( int $id )` | Mandanten |
+| `Kontext::aktiv( int $benutzer_id )`, `mandanten_fuer( int $benutzer_id )` | aktiver Mandant, Mandanten mit Rechten |
 | `Archiv::archiv_kandidaten()`, `archivjahre()` | Jahre für den Jahresabschluss |
 
 Lesemethoden prüfen **keine** Rechte. Vor der Ausgabe an einen Benutzer `Berechtigungen::darf_ansehen()` aufrufen bzw. in
@@ -284,6 +307,11 @@ Listen `sichtbarkeit_sql()` verwenden (das macht `suchen()` selbst).
 | `BelegService::loeschen( int $reise_id, int $id, int $benutzer_id )` | `true` |
 | `Archiv::archivieren( int $jahr, int $benutzer_id )`, `archiv_oeffnen( int $jahr, int $benutzer_id )` | `int` Anzahl Reisen |
 | `Papierkorb::wiederherstellen( int $id, int $benutzer_id )` | `true` |
+| `MandantService::anlegen( string $name, int $benutzer_id )` | `int` Mandanten-ID (legt die Rollen an) |
+| `MandantService::umbenennen( int $id, string $name, int $benutzer_id )`, `loeschen( int $id, int $benutzer_id )` | `true` |
+| `MandantService::rollen_setzen( int $id, int $benutzer, array $arten, int $benutzer_id )` | `true` |
+| `MandantService::backup_erstellen( int $id, int $benutzer_id )` | `string` Name des Backups |
+| `MandantService::backup_wiederherstellen( int $quelle, string $name, int $benutzer_id )` | `int` Mandanten-ID |
 
 Beispiel: Reise per Code anlegen und einreichen
 
@@ -310,6 +338,7 @@ if ( ! is_wp_error( $id ) ) {
 
 | Methode | Bedeutung |
 |---|---|
+| `Berechtigungen::kann( int $benutzer_id, string $cap, int $mandant )` | Recht im Mandanten (mit Kennung oder ohne Kennung = alle Mandanten) |
 | `Berechtigungen::darf_ansehen( object $reise, int $benutzer_id )` | Leserecht (gleiche Regel als SQL: `sichtbarkeit_sql()`) |
 | `Berechtigungen::darf_bearbeiten( object $reise, int $benutzer_id )` | nur Ersteller, nur Entwurf, nicht archiviert |
 | `Berechtigungen::darf_wechseln( object $reise, string $neu, int $benutzer_id )` | Statusübergang inkl. Vier-Augen-Prinzip |
@@ -317,8 +346,12 @@ if ( ! is_wp_error( $id ) ) {
 
 ## Rechte (Capabilities)
 
+Die Rechte gibt es je Mandant mit Kennung (`Rollen::cap( $cap, $mandant )` → `hbaes_rk_m<id>_erfassen` …) und ohne Kennung
+(gelten in allen Mandanten, nur WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“).
+
 | Capability | Konstante | Erlaubt |
 |---|---|---|
+| `hbaes_rk_mandanten_verwalten` | `Rollen::CAP_MANDANTEN` | Mandanten anlegen, umbenennen, löschen, Benutzer zuordnen, Backups je Mandant (nur ohne Kennung) |
 | `hbaes_rk_erfassen` | `Rollen::CAP_ERFASSEN` | eigene Reisen erfassen, einreichen, zurückziehen |
 | `hbaes_rk_genehmigen` | `Rollen::CAP_GENEHMIGEN` | fremde Reisen genehmigen oder ablehnen |
 | `hbaes_rk_erstatten` | `Rollen::CAP_ERSTATTEN` | genehmigte Reisen erstatten, Jahresabschluss |

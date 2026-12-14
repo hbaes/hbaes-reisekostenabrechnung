@@ -16,9 +16,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
-	<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+	<h1><?php echo esc_html( $titel ); ?></h1>
 	<?php settings_errors(); ?>
-	<p><?php esc_html_e( 'Die Sätze gelten für neu erfasste Positionen. Bereits gespeicherte Positionen behalten ihre Werte.', 'hbaes-reisekostenabrechnung' ); ?></p>
+	<p>
+		<?php
+		/* translators: %s: Name des Mandanten. */
+		echo esc_html( sprintf( __( 'Einstellungen des Mandanten „%s“. Die Sätze gelten für neu erfasste Positionen. Bereits gespeicherte Positionen behalten ihre Werte.', 'hbaes-reisekostenabrechnung' ), $name ) );
+		?>
+	</p>
 	<form action="options.php" method="post">
 		<?php
 		settings_fields( self::GRUPPE );

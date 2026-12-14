@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<h1 class="wp-heading-inline"><?php esc_html_e( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ); ?></h1>
+<h1 class="wp-heading-inline"><?php echo esc_html( $titel ); ?></h1>
 <a href="<?php echo esc_url( $this->neu_url() ); ?>" class="page-title-action"><?php esc_html_e( 'Neue Reise', 'hbaes-reisekostenabrechnung' ); ?></a>
 <hr class="wp-header-end">
 

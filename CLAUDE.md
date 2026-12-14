@@ -46,9 +46,26 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Freitext und Betrag, auch wenn das Feld fehlt). Bei einer Art rechnet `Validierung::spesen_validieren()` Betrag = Menge ×
   Einzelpreis und übernimmt Name, `menge` und `einzelpreis` in die Spese (ab Schema 13, bei „Sonstige“ NULL). Anzeige über
   `Spesenarten::text()`. Die Option ist im Backup (`daten.json` → `spesenarten`) und wird beim Uninstall gelöscht
+- **Mandanten** (ab 2.0.0, Schema 14, `src/Mandanten/`): Tabelle `hbaes_rk_mandanten` (`MandantRepository`, Standard-Mandant
+  ID 1, Name änderbar), `hbaes_rk_reisen.mandant_id`, `hbaes_rk_log.mandant_id` (0 = übergreifend, `Log` liest sie aus
+  `kontext['mandant_id']`, sonst aus der Reise). Positionen und Belege hängen über die Reise am Mandanten:
+  `Berechtigungen::mandant_von( $reise )`. Rechte je Mandant als `Rollen::cap( $cap, $m )` = `hbaes_rk_m<id>_<recht>`; die Rechte
+  **ohne** Kennung gelten in allen Mandanten (nur WP-Admins und die globale Rolle `hbaes_rk_admin`). Fachliche Prüfungen
+  immer über `Berechtigungen::kann( $uid, $cap, $mandant )` (liest die gespeicherten Rechte). Für Menüs/`current_user_can()`
+  gibt `Kontext::rechte_im_mandanten()` (Filter `user_has_cap`) die Rechte des **aktiven** Mandanten als Rechte ohne Kennung.
+  Aktiver Mandant: User-Meta `hbaes_reisekosten_mandant` (`Kontext::aktiv()`, Umschalter `Anzeige::umschalter_ausgeben()`),
+  im Block per `Kontext::vorgabe_setzen()`. Listen, Archiv, Papierkorb, Protokoll und Einstellungen zeigen den aktiven
+  Mandanten; Reise-bezogene Prüfungen den Mandanten der Reise. Einstellungen je Mandant: Optionsname über `Saetze::option( $m )`
+  bzw. `Spesenarten::option( $m )` (Mandant 1 behält die alten Namen, sonst `…_m<id>`); Hooks auf Änderungen deshalb über
+  `updated_option`/`added_option` mit `mandant_aus_option()`. Überschriften über `Anzeige::ueberschrift()` (Schalter
+  `mandant_in_ueberschrift`). Schreiben: `MandantService` (anlegen, umbenennen, nur leere löschen, `rollen_setzen()`,
+  Backup/Restore), Seite `Admin\MandantenSeite` (`CAP_MANDANTEN`). Belege unter `m<id>/<Jahr>/…` (`Pfade::mandanten_ordner()`).
+  Test: `tests/test_mandanten.php` (räumt nur Mandanten mit ID über dem Start-Höchstwert und Namen „RKTEST…“ auf)
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
-  außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
+  außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). Ab 2.0.0 sind das Rollen **je Mandant**
+  (`Rollen::rolle( $art, $m )`, Mandant 1 behält die alten Kennungen, seine Admin-Rolle heißt `hbaes_rk_m1_admin`);
+  `hbaes_rk_admin` ist der Admin aller Mandanten (+`hbaes_rk_mandanten_verwalten`). WP-Administratoren
   haben alle Rechte aus `Rollen::alle_caps()`, **bewusst nicht** `CAP_VIER_AUGEN_AUFHEBEN`. Rechte nur über die `Rollen::CAP_*`-Konstanten prüfen. Neue
   Rollen/Caps brauchen eine höhere `SCHEMA_VERSION`, sonst werden sie auf bestehenden Installationen nicht angelegt
 - **Pflicht-Plugin Members** (`Requires Plugins: members` im Header, WordPress verhindert die Aktivierung ohne Members).
@@ -111,10 +128,12 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   belebt einen gelöschten Tag wieder (eindeutiger Schlüssel `reise_id, datum`). Papierkorb unter *Reisekosten → Papierkorb*
   (`Admin\PapierkorbSeite`, nur `verwalten`). Nach `Papierkorb::PAPIERKORB_TAGE` (30) löscht `Papierkorb::papierkorb_leeren()`
   im täglichen Cron endgültig, samt Dateien (`BelegService::endgueltig_loeschen()`)
-- `Installation\Backup`: `Deinstallation` sichert zuerst alle `hbaes_rk_`-Tabellen und die Sätze nach
-  `<Backup-Ordner>/<Zeitstempel>/daten.json` und verschiebt den Belegordner nach `…/belege/`. **Schlägt das Backup fehl, wird
-  nichts gelöscht.** `Installer::aktivieren()` spielt das neueste Backup ein, aber nur bei leeren Fachtabellen und leerem
-  Belegordner. Danach heißt das Backup `…-wiederhergestellt`. Neue Fachtabellen gehören in `Datenbank::TABELLEN`, neue Spalten
+- `Installation\Backup`: Backups **je Mandant** unter `<Backup-Ordner>/m<id>/<Zeitstempel>/` (`daten.json` mit Mandant, Sätzen,
+  Spesenarten, Reisen samt Positionen/Belegen, Protokoll des Mandanten, Benutzerzuordnung und Rollen; `belege/`). Backups vor
+  2.0.0 direkt unter `<Backup-Ordner>/<Zeitstempel>/` zählen zum Standard. `Deinstallation` sichert alle Mandanten (Belege erst
+  kopiert, nach Erfolg gelöscht). **Schlägt das Backup fehl, wird nichts gelöscht.** `Installer::aktivieren()` spielt je Mandant
+  das neueste Backup ein, nur in Mandanten ohne Reisen (fehlende Mandanten werden angelegt, belegte IDs neu vergeben). Danach
+  heißt das Backup `…-wiederhergestellt`. Neue Fachtabellen gehören in `Datenbank::TABELLEN`, neue Spalten
   mit Benutzer-IDs in `Datenbank::BENUTZER_SPALTEN`. Beides wird gesichert bzw. beim Restore gegen die Benutzernamen geprüft (die
   Zuordnung ID → Login steht in `daten.json` unter `benutzer`). Abweichungen werden nur als Warnung protokolliert, die IDs werden
   **nicht** umgeschrieben. Protokolleinträge werden beim Restore neu nummeriert

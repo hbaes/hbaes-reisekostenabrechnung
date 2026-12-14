@@ -16,6 +16,7 @@ use Hbaes\Reisekosten\Installation\Schema;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Installation\Wartung;
 use Hbaes\Reisekosten\Integration\Members;
+use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Reisen\Benachrichtigungen;
 use Hbaes\Reisekosten\Reisen\ReiseService;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -113,20 +114,28 @@ final class Plugin {
 
 		// Abgerechnete Kostenarten geändert: Entwürfe angleichen. Über add_option läuft das Speichern, wenn die alten Sätze
 		// den Standardwerten entsprachen (register_setting 'default').
-		$angleichen = function ( $alt, $neu ): void {
+		// Gilt für die Sätze jedes Mandanten (Optionsname mit Mandant), nur dessen Entwürfe werden angeglichen.
+		$angleichen = function ( $option, $alt, $neu ): void {
+			$mandant = Saetze::mandant_aus_option( (string) $option );
+			if ( null === $mandant ) {
+				return;
+			}
 			$schalter = array( 'verpflegung_abrechnen', 'uebernachtungen_abrechnen' );
 			$standard = $this->holen( Saetze::class )->standard();
 			foreach ( $schalter as $schluessel ) {
 				$vorher  = (float) ( is_array( $alt ) && isset( $alt[ $schluessel ] ) ? $alt[ $schluessel ] : $standard[ $schluessel ] );
 				$nachher = (float) ( is_array( $neu ) && isset( $neu[ $schluessel ] ) ? $neu[ $schluessel ] : $standard[ $schluessel ] );
 				if ( $vorher !== $nachher ) {
-					$this->holen( ReiseService::class )->entwuerfe_angleichen();
+					$this->holen( ReiseService::class )->entwuerfe_angleichen( null, $mandant );
 					return;
 				}
 			}
 		};
-		add_action( 'update_option_' . Saetze::OPTION, $angleichen, 20, 2 );
-		add_action( 'add_option_' . Saetze::OPTION, fn( $option, $neu ) => $angleichen( null, $neu ), 20, 2 );
+		add_action( 'updated_option', $angleichen, 20, 3 );
+		add_action( 'added_option', fn( $option, $neu ) => $angleichen( $option, null, $neu ), 20, 2 );
+
+		// Aktiver Mandant: Rechte des aktiven Mandanten als Rechte ohne Kennung (Menüs, current_user_can()).
+		$this->holen( Kontext::class )->registrieren();
 
 		// Speicherorte überwachen (Umzug bei geänderter Konstante, Hinweise).
 		$this->holen( Speicherort::class )->registrieren();

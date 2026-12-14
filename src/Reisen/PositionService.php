@@ -69,7 +69,7 @@ final class PositionService {
 		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
 			return $this->fehler->zugriff_verweigert( $this->reisen->positionsname( $typ ) . ' speichern', $reise_id, $benutzer_id );
 		}
-		if ( 'uebernachtungen' === $typ && ! $this->saetze->uebernachtungen_abrechnen() ) {
+		if ( 'uebernachtungen' === $typ && ! $this->saetze->uebernachtungen_abrechnen( Berechtigungen::mandant_von( $reise ) ) ) {
 			return new WP_Error( 'rk_kostenart', __( 'Übernachtungskosten werden nicht abgerechnet (Einstellung).', 'hbaes-reisekostenabrechnung' ) );
 		}
 
@@ -198,7 +198,7 @@ final class PositionService {
 		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
 			return $this->fehler->zugriff_verweigert( 'Mahlzeiten speichern', $reise_id, $benutzer_id );
 		}
-		if ( ! $this->saetze->verpflegung_abrechnen() ) {
+		if ( ! $this->saetze->verpflegung_abrechnen( Berechtigungen::mandant_von( $reise ) ) ) {
 			return new WP_Error( 'rk_kostenart', __( 'Verpflegungsmehraufwand wird nicht abgerechnet (Einstellung).', 'hbaes-reisekostenabrechnung' ) );
 		}
 
@@ -221,7 +221,7 @@ final class PositionService {
 			}
 
 			$pauschale = (float) $tag->pauschale;
-			$kuerzung  = $this->berechnung->kuerzung( $neu['fruehstueck'], $neu['mittagessen'], $neu['abendessen'], $pauschale );
+			$kuerzung  = $this->berechnung->kuerzung( $neu['fruehstueck'], $neu['mittagessen'], $neu['abendessen'], $pauschale, Berechtigungen::mandant_von( $reise ) );
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->update(

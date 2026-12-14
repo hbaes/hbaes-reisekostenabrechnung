@@ -41,6 +41,11 @@ final class Datenbank {
 	public const TABELLE_LOG = 'log';
 
 	/**
+	 * Kurzname der Mandanten-Tabelle (ab Schema 14, gehört zu keinem Mandanten-Backup als Fachtabelle).
+	 */
+	public const TABELLE_MANDANTEN = 'mandanten';
+
+	/**
 	 * Spalten, die auf WordPress-Benutzer-IDs verweisen (für die Prüfung beim Restore).
 	 */
 	public const BENUTZER_SPALTEN = array(
@@ -56,12 +61,12 @@ final class Datenbank {
 	public function __construct( public readonly wpdb $wpdb ) {}
 
 	/**
-	 * Alle eigenen Tabellen inkl. Log (für Backup und Deinstallation).
+	 * Alle eigenen Tabellen inkl. Log und Mandanten (für die Deinstallation).
 	 *
 	 * @return string[]
 	 */
 	public function alle_tabellen(): array {
-		return array_merge( self::TABELLEN, array( self::TABELLE_LOG ) );
+		return array_merge( self::TABELLEN, array( self::TABELLE_LOG, self::TABELLE_MANDANTEN ) );
 	}
 
 	/**

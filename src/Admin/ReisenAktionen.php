@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Admin;
 use Hbaes\Reisekosten\Belege\BelegDownload;
 use Hbaes\Reisekosten\Belege\BelegService;
 use Hbaes\Reisekosten\Pdf\PdfExport;
+use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\PositionService;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
@@ -54,6 +55,7 @@ final class ReisenAktionen {
 	 * @param BelegService    $beleg_service    Ablage und Löschen von Belegen.
 	 * @param BelegDownload   $beleg_download   Download von Belegen.
 	 * @param PdfExport       $pdf_export       PDF-Ausgabe.
+	 * @param Berechtigungen  $rechte           Grundrecht in irgendeinem Mandanten.
 	 */
 	public function __construct(
 		private readonly ReiseRepository $reisen,
@@ -62,6 +64,7 @@ final class ReisenAktionen {
 		private readonly BelegService $beleg_service,
 		private readonly BelegDownload $beleg_download,
 		private readonly PdfExport $pdf_export,
+		private readonly Berechtigungen $rechte,
 	) {}
 
 	/**
@@ -88,6 +91,7 @@ final class ReisenAktionen {
 			'beginn'      => $this->post_text( 'beginn' ),
 			'ende'        => $this->post_text( 'ende' ),
 			'bemerkung'   => isset( $_POST['bemerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bemerkung'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- In anfrage_pruefen() geprüft.
+			'mandant_id'  => $this->post_int( 'mandant_id' ),
 		);
 
 		$ergebnis = $id > 0
@@ -458,9 +462,12 @@ final class ReisenAktionen {
 	}
 
 	/**
-	 * Bricht ab, wenn der Benutzer keine Reisekosten erfassen darf.
+	 * Bricht ab, wenn der Benutzer in keinem Mandanten Reisekosten erfassen darf. Das Recht im Mandanten der Reise
+	 * prüfen die Dienste (ein Block kann einen anderen Mandanten zeigen als den aktiven im Backend).
 	 */
 	private function darf_erfassen_oder_sterben(): void {
-		$this->darf_oder_sterben( Rollen::CAP_ERFASSEN );
+		if ( ! $this->rechte->kann_irgendwo( get_current_user_id(), Rollen::CAP_ERFASSEN ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
+		}
 	}
 }

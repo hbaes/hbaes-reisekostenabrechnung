@@ -233,16 +233,16 @@ $link = $csv_link( 'gen', $U . '&jahr=2025' );
 $t( 'Übersicht: Button „CSV exportieren“ mit Filtern', str_contains( $link, 'bereich=uebersicht' ) && str_contains( $link, 'jahr=2025' ) && str_contains( $link, '_wpnonce=' ), $link );
 $r = $laden( 'gen', $link );
 $b = wp_remote_retrieve_body( $r );
-$t( 'HTTP 200, text/csv, Download mit Dateiname', 200 === wp_remote_retrieve_response_code( $r ) && str_starts_with( (string) wp_remote_retrieve_header( $r, 'content-type' ), 'text/csv' ) && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-uebersicht-2025-' ), wp_remote_retrieve_header( $r, 'content-disposition' ) );
+$t( 'HTTP 200, text/csv, Download mit Dateiname', 200 === wp_remote_retrieve_response_code( $r ) && str_starts_with( (string) wp_remote_retrieve_header( $r, 'content-type' ), 'text/csv' ) && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-standard-uebersicht-2025-' ), wp_remote_retrieve_header( $r, 'content-disposition' ) );
 $t( 'UTF-8-BOM vorhanden', str_starts_with( $b, "\xEF\xBB\xBF" ) );
 $z = $zeilen( $b );
-$t( 'Kopfzeile mit 22 Spalten, Semikolon', 22 === count( $z[0] ?? array() ) && 'Nr.' === $z[0][0] && 'Mitreisende' === $z[0][4] && 'Dauer (Std.)' === $z[0][7] && 'Erstattet auf' === $z[0][14] && 'Erstattung Bemerkung' === $z[0][15] && 'Spesen (EUR)' === $z[0][20] && 'Summe (EUR)' === $z[0][21], implode( '|', $z[0] ?? array() ) );
+$t( 'Kopfzeile mit 23 Spalten, Semikolon', 23 === count( $z[0] ?? array() ) && 'Nr.' === $z[0][0] && 'Mandant' === $z[0][1] && 'Mitreisende' === $z[0][5] && 'Dauer (Std.)' === $z[0][8] && 'Erstattet auf' === $z[0][15] && 'Erstattung Bemerkung' === $z[0][16] && 'Spesen (EUR)' === $z[0][21] && 'Summe (EUR)' === $z[0][22], implode( '|', $z[0] ?? array() ) );
 $t( 'Genehmiger 2025: r1, r2, r3, r7 (4 Zeilen)', 5 === count( $z ) && $hat_id( $z, $r1 ) && $hat_id( $z, $r2 ) && $hat_id( $z, $r3 ) && $hat_id( $z, $r7 ), ( count( $z ) - 1 ) . ' Zeilen' );
 $z1 = current( array_filter( $z, fn( $r ) => (string) $r1 === $r[0] ) );
 $s1 = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->summen( $r1 );
-$t( 'r1: Status, Datum, Personen, Erstattet auf, Beträge je Kostenart', $z1 && 'Erstattet' === $z1[8] && '10.03.2025 08:00' === $z1[5] && '10,00' === $z1[7] && 'RKTEST Gen' === $z1[11] && 'RKTEST Abr' === $z1[13] && 'Überweisung (Konto)' === $z1[14] && '' === $z1[15] && '40,00' === $z1[17] && '0,00' === $z1[20] && number_format( $s1['gesamt'], 2, ',', '' ) === $z1[21], implode( '|', (array) $z1 ) );
+$t( 'r1: Status, Datum, Personen, Erstattet auf, Beträge je Kostenart', $z1 && 'Erstattet' === $z1[9] && '10.03.2025 08:00' === $z1[6] && '10,00' === $z1[8] && 'RKTEST Gen' === $z1[12] && 'RKTEST Abr' === $z1[14] && 'Überweisung (Konto)' === $z1[15] && '' === $z1[16] && '40,00' === $z1[18] && '0,00' === $z1[21] && number_format( $s1['gesamt'], 2, ',', '' ) === $z1[22], implode( '|', (array) $z1 ) );
 $z7 = current( array_filter( $z, fn( $r ) => (string) $r7 === $r[0] ) );
-$t( 'Formel-Schutz und Sonderzeichen (; und ")', $z7 && "'=HYPERLINK(\"http://x\";\"klick\")" === $z7[2] && 'Wien; "Zentrum"' === $z7[3], implode( '|', (array) $z7 ) );
+$t( 'Formel-Schutz und Sonderzeichen (; und ")', $z7 && "'=HYPERLINK(\"http://x\";\"klick\")" === $z7[3] && 'Wien; "Zentrum"' === $z7[4], implode( '|', (array) $z7 ) );
 
 $link = $csv_link( 'gen', $U . '&jahr=2023' );
 $z    = $zeilen( wp_remote_retrieve_body( $laden( 'gen', $link ) ) );
@@ -267,7 +267,7 @@ $link = $csv_link( 'gen', $A );
 $r    = $laden( 'gen', $link );
 $z    = $zeilen( wp_remote_retrieve_body( $r ) );
 $z6   = current( array_filter( $z, fn( $x ) => (string) $r6 === $x[0] ) );
-$t( 'Archiv: Button und Export nur archivierter Reisen mit Archivdatum', str_contains( $link, 'bereich=archiv' ) && 2 === count( $z ) && $z6 && '' !== $z6[16] && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), 'reisekosten-archiv-' ) );
+$t( 'Archiv: Button und Export nur archivierter Reisen mit Archivdatum', str_contains( $link, 'bereich=archiv' ) && 2 === count( $z ) && $z6 && '' !== $z6[17] && str_contains( (string) wp_remote_retrieve_header( $r, 'content-disposition' ), '-archiv-' ) );
 $t( 'Leeres Ergebnis: kein Button', '' === $csv_link( 'gen', $U . '&jahr=2019' ) );
 
 // Protokoll.

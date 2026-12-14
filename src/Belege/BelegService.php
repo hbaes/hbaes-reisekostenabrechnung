@@ -123,8 +123,8 @@ final class BelegService {
 			$name = 'beleg.' . $typ['ext'];
 		}
 
-		// Ablage unter <Jahr>/<Zufallsname>.<Endung> – nie unter dem Originalnamen.
-		$unterordner = gmdate( 'Y' );
+		// Ablage unter m<Mandant>/<Jahr>/<Zufallsname>.<Endung> – nie unter dem Originalnamen.
+		$unterordner = Pfade::mandanten_ordner( Berechtigungen::mandant_von( $reise ) ) . gmdate( 'Y' );
 		$verzeichnis = $this->pfade->belege_verzeichnis() . $unterordner . '/';
 		if ( ! wp_mkdir_p( $verzeichnis ) ) {
 			return new WP_Error( 'rk_upload', __( 'Der Belegordner konnte nicht angelegt werden.', 'hbaes-reisekostenabrechnung' ) );

@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
-	<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+	<h1><?php echo esc_html( $titel ); ?></h1>
 	<p>
 		<?php
 		/* translators: %d: Anzahl Einträge. */

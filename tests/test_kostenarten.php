@@ -182,7 +182,7 @@ $t( 'Wieder an: 3 Verpflegungstage ohne Mahlzeiten, Übernachtung bleibt gelösc
 $t( 'Übernachtung wieder erfassbar', is_int( $nacht( $entwurf ) ) );
 
 // Automatisches Angleichen bei Änderung der Option ist registriert (update_option und add_option).
-$t( 'Hooks für das Angleichen registriert', false !== has_action( 'update_option_' . Saetze::OPTION ) && false !== has_action( 'add_option_' . Saetze::OPTION ) );
+$t( 'Hooks für das Angleichen registriert (alle Mandanten)', false !== has_action( 'updated_option' ) && false !== has_action( 'added_option' ) );
 
 $dbg = WP_CONTENT_DIR . '/debug.log';
 $t( 'Keine PHP-Warnungen im debug.log', ! file_exists( $dbg ) || ! preg_match( '/reisekosten/i', (string) file_get_contents( $dbg, false, null, max( 0, filesize( $dbg ) - 20000 ) ) ) );

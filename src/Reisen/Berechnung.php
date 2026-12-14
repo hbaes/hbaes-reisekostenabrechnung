@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten\Reisen;
 
 use DateTimeImmutable;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -91,10 +92,11 @@ final class Berechnung {
 	 *
 	 * @param string $verkehrsmittel Schlüssel aus KM_VERKEHRSMITTEL.
 	 * @param float  $kilometer      Gefahrene Kilometer.
+	 * @param int    $mandant        Mandant (Sätze des Mandanten).
 	 * @return array{km_satz: float, betrag: float}
 	 */
-	public function kilometergeld( string $verkehrsmittel, float $kilometer ): array {
-		$satz = $this->saetze->alle()[ self::KM_VERKEHRSMITTEL[ $verkehrsmittel ] ] ?? 0.0;
+	public function kilometergeld( string $verkehrsmittel, float $kilometer, int $mandant = MandantRepository::STANDARD ): array {
+		$satz = $this->saetze->alle( $mandant )[ self::KM_VERKEHRSMITTEL[ $verkehrsmittel ] ] ?? 0.0;
 
 		return array(
 			'km_satz' => round( $satz, 2 ),
@@ -137,14 +139,15 @@ final class Berechnung {
 	 * Mehrtägig: An- und Abreisetag kleine Pauschale, Zwischentage volle Pauschale.
 	 *
 	 * @param string $beginn Lokale Zeit „Y-m-d H:i:s“.
-	 * @param string $ende   Lokale Zeit „Y-m-d H:i:s“.
+	 * @param string $ende    Lokale Zeit „Y-m-d H:i:s“.
+	 * @param int    $mandant Mandant (Sätze des Mandanten).
 	 * @return array<string, array{tagesart: string, pauschale: float}> Datum (Y-m-d) => Tag.
 	 */
-	public function verpflegungstage( string $beginn, string $ende ): array {
+	public function verpflegungstage( string $beginn, string $ende, int $mandant = MandantRepository::STANDARD ): array {
 		$zeitzone = wp_timezone();
 		$start    = new DateTimeImmutable( $beginn, $zeitzone );
 		$schluss  = new DateTimeImmutable( $ende, $zeitzone );
-		$saetze   = $this->saetze->alle();
+		$saetze   = $this->saetze->alle( $mandant );
 
 		if ( $schluss <= $start ) {
 			return array();
@@ -199,12 +202,13 @@ final class Berechnung {
 	 * @param bool  $mittagessen Mittagessen gestellt.
 	 * @param bool  $abendessen  Abendessen gestellt.
 	 * @param float $pauschale   Tagespauschale.
+	 * @param int   $mandant     Mandant (Sätze des Mandanten).
 	 * @return float
 	 */
-	public function kuerzung( bool $fruehstueck, bool $mittagessen, bool $abendessen, float $pauschale ): float {
-		$kuerzung = ( $fruehstueck ? $this->saetze->kuerzung( 'fruehstueck' ) : 0 )
-			+ ( $mittagessen ? $this->saetze->kuerzung( 'mittagessen' ) : 0 )
-			+ ( $abendessen ? $this->saetze->kuerzung( 'abendessen' ) : 0 );
+	public function kuerzung( bool $fruehstueck, bool $mittagessen, bool $abendessen, float $pauschale, int $mandant = MandantRepository::STANDARD ): float {
+		$kuerzung = ( $fruehstueck ? $this->saetze->kuerzung( 'fruehstueck', $mandant ) : 0 )
+			+ ( $mittagessen ? $this->saetze->kuerzung( 'mittagessen', $mandant ) : 0 )
+			+ ( $abendessen ? $this->saetze->kuerzung( 'abendessen', $mandant ) : 0 );
 
 		return round( min( $kuerzung, $pauschale ), 2 );
 	}

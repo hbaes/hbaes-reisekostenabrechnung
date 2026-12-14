@@ -8,6 +8,8 @@
 namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Belege\BelegRepository;
+use Hbaes\Reisekosten\Mandanten\Anzeige;
+use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Berechnung;
@@ -80,6 +82,8 @@ final class ReisenSeite {
 	 * @param Fehler          $fehler      Fehlermeldungen der Fachlogik.
 	 * @param BelegRepository $belege      Lesezugriff auf Belege.
 	 * @param Spesenarten     $spesenarten Vordefinierte Spesenarten.
+	 * @param Kontext         $kontext     Aktiver Mandant (im Block: der Mandant des Blocks).
+	 * @param Anzeige         $anzeige     Mandantenname in Überschriften.
 	 */
 	public function __construct(
 		private readonly Berechtigungen $rechte,
@@ -89,6 +93,8 @@ final class ReisenSeite {
 		private readonly Fehler $fehler,
 		private readonly BelegRepository $belege,
 		private readonly Spesenarten $spesenarten,
+		private readonly Kontext $kontext,
+		private readonly Anzeige $anzeige,
 	) {}
 
 	/**
@@ -151,11 +157,13 @@ final class ReisenSeite {
 	 * Ausgabe in einem Block (Frontend): dieselben Ansichten wie im Backend, aber nur eigene Reisen und mit Links auf die
 	 * Seite des Blocks. Rechte (angemeldet, hbaes_rk_erfassen) prüft der Aufrufer.
 	 *
-	 * @param string $start Ansicht ohne Parameter: liste (Block „Meine Reisen“) oder neu (Block „Erfassung“).
-	 * @param string $basis Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 * @param string $start   Ansicht ohne Parameter: liste (Block „Meine Reisen“) oder neu (Block „Erfassung“).
+	 * @param string $basis   Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 * @param int    $mandant Mandant des Blocks (0 = aktiver Mandant des Benutzers).
 	 */
-	public function frontend_ausgeben( string $start, string $basis ): void {
+	public function frontend_ausgeben( string $start, string $basis, int $mandant = 0 ): void {
 		$this->frontend = $basis;
+		$this->kontext->vorgabe_setzen( $mandant > 0 ? $mandant : null );
 
 		try {
 			$aktion   = sanitize_key( $this->anfrage( 'aktion' ) );
@@ -181,6 +189,7 @@ final class ReisenSeite {
 			$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
 		} finally {
 			$this->frontend = null;
+			$this->kontext->vorgabe_setzen( null );
 		}
 	}
 
@@ -238,18 +247,19 @@ final class ReisenSeite {
 
 		$erledigt = 'erledigt' === $this->reiter();
 		$uid      = get_current_user_id();
-		$ausser   = $this->rechte->listen_ausschluss( $uid );
+		$mandant  = $this->mandant();
+		$ausser   = $this->rechte->listen_ausschluss( $uid, $mandant );
 		$reisen   = $erledigt
-			? $this->reisen->nach_status( array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), $ausser, 'entschieden_am', true )
-			: $this->reisen->nach_status( array( Status::EINGEREICHT ), $ausser, 'eingereicht_am' );
+			? $this->reisen->nach_status( array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), $ausser, 'entschieden_am', true, 200, $mandant )
+			: $this->reisen->nach_status( array( Status::EINGEREICHT ), $ausser, 'eingereicht_am', false, 200, $mandant );
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
-		printf( '<h1>%s</h1>', esc_html__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ) );
+		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ), $mandant ) ) );
 		$this->reiter_ausgeben(
 			self::SLUG_GENEHMIGEN,
 			array(
-				''         => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $ausser ) ) . ')',
+				''         => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $ausser, $mandant ) ) . ')',
 				'erledigt' => __( 'Erledigt', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
@@ -287,18 +297,19 @@ final class ReisenSeite {
 
 		$erstattet = 'erstattet' === $this->reiter();
 		$uid       = get_current_user_id();
-		$ausser    = $this->rechte->listen_ausschluss( $uid );
+		$mandant   = $this->mandant();
+		$ausser    = $this->rechte->listen_ausschluss( $uid, $mandant );
 		$reisen    = $erstattet
-			? $this->reisen->nach_status( array( Status::ERSTATTET ), $ausser, 'erstattet_am', true )
-			: $this->reisen->nach_status( array( Status::GENEHMIGT ), $ausser, 'entschieden_am' );
+			? $this->reisen->nach_status( array( Status::ERSTATTET ), $ausser, 'erstattet_am', true, 200, $mandant )
+			: $this->reisen->nach_status( array( Status::GENEHMIGT ), $ausser, 'entschieden_am', false, 200, $mandant );
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
-		printf( '<h1>%s</h1>', esc_html__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ) );
+		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ), $mandant ) ) );
 		$this->reiter_ausgeben(
 			self::SLUG_ERSTATTEN,
 			array(
-				''          => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $ausser ) ) . ')',
+				''          => __( 'Offen', 'hbaes-reisekostenabrechnung' ) . ' (' . number_format_i18n( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $ausser, $mandant ) ) . ')',
 				'erstattet' => __( 'Erstattet', 'hbaes-reisekostenabrechnung' ),
 			)
 		);
@@ -389,8 +400,10 @@ final class ReisenSeite {
 	 * Liste der eigenen Reisen.
 	 */
 	private function liste(): void {
-		$reisen = $this->reisen->fuer_benutzer( get_current_user_id() );
-		$status = Status::bezeichnungen();
+		$mandant = $this->mandant();
+		$reisen  = $this->reisen->fuer_benutzer( get_current_user_id(), $mandant );
+		$status  = Status::bezeichnungen();
+		$titel   = $this->anzeige->ueberschrift( __( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ), $mandant );
 
 		$this->vorlage( 'reisen-seite/liste', get_defined_vars() );
 	}
@@ -410,11 +423,15 @@ final class ReisenSeite {
 			'bemerkung'   => $reise->bemerkung ?? '',
 		);
 
+		// Mandant: der der Reise, für neue Reisen der aktive (im Block der des Blocks).
+		$mandant = $reise ? Berechtigungen::mandant_von( $reise ) : $this->mandant();
+		$titel   = $this->anzeige->ueberschrift( $reise ? __( 'Reise bearbeiten', 'hbaes-reisekostenabrechnung' ) : __( 'Neue Reise', 'hbaes-reisekostenabrechnung' ), $mandant );
+
 		// Hinweis passend zu den abgerechneten Kostenarten.
-		$hinweis = $this->saetze->verpflegung_abrechnen()
+		$hinweis = $this->saetze->verpflegung_abrechnen( $mandant )
 			? __( 'Die Verpflegungstage werden aus Beginn und Ende automatisch erzeugt.', 'hbaes-reisekostenabrechnung' ) . ' '
 			: '';
-		$hinweis .= $this->saetze->uebernachtungen_abrechnen()
+		$hinweis .= $this->saetze->uebernachtungen_abrechnen( $mandant )
 			? __( 'Fahrten, Übernachtungen, Spesen und Belege erfasst du nach dem Speichern.', 'hbaes-reisekostenabrechnung' )
 			: __( 'Fahrten, Spesen und Belege erfasst du nach dem Speichern.', 'hbaes-reisekostenabrechnung' );
 
@@ -433,10 +450,13 @@ final class ReisenSeite {
 		$status      = Status::bezeichnungen();
 		$belege      = $this->belege->fuer_reise( $id );
 		$summen      = $this->reisen->summen( $id );
+		$mandant     = Berechtigungen::mandant_von( $reise );
+		$titel       = $this->anzeige->ueberschrift( (string) $reise->zweck, $mandant );
+		$mandant_txt = $this->anzeige->name( $mandant );
 
 		// Summenzeilen nicht abgerechneter Kostenarten nur, wenn die Reise noch Beträge dazu hat.
-		$zeige_verpflegung     = $this->saetze->verpflegung_abrechnen() || $summen['verpflegung'] > 0;
-		$zeige_uebernachtungen = $this->saetze->uebernachtungen_abrechnen() || $summen['uebernachtungen'] > 0;
+		$zeige_verpflegung     = $this->saetze->verpflegung_abrechnen( $mandant ) || $summen['verpflegung'] > 0;
+		$zeige_uebernachtungen = $this->saetze->uebernachtungen_abrechnen( $mandant ) || $summen['uebernachtungen'] > 0;
 
 		$this->vorlage( 'reisen-seite/detail', get_defined_vars() );
 	}
@@ -500,7 +520,7 @@ final class ReisenSeite {
 		$tage = $this->reisen->positionen( 'verpflegung', (int) $reise->id );
 
 		// Wird Verpflegung nicht abgerechnet, nur bei Reisen mit vorhandenen Tagen anzeigen (nicht mehr änderbar).
-		if ( ! $this->saetze->verpflegung_abrechnen() ) {
+		if ( ! $this->saetze->verpflegung_abrechnen( Berechtigungen::mandant_von( $reise ) ) ) {
 			if ( empty( $tage ) ) {
 				return;
 			}
@@ -528,7 +548,7 @@ final class ReisenSeite {
 		$naechte = $this->reisen->positionen( 'uebernachtungen', (int) $reise->id );
 
 		// Werden Übernachtungen nicht abgerechnet, nur bei Reisen mit vorhandenen Übernachtungen anzeigen.
-		if ( ! $this->saetze->uebernachtungen_abrechnen() ) {
+		if ( ! $this->saetze->uebernachtungen_abrechnen( Berechtigungen::mandant_von( $reise ) ) ) {
 			if ( empty( $naechte ) ) {
 				return;
 			}
@@ -585,7 +605,7 @@ final class ReisenSeite {
 		}
 
 		/* translators: %s: Positionstyp. */
-		echo '<h1>' . esc_html( sprintf( __( '%s bearbeiten', 'hbaes-reisekostenabrechnung' ), $this->reisen->positionsname( $typ ) ) ) . '</h1>';
+		echo '<h1>' . esc_html( $this->anzeige->ueberschrift( sprintf( __( '%s bearbeiten', 'hbaes-reisekostenabrechnung' ), $this->reisen->positionsname( $typ ) ), Berechtigungen::mandant_von( $reise ) ) ) . '</h1>';
 		echo '<p>' . esc_html( $reise->zweck . ' · ' . $this->zeitraum( $reise ) ) . '</p>';
 
 		$this->positions_formular( $typ, $reise, $position, $this->belege->fuer_reise( (int) $reise->id ) );
@@ -621,21 +641,24 @@ final class ReisenSeite {
 		// damit das Datum bewusst gewählt wird.
 		$datum = array_key_exists( 'datum', $werte ) ? (string) $werte['datum'] : $von;
 
+		// Sätze und Spesenarten des Mandanten der Reise.
+		$mandant = Berechtigungen::mandant_von( $reise );
+
 		// Spesen dürfen je nach Einstellung auch außerhalb des Reisezeitraums liegen.
-		$im_zeitraum = 'spesen' !== $typ || $this->saetze->spesen_nur_im_reisezeitraum();
+		$im_zeitraum = 'spesen' !== $typ || $this->saetze->spesen_nur_im_reisezeitraum( $mandant );
 
 		// Spesenart: vordefinierte Art (Menge × Einzelpreis) oder „Sonstige“ (Freitext und Betrag).
-		$spesenarten = $this->spesenarten->alle();
+		$spesenarten = $this->spesenarten->alle( $mandant );
 		$wahl        = Spesenarten::SONSTIGE;
 		if ( isset( $werte['spesenart_wahl'] ) && '' !== (string) $werte['spesenart_wahl'] ) {
 			$wahl = (string) $werte['spesenart_wahl'];
-		} elseif ( null !== ( $werte['einzelpreis'] ?? null ) && null !== $this->spesenarten->finden( (string) ( $werte['spesenart'] ?? '' ) ) ) {
-			$wahl = $this->spesenarten->finden( (string) $werte['spesenart'] )['name'];
+		} elseif ( null !== ( $werte['einzelpreis'] ?? null ) && null !== $this->spesenarten->finden( (string) ( $werte['spesenart'] ?? '' ), $mandant ) ) {
+			$wahl = $this->spesenarten->finden( (string) $werte['spesenart'], $mandant )['name'];
 		}
 		$freitext = Spesenarten::SONSTIGE === $wahl ? (string) ( $werte['spesenart'] ?? '' ) : '';
 
 		$feld_id = static fn( string $name ): string => 'rk-' . $typ . '-' . $name . ( $position ? '-' . $position->id : '' );
-		$saetze  = $this->saetze->alle();
+		$saetze  = $this->saetze->alle( $mandant );
 
 		if ( null === $position ) {
 			$titel = array(
@@ -780,6 +803,15 @@ final class ReisenSeite {
 	 */
 	private function download_url( int $beleg_id ): string {
 		return wp_nonce_url( admin_url( 'admin-post.php?action=hbaes_rk_beleg_herunterladen&beleg=' . $beleg_id ), 'hbaes_rk_beleg_' . $beleg_id );
+	}
+
+	/**
+	 * Mandant der Ansicht: im Backend der aktive, im Block der des Blocks (Vorgabe im Kontext).
+	 *
+	 * @return int
+	 */
+	public function mandant(): int {
+		return $this->kontext->aktiv( get_current_user_id() );
 	}
 
 	/**

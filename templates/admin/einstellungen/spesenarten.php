@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<input type="hidden" name="<?php echo esc_attr( Spesenarten::OPTION ); ?>[gesendet]" value="1">
+<input type="hidden" name="<?php echo esc_attr( $option ); ?>[gesendet]" value="1">
 <table class="widefat striped hbaes-rk-spesenarten" style="max-width:40em">
 	<thead>
 		<tr>
@@ -32,8 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</tr>
 		<?php foreach ( $arten as $i => $art ) : ?>
 			<tr>
-				<td><input type="text" name="<?php echo esc_attr( Spesenarten::OPTION . '[zeilen][' . $i . '][name]' ); ?>" value="<?php echo esc_attr( $art['name'] ); ?>" maxlength="<?php echo esc_attr( (string) Spesenarten::NAME_LAENGE ); ?>" class="regular-text" aria-label="<?php esc_attr_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?>"<?php echo '' === $art['name'] ? ' placeholder="' . esc_attr__( 'neue Spesenart, z. B. Druckkosten', 'hbaes-reisekostenabrechnung' ) . '"' : ''; ?>></td>
-				<td><input type="number" name="<?php echo esc_attr( Spesenarten::OPTION . '[zeilen][' . $i . '][preis]' ); ?>" value="<?php echo esc_attr( null === $art['preis'] ? '' : number_format( (float) $art['preis'], 2, '.', '' ) ); ?>" min="0.01" step="0.01" class="small-text" aria-label="<?php esc_attr_e( 'Einzelpreis (€)', 'hbaes-reisekostenabrechnung' ); ?>"></td>
+				<td><input type="text" name="<?php echo esc_attr( $option . '[zeilen][' . $i . '][name]' ); ?>" value="<?php echo esc_attr( $art['name'] ); ?>" maxlength="<?php echo esc_attr( (string) Spesenarten::NAME_LAENGE ); ?>" class="regular-text" aria-label="<?php esc_attr_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?>"<?php echo '' === $art['name'] ? ' placeholder="' . esc_attr__( 'neue Spesenart, z. B. Druckkosten', 'hbaes-reisekostenabrechnung' ) . '"' : ''; ?>></td>
+				<td><input type="number" name="<?php echo esc_attr( $option . '[zeilen][' . $i . '][preis]' ); ?>" value="<?php echo esc_attr( null === $art['preis'] ? '' : number_format( (float) $art['preis'], 2, '.', '' ) ); ?>" min="0.01" step="0.01" class="small-text" aria-label="<?php esc_attr_e( 'Einzelpreis (€)', 'hbaes-reisekostenabrechnung' ); ?>"></td>
 			</tr>
 		<?php endforeach; ?>
 	</tbody>

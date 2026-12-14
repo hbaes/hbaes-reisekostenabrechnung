@@ -7,6 +7,8 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Mandanten\Anzeige;
+use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
@@ -43,6 +45,9 @@ final class Admin {
 	 * @param PapierkorbSeite $papierkorb    Papierkorb.
 	 * @param ReiseRepository $reisen        Lesezugriff auf Reisen (Zähler im Menü).
 	 * @param Berechtigungen  $rechte        Rechte (eigene Reisen in den Zählern beim Supervisor).
+	 * @param MandantenSeite  $mandanten     Mandanten verwalten (nur globaler Admin).
+	 * @param Kontext         $kontext       Aktiver Mandant (Zähler im Menü).
+	 * @param Anzeige         $anzeige       Umschalter des aktiven Mandanten.
 	 */
 	public function __construct(
 		private readonly ReisenSeite $reisen_seite,
@@ -53,6 +58,9 @@ final class Admin {
 		private readonly PapierkorbSeite $papierkorb,
 		private readonly ReiseRepository $reisen,
 		private readonly Berechtigungen $rechte,
+		private readonly MandantenSeite $mandanten,
+		private readonly Kontext $kontext,
+		private readonly Anzeige $anzeige,
 	) {}
 
 	/**
@@ -66,6 +74,8 @@ final class Admin {
 		$this->einstellungen->registrieren();
 		$this->protokoll->registrieren();
 		$this->papierkorb->registrieren();
+		$this->mandanten->registrieren();
+		$this->anzeige->registrieren();
 	}
 
 	/**
@@ -101,13 +111,14 @@ final class Admin {
 			array( $this->reisen_seite, 'seite_neu' )
 		);
 
-		$uid = get_current_user_id();
+		$uid     = get_current_user_id();
+		$mandant = $this->kontext->aktiv( $uid );
 
 		if ( current_user_can( Rollen::CAP_GENEHMIGEN ) ) {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $this->rechte->listen_ausschluss( $uid ) ) ),
+				__( 'Zu genehmigen', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::EINGEREICHT, $this->rechte->listen_ausschluss( $uid, $mandant ), $mandant ) ),
 				Rollen::CAP_GENEHMIGEN,
 				ReisenSeite::SLUG_GENEHMIGEN,
 				array( $this->reisen_seite, 'seite_genehmigen' )
@@ -118,7 +129,7 @@ final class Admin {
 			add_submenu_page(
 				self::MENU_SLUG,
 				__( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ),
-				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $this->rechte->listen_ausschluss( $uid ) ) ),
+				__( 'Zu erstatten', 'hbaes-reisekostenabrechnung' ) . $this->zaehler( $this->reisen->anzahl_nach_status( Status::GENEHMIGT, $this->rechte->listen_ausschluss( $uid, $mandant ), $mandant ) ),
 				Rollen::CAP_ERSTATTEN,
 				ReisenSeite::SLUG_ERSTATTEN,
 				array( $this->reisen_seite, 'seite_erstatten' )
@@ -162,6 +173,15 @@ final class Admin {
 			Rollen::CAP_VERWALTEN,
 			PapierkorbSeite::SEITEN_SLUG,
 			array( $this->papierkorb, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Mandanten', 'hbaes-reisekostenabrechnung' ),
+			__( 'Mandanten', 'hbaes-reisekostenabrechnung' ),
+			Rollen::CAP_MANDANTEN,
+			MandantenSeite::SEITEN_SLUG,
+			array( $this->mandanten, 'seite_ausgeben' )
 		);
 
 		add_submenu_page(

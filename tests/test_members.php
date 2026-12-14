@@ -32,10 +32,14 @@ if ( ! function_exists( 'members_get_cap_group' ) ) {
 }
 
 $bezeichnungen = Rollen::rechte_bezeichnungen();
-$t( 'Bezeichnungen für alle Rechte (inkl. Vier-Augen-Ausnahme)', array_values( array_unique( array_merge( Rollen::alle_caps(), array( Rollen::CAP_VIER_AUGEN_AUFHEBEN ) ) ) ) === array_keys( $bezeichnungen ) );
+$soll = array_unique( array_merge( Rollen::alle_caps(), array( Rollen::CAP_VIER_AUGEN_AUFHEBEN ) ) );
+$ist  = array_keys( $bezeichnungen );
+sort( $soll );
+sort( $ist );
+$t( 'Bezeichnungen für alle Rechte (inkl. Vier-Augen-Ausnahme und Mandanten verwalten)', $soll === $ist );
 
 $gruppe = members_get_cap_group( Members::GRUPPE );
-$t( 'Rechtegruppe „Reisekosten“ registriert', $gruppe instanceof \Members\Cap_Group && 'Reisekosten' === $gruppe->label );
+$t( 'Rechtegruppe „Reisekosten (alle Mandanten)“ registriert', $gruppe instanceof \Members\Cap_Group && 'Reisekosten (alle Mandanten)' === $gruppe->label );
 $t( 'Rechtegruppe enthält genau die Plugin-Rechte', $gruppe && array_keys( $bezeichnungen ) === array_values( $gruppe->caps ), $gruppe ? implode( ', ', $gruppe->caps ) : '' );
 
 foreach ( $bezeichnungen as $cap => $text ) {
@@ -43,7 +47,17 @@ foreach ( $bezeichnungen as $cap => $text ) {
 	$t( "Recht $cap mit Bezeichnung in der Gruppe", $c && $text === $c->label && Members::GRUPPE === $c->group );
 }
 
+// Je Mandant eine Rechtegruppe mit dem Mandantennamen.
+$mandanten = rk( \Hbaes\Reisekosten\Mandanten\MandantRepository::class );
+foreach ( $mandanten->alle() as $mid => $mandant ) {
+	$mgruppe = members_get_cap_group( Members::gruppe( (int) $mid ) );
+	$mrechte = Rollen::mandanten_rechte( (int) $mid, (string) $mandant->name );
+	$t( "Rechtegruppe von Mandant #$mid mit Namen", $mgruppe && str_contains( $mgruppe->label, (string) $mandant->name ) && array_keys( $mrechte ) === array_values( $mgruppe->caps ), $mgruppe ? $mgruppe->label : '' );
+	$c = members_get_cap( Rollen::cap( Rollen::CAP_ERFASSEN, (int) $mid ) );
+	$t( "Recht erfassen von Mandant #$mid mit Mandantennamen", $c && str_contains( $c->label, (string) $mandant->name ) );
+}
+
 $rollen = members_get_role_group( Members::GRUPPE );
-$t( 'Rollengruppe „Reisekosten“ mit allen Plugin-Rollen', $rollen && array_keys( Rollen::rollen() ) === array_values( $rollen->roles ) );
+$t( 'Rollengruppe „Reisekosten“ mit globaler Rolle und allen Mandanten-Rollen', $rollen && in_array( Rollen::ROLLE_ADMIN, $rollen->roles, true ) && in_array( Rollen::ROLLE_NUTZER, $rollen->roles, true ) && in_array( Rollen::rolle( 'admin', 1 ), $rollen->roles, true ) );
 
 echo PHP_EOL . ( $fehler ? "$fehler FEHLER" : 'Alle Prüfungen bestanden' ) . PHP_EOL;

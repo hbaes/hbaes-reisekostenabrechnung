@@ -15,18 +15,43 @@
 		'hbaes-reisekosten/meine-reisen': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisekosten erfassen“ ihre eigenen Reisen mit Status und Summe. Ein Klick öffnet die Detailansicht auf dieser Seite.', 'hbaes-reisekostenabrechnung' ),
 	};
 
+	// Mandanten aus PHP (Frontend\Bloecke), 0 = aktiver Mandant des Besuchers.
+	var mandanten = window.hbaesRkMandanten || [];
+	var optionen = [ { value: 0, label: __( 'Aktiver Mandant des Benutzers', 'hbaes-reisekostenabrechnung' ) } ].concat(
+		mandanten.map( function ( m ) {
+			return { value: m.id, label: m.name };
+		} )
+	);
+
 	Object.keys( texte ).forEach( function ( name ) {
 		blocks.registerBlockType( name, {
-			edit: function () {
+			edit: function ( props ) {
 				var typ = blocks.getBlockType( name );
+				var auswahl = el( components.SelectControl, {
+					label: __( 'Mandant', 'hbaes-reisekostenabrechnung' ),
+					value: props.attributes.mandant || 0,
+					options: optionen,
+					onChange: function ( wert ) {
+						props.setAttributes( { mandant: parseInt( wert, 10 ) || 0 } );
+					},
+				} );
 				return el(
-					'div',
-					blockEditor.useBlockProps(),
-					el( components.Placeholder, {
-						icon: typ ? typ.icon.src : 'clipboard',
-						label: typ ? typ.title : name,
-						instructions: texte[ name ] + ' ' + __( 'Besucher ohne Anmeldung sehen einen Anmelde-Link, Benutzer ohne Recht einen Hinweis.', 'hbaes-reisekostenabrechnung' ),
-					} )
+					element.Fragment,
+					null,
+					el( blockEditor.InspectorControls, null, el( components.PanelBody, { title: __( 'Einstellungen', 'hbaes-reisekostenabrechnung' ) }, auswahl ) ),
+					el(
+						'div',
+						blockEditor.useBlockProps(),
+						el(
+							components.Placeholder,
+							{
+								icon: typ ? typ.icon.src : 'clipboard',
+								label: typ ? typ.title : name,
+								instructions: texte[ name ] + ' ' + __( 'Besucher ohne Anmeldung sehen einen Anmelde-Link, Benutzer ohne Recht im gewählten Mandanten einen Hinweis.', 'hbaes-reisekostenabrechnung' ),
+							},
+							mandanten.length > 1 ? auswahl : null
+						)
+					)
 				);
 			},
 			save: function () {

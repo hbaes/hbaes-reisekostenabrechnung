@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.7.0, Schema-Version 13.
+Stand: Version 2.0.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -10,6 +10,7 @@ Stand: Version 1.7.0, Schema-Version 13.
 3. [Datenbank](#datenbank)
    - [Grundsätze](#grundsätze)
    - [Beziehungen (ER-Diagramm)](#beziehungen-er-diagramm)
+   - [hbaes_rk_mandanten](#hbaes_rk_mandanten)
    - [hbaes_rk_reisen](#hbaes_rk_reisen)
    - [hbaes_rk_fahrtkosten](#hbaes_rk_fahrtkosten)
    - [hbaes_rk_verpflegung](#hbaes_rk_verpflegung)
@@ -61,7 +62,11 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Infrastruktur\Log` | internes Protokoll (`hbaes_rk_log`) |
 | | `Infrastruktur\Pfade` | Beleg- und Backup-Ordner, Schutzdateien, Prüfung auf Webroot |
 | | `Infrastruktur\Ereignisse` | protokolliert WordPress-Ereignisse (Rollen, Benutzer löschen, Sätze) |
-| Rechte | `Rechte\Rollen` | Rollen und Capabilities |
+| Mandanten | `Mandanten\MandantRepository` | Mandanten lesen und speichern, Standard-Mandant |
+| | `Mandanten\Kontext` | aktiver Mandant je Benutzer, Rechte des aktiven Mandanten (`user_has_cap`) |
+| | `Mandanten\Anzeige` | Umschalter, Überschriften mit Mandantenname |
+| | `Mandanten\MandantService` | Mandanten anlegen, umbenennen, löschen, Rollen zuordnen, Backup/Restore |
+| Rechte | `Rechte\Rollen` | Rollen und Capabilities (global und je Mandant) |
 | | `Integration\Members` | Rechte- und Rollengruppe „Reisekosten“ im Rollen-Editor des Pflicht-Plugins Members |
 | | `Rechte\Berechtigungen` | Lese-/Schreib-/Workflow-Rechte, Vier-Augen-Prinzip, Sichtbarkeit als SQL |
 | Reisen | `Reisen\Status` | Status-Konstanten, Übergänge, Bearbeitungssperre (reine Regeln) |
@@ -96,6 +101,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Admin\Uebersicht` | Übersicht, Archiv, Jahresabschluss, CSV-Export |
 | | `Admin\Einstellungen` | Pauschalen und km-Sätze |
 | | `Admin\Protokoll` | Anzeige des Protokolls |
+| | `Admin\MandantenSeite` | Mandanten verwalten, Benutzer zuordnen, Backups je Mandant |
 | | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
 | | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
@@ -137,6 +143,8 @@ Regeln:
 
 ```mermaid
 erDiagram
+    hbaes_rk_mandanten ||--o{ hbaes_rk_reisen : mandant_id
+    hbaes_rk_mandanten |o--o{ hbaes_rk_log : "mandant_id (0 = übergreifend)"
     wp_users ||--o{ hbaes_rk_reisen : "benutzer_id (Antragsteller)"
     wp_users ||--o{ hbaes_rk_reisen : "entschieden_von / erstattet_von / archiviert_von / geloescht_von"
     hbaes_rk_reisen ||--o{ hbaes_rk_fahrtkosten : reise_id
@@ -154,6 +162,20 @@ erDiagram
 Die Kostenarten `fahrtkosten`, `verpflegung`, `uebernachtungen` und `spesen` haben alle eine Spalte `betrag`.
 Die Summe einer Reise ist die Summe dieser vier Tabellen (`ReiseRepository::KOSTENARTEN`).
 
+### hbaes_rk_mandanten
+
+Mandanten (ab Schema 14). Der Standard-Mandant hat die ID 1 und kann nur umbenannt, nicht gelöscht werden.
+
+| Spalte | Typ | Null | Standard | Bedeutung |
+|---|---|---|---|---|
+| `id` | `int(11)` | nein | AUTO_INCREMENT | Mandanten-Nr., Teil der Rechte- und Rollenkennungen (`hbaes_rk_m<id>_…`) |
+| `name` | `varchar(100)` | nein | `''` | Anzeigename, eindeutig unter den aktiven Mandanten |
+| `erstellt_am` | `datetime` | nein | – | Anlage |
+| `geaendert_am` | `datetime` | nein | – | letzte Änderung |
+| `geloescht_am` | `datetime` | ja | NULL | Gesetzt = gelöscht (nur ohne Reisen möglich) |
+
+Indizes: `PRIMARY (id)`, `geloescht_am (geloescht_am)`.
+
 ### hbaes_rk_reisen
 
 Kopfdaten einer Reise und ihr Workflow-Zustand.
@@ -161,6 +183,7 @@ Kopfdaten einer Reise und ihr Workflow-Zustand.
 | Spalte | Typ | Null | Standard | Bedeutung |
 |---|---|---|---|---|
 | `id` | `int(11)` | nein | AUTO_INCREMENT | Reise-Nr. (Primärschlüssel) |
+| `mandant_id` | `int(11)` | nein | `1` | → `hbaes_rk_mandanten.id` (ab Schema 14) |
 | `benutzer_id` | `int(11)` | nein | – | Antragsteller → `wp_users.ID` |
 | `zweck` | `varchar(255)` | nein | `''` | Reisezweck, z. B. Wettkampf, Lehrgang, Tagung (Pflicht) |
 | `reiseziel` | `varchar(255)` | nein | `''` | Reiseziel (Pflicht) |
@@ -192,6 +215,7 @@ Indizes:
 | `PRIMARY` | `id` | |
 | `benutzer_id` | `benutzer_id` | „Meine Reisen“, Filter Antragsteller |
 | `status` | `status` | Arbeitslisten, Sichtbarkeit |
+| `mandant_id` | `mandant_id` | Trennung der Mandanten |
 | `beginn` | `beginn` | Jahresfilter, Sortierung, Jahresabschluss |
 | `archiviert_am` | `archiviert_am` | Trennung Übersicht/Archiv |
 | `geloescht_am` | `geloescht_am` | Papierkorb |
@@ -319,8 +343,9 @@ Einträge älter als 90 Tage löscht der tägliche Cron.
 | `nachricht` | `text` | nein | – | lesbare Meldung |
 | `kontext` | `longtext` | ja | NULL | JSON, z. B. `reise_id`, `aenderungen` mit `alt`/`neu` |
 | `benutzer_id` | `int(11)` | nein | `0` | handelnder Benutzer, `0` = System/Cron |
+| `mandant_id` | `int(11)` | nein | `0` | Mandant (aus `kontext.mandant_id` oder der Reise), `0` = übergreifend (ab Schema 14) |
 
-Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
+Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`, `mandant_id (mandant_id)`.
 
 ### Wertelisten
 
@@ -373,9 +398,10 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 
 | Name | Inhalt |
 |---|---|
-| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `13`) |
-| `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze (Array, siehe unten) |
-| `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“ |
+| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `14`) |
+| `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze des Standard-Mandanten (Array, siehe unten); andere Mandanten: `hbaes_reisekosten_saetze_m<id>` |
+| `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten des Standard-Mandanten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“; andere Mandanten: `…_spesenarten_m<id>` |
+| User-Meta `hbaes_reisekosten_mandant` | aktiver Mandant des Benutzers (fehlt: erster Mandant mit Rechten) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
 | `hbaes_reisekosten_schema_sperre` | Sperre während einer Schema-Aktualisierung (Zeitstempel, nach 5 Minuten verwaist) |
@@ -394,6 +420,7 @@ Standardwerte von `hbaes_reisekosten_saetze` (`Saetze::standard()`):
 | `kuerzung_abendessen_pct` / `_eur` / `_in_euro` | 40 % / 11,20 € / 0 | wie Frühstück |
 | `km_pkw` | 0,30 €/km | |
 | `km_motorrad` | 0,20 €/km | |
+| `mandant_in_ueberschrift` | 1 (an) | Schalter: Mandantenname in den Überschriften |
 | `spesen_nur_im_reisezeitraum` | 1 (an) | Schalter: Spesendatum muss im Reisezeitraum liegen (0 = beliebiges Datum) |
 | `verpflegung_abrechnen` | 1 (an) | Schalter: Verpflegungstage erzeugen (aus: Entwürfe verlieren ihre Tage) |
 | `uebernachtungen_abrechnen` | 1 (an) | Schalter: Übernachtungen erfassbar (aus: in Entwürfen gelöscht) |
@@ -421,6 +448,7 @@ wirken deshalb nicht rückwirkend.
 | 10 | 0.11.0 | keine Tabellenänderung: neue Rolle Supervisor (`hbaes_rk_supervisor`) mit `hbaes_rk_vier_augen_aufheben` |
 | 12 | 1.2.0 | `hbaes_rk_spesen.datum` (bestehende Spesen bleiben ohne Datum) |
 | 13 | 1.5.0 | `hbaes_rk_spesen.menge`, `einzelpreis` (vordefinierte Spesenarten) |
+| 14 | 2.0.0 | Tabelle `hbaes_rk_mandanten` (Standard-Mandant 1), `hbaes_rk_reisen.mandant_id`, `hbaes_rk_log.mandant_id`; Rollen je Mandant, Belege nach `m1/` |
 
 Checkliste für eine Schemaänderung:
 
@@ -463,14 +491,25 @@ stateDiagram-v2
 
 „archiviert“ ist kein eigener Status, sondern `archiviert_am IS NOT NULL` bei unverändertem `status`.
 
-| Rolle | Capabilities | Sieht (Übersicht/Archiv) |
+Rollen gibt es je Mandant (`<id>` = Mandanten-Nr.; der Standard-Mandant 1 behält die Rollenkennungen von vor 2.0.0). Die
+Rechte einer Mandanten-Rolle tragen die Kennung `hbaes_rk_m<id>_…` und gelten nur in diesem Mandanten; Rechte ohne Kennung
+gelten in allen Mandanten.
+
+| Rolle | Capabilities | Sieht (Übersicht/Archiv im Mandanten) |
 |---|---|---|
-| Reisekosten: Nutzer (`hbaes_rk_nutzer`) | `hbaes_rk_erfassen` | nur eigene Reisen |
-| Reisekosten: Genehmiger (`hbaes_rk_genehmiger`) | + `hbaes_rk_genehmigen` | alle außer fremden Entwürfen |
-| Reisekosten: Abrechnung (`hbaes_rk_abrechnung`) | + `hbaes_rk_erstatten` | genehmigte und erstattete |
-| Reisekosten: Admin (`hbaes_rk_admin`) | `hbaes_rk_erfassen` + `hbaes_rk_verwalten` | alle außer fremden Entwürfen |
-| Reisekosten: Supervisor (`hbaes_rk_supervisor`) | `hbaes_rk_erfassen` + `hbaes_rk_genehmigen` + `hbaes_rk_erstatten` + `hbaes_rk_vier_augen_aufheben` | alle außer fremden Entwürfen |
-| WordPress-Administrator | alle außer `hbaes_rk_vier_augen_aufheben` | alle außer fremden Entwürfen |
+| Reisekosten <Mandant>: Nutzer (`hbaes_rk_m<id>_nutzer`, Standard: `hbaes_rk_nutzer`) | `…_m<id>_erfassen` | nur eigene Reisen |
+| Reisekosten <Mandant>: Genehmiger (`…_genehmiger`) | + `…_m<id>_genehmigen` | alle außer fremden Entwürfen |
+| Reisekosten <Mandant>: Abrechnung (`…_abrechnung`) | + `…_m<id>_erstatten` | genehmigte und erstattete |
+| Reisekosten <Mandant>: Admin (`hbaes_rk_m<id>_admin`) | `…_m<id>_erfassen` + `…_m<id>_verwalten` | alle außer fremden Entwürfen |
+| Reisekosten <Mandant>: Supervisor (`…_supervisor`) | erfassen + genehmigen + erstatten + `…_m<id>_vier_augen_aufheben` | alle außer fremden Entwürfen |
+| Reisekosten: Admin (alle Mandanten) (`hbaes_rk_admin`) | `hbaes_rk_erfassen` + `hbaes_rk_verwalten` + `hbaes_rk_mandanten_verwalten` | alle außer fremden Entwürfen, in allen Mandanten |
+| WordPress-Administrator | alle Rechte ohne Kennung außer `hbaes_rk_vier_augen_aufheben` | alle außer fremden Entwürfen, in allen Mandanten |
+
+Der **aktive Mandant** (User-Meta `hbaes_reisekosten_mandant`, Umschalter oben auf allen Reisekosten-Seiten) bestimmt, welche
+Listen, Einstellungen, Papierkorb- und Protokolleinträge erscheinen. Für `current_user_can()` (Menüs) gelten die Rechte des
+aktiven Mandanten zusätzlich als Rechte ohne Kennung (`Kontext::rechte_im_mandanten()`); fachliche Prüfungen nutzen
+`Berechtigungen::kann( $uid, $cap, $mandant )` mit dem Mandanten der Reise.
+
 
 Vier-Augen-Prinzip: Niemand genehmigt, lehnt ab oder erstattet die eigene Reise. Ausnahme ist `hbaes_rk_vier_augen_aufheben`
 (Rolle Supervisor; WordPress-Administratoren bekommen das Recht nicht automatisch). Ein solcher Statuswechsel wird als Warnung
@@ -484,8 +523,8 @@ Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berech
 
 | Was | Ort | Hinweis |
 |---|---|---|
-| Belege | Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php), sonst `uploads/hbaes-reisekosten-belege/` | `hbaes_rk_belege.dateipfad` ist relativ, ein Umzug braucht keine DB-Änderung |
-| Backups | Konstante `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst neben dem Belegordner `…/hbaes-reisekosten-backup/` | je Backup ein Ordner `JJJJMMTT-HHMMSS` mit `daten.json` (alle `hbaes_rk_`-Tabellen, Sätze, Zuordnung Benutzer-ID → Login) und `belege/` |
+| Belege | Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php), sonst `uploads/hbaes-reisekosten-belege/`; je Mandant `m<id>/<Jahr>/` | `hbaes_rk_belege.dateipfad` ist relativ (mit `m<id>/`), ein Umzug braucht keine DB-Änderung |
+| Backups | Konstante `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst neben dem Belegordner `…/hbaes-reisekosten-backup/` | je Mandant `m<id>/JJJJMMTT-HHMMSS/` mit `daten.json` (Mandant, Reisen samt Positionen und Belegen, Protokoll, Sätze, Spesenarten, Zuordnung Benutzer-ID → Login, Rollen) und `belege/`; Backups vor 2.0.0 direkt im Backup-Ordner gehören zum Standard |
 | Bibliotheken | `vendor-prefixed/setasign/` | FPDF/FPDI per Composer, durch `tools/vendor-praefixieren.php` präfixiert, vom Autoloader erst bei der PDF-Erzeugung geladen |
 | Vorlagen | `templates/admin/` | HTML der Admin-Seiten (auch für die Blöcke im Frontend) |
 | Blöcke | `blocks/` | `block.json` je Block, Editor-Skript `editor.js` (ohne Build), Stil `frontend.css` |

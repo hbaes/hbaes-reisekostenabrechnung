@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten\Reisen;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use WP_User;
@@ -39,13 +40,15 @@ final class Benachrichtigungen {
 	 * @param Saetze          $saetze Einstellungen (Schalter).
 	 * @param ReiseRepository $reisen Lesezugriff auf Reisen.
 	 * @param Berechtigungen  $rechte Rechteprüfung.
-	 * @param Log             $log    Protokoll.
+	 * @param Log               $log       Protokoll.
+	 * @param MandantRepository $mandanten Mandanten (Name in der E-Mail).
 	 */
 	public function __construct(
 		private readonly Saetze $saetze,
 		private readonly ReiseRepository $reisen,
 		private readonly Berechtigungen $rechte,
 		private readonly Log $log,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -69,28 +72,29 @@ final class Benachrichtigungen {
 			return;
 		}
 		$benutzer_id = (int) $benutzer_id;
+		$mandant     = Berechtigungen::mandant_von( $reise );
 
 		switch ( (string) $neu ) {
 			case Status::EINGEREICHT:
-				if ( $this->saetze->benachrichtigung( 'eingereicht' ) ) {
+				if ( $this->saetze->benachrichtigung( 'eingereicht', $mandant ) ) {
 					$this->senden( 'eingereicht', $reise, $this->mit_recht( Rollen::CAP_GENEHMIGEN, $reise, $benutzer_id ), 'genehmigen' );
 				}
 				break;
 			case Status::GENEHMIGT:
-				if ( $this->saetze->benachrichtigung( 'genehmigt' ) ) {
+				if ( $this->saetze->benachrichtigung( 'genehmigt', $mandant ) ) {
 					$this->senden( 'genehmigt', $reise, $this->mit_recht( Rollen::CAP_ERSTATTEN, $reise, $benutzer_id ), 'erstatten' );
 				}
-				if ( $this->saetze->benachrichtigung( 'entschieden' ) ) {
+				if ( $this->saetze->benachrichtigung( 'entschieden', $mandant ) ) {
 					$this->senden( 'genehmigt_antragsteller', $reise, $this->antragsteller( $reise, $benutzer_id ), '' );
 				}
 				break;
 			case Status::ABGELEHNT:
-				if ( $this->saetze->benachrichtigung( 'entschieden' ) ) {
+				if ( $this->saetze->benachrichtigung( 'entschieden', $mandant ) ) {
 					$this->senden( 'abgelehnt', $reise, $this->antragsteller( $reise, $benutzer_id ), '' );
 				}
 				break;
 			case Status::ERSTATTET:
-				if ( $this->saetze->benachrichtigung( 'erstattet' ) ) {
+				if ( $this->saetze->benachrichtigung( 'erstattet', $mandant ) ) {
 					$this->senden( 'erstattet', $reise, $this->antragsteller( $reise, $benutzer_id ), '' );
 				}
 				break;
@@ -109,14 +113,17 @@ final class Benachrichtigungen {
 	 */
 	private function mit_recht( string $cap, object $reise, int $handelnder ): array {
 		$empfaenger = array();
+		$mandant    = Berechtigungen::mandant_von( $reise );
+		$caps       = array( $cap, Rollen::cap( $cap, $mandant ) );
 
-		foreach ( get_users( array( 'capability' => $cap ) ) as $benutzer ) {
+		// Recht ohne Kennung (alle Mandanten) oder im Mandanten der Reise.
+		foreach ( get_users( array( 'capability__in' => $caps ) ) as $benutzer ) {
 			$id = (int) $benutzer->ID;
 
-			if ( $id === $handelnder || ! $this->recht_ohne_admin_rolle( $benutzer, $cap ) ) {
+			if ( $id === $handelnder || ! $this->recht_ohne_admin_rolle( $benutzer, $caps ) ) {
 				continue;
 			}
-			if ( (int) $reise->benutzer_id === $id && ! $this->rechte->darf_vier_augen_aufheben( $id ) ) {
+			if ( (int) $reise->benutzer_id === $id && ! $this->rechte->darf_vier_augen_aufheben( $id, $mandant ) ) {
 				continue;
 			}
 			if ( ! $this->rechte->darf_ansehen( $reise, $id ) ) {
@@ -132,19 +139,21 @@ final class Benachrichtigungen {
 	/**
 	 * Hat der Benutzer das Recht über eine andere Rolle als „administrator“ oder direkt zugewiesen?
 	 *
-	 * @param WP_User $benutzer Benutzer.
-	 * @param string  $cap      Capability.
+	 * @param WP_User  $benutzer Benutzer.
+	 * @param string[] $caps     Rechte (eines davon genügt).
 	 * @return bool
 	 */
-	private function recht_ohne_admin_rolle( WP_User $benutzer, string $cap ): bool {
-		if ( ! empty( $benutzer->caps[ $cap ] ) ) {
-			return true;
-		}
-
-		foreach ( $benutzer->roles as $rolle ) {
-			$objekt = get_role( $rolle );
-			if ( 'administrator' !== $rolle && $objekt && $objekt->has_cap( $cap ) ) {
+	private function recht_ohne_admin_rolle( WP_User $benutzer, array $caps ): bool {
+		foreach ( $caps as $cap ) {
+			if ( ! empty( $benutzer->caps[ $cap ] ) ) {
 				return true;
+			}
+
+			foreach ( $benutzer->roles as $rolle ) {
+				$objekt = get_role( $rolle );
+				if ( 'administrator' !== $rolle && $objekt && $objekt->has_cap( $cap ) ) {
+					return true;
+				}
 			}
 		}
 
@@ -190,7 +199,11 @@ final class Benachrichtigungen {
 			),
 			admin_url( 'admin.php' )
 		);
-		$betreff  = sprintf( '[%s] %s', wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), $inhalt['betreff'] );
+		$absender = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		if ( count( $this->mandanten->ids() ) > 1 ) {
+			$absender .= ' – ' . $this->mandanten->name( Berechtigungen::mandant_von( $reise ) );
+		}
+		$betreff  = sprintf( '[%s] %s', $absender, $inhalt['betreff'] );
 		$gesendet = array();
 		$fehler   = array();
 
@@ -296,6 +309,7 @@ final class Benachrichtigungen {
 		$summe   = $this->reisen->summen( (int) $reise->id )['gesamt'];
 		$antrag  = get_userdata( (int) $reise->benutzer_id );
 		$zeilen  = array(
+			__( 'Mandant', 'hbaes-reisekostenabrechnung' )       => $this->mandanten->name( Berechtigungen::mandant_von( $reise ) ),
 			__( 'Reise', 'hbaes-reisekostenabrechnung' )        => sprintf( '#%d – %s (%s)', (int) $reise->id, (string) $reise->zweck, (string) $reise->reiseziel ),
 			__( 'Antragsteller', 'hbaes-reisekostenabrechnung' ) => $antrag ? $antrag->display_name : '',
 			__( 'Zeitraum', 'hbaes-reisekostenabrechnung' )      => mysql2date( 'd.m.Y H:i', $reise->beginn ) . ' – ' . mysql2date( 'd.m.Y H:i', $reise->ende ),

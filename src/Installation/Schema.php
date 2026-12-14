@@ -9,6 +9,7 @@ namespace Hbaes\Reisekosten\Installation;
 
 use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Pfade;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -28,7 +29,7 @@ final class Schema {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '13';
+	public const SCHEMA_VERSION = '14';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -53,7 +54,8 @@ final class Schema {
 	 * @param Rollen          $rollen    Rollen und Capabilities.
 	 * @param Saetze          $saetze    Pauschalen und km-Sätze.
 	 * @param ReiseRepository $reisen    Lesezugriff auf Reisen und Positionen.
-	 * @param Migration       $migration Migration der alten Tabellen.
+	 * @param Migration         $migration Migration der alten Tabellen und Übernahme in den Mandanten „Standard“.
+	 * @param MandantRepository $mandanten Mandanten.
 	 */
 	public function __construct(
 		private readonly Datenbank $db,
@@ -62,6 +64,7 @@ final class Schema {
 		private readonly Saetze $saetze,
 		private readonly ReiseRepository $reisen,
 		private readonly Migration $migration,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -85,6 +88,8 @@ final class Schema {
 		}
 
 		try {
+			$vorher = (int) get_option( self::OPTION_SCHEMA, 0 );
+
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			dbDelta( $this->tabellen_sql() );
 
@@ -96,6 +101,13 @@ final class Schema {
 
 			// Gespeicherte Dauer für Reisen aus älteren Versionen nachtragen (ab Schema 7).
 			$this->reisen->dauer_nachtragen();
+
+			// Mandanten (ab Schema 14): Standard-Mandant anlegen, bisherige Belege in seinen Unterordner verschieben.
+			$this->mandanten->standard_sicherstellen();
+			$this->migration->belege_in_mandanten_ordner();
+			if ( $vorher > 0 && $vorher < 14 ) {
+				$this->migration->protokoll_dem_standard_zuordnen();
+			}
 
 			$this->rollen->einrichten();
 
@@ -159,10 +171,22 @@ final class Schema {
 		$spesen          = $this->db->tabelle( 'spesen' );
 		$belege          = $this->db->tabelle( 'belege' );
 		$log             = $this->db->tabelle( Datenbank::TABELLE_LOG );
+		$mandanten       = $this->db->tabelle( Datenbank::TABELLE_MANDANTEN );
 
 		return array(
+			"CREATE TABLE {$mandanten} (
+				id int(11) NOT NULL AUTO_INCREMENT,
+				name varchar(100) NOT NULL DEFAULT '',
+				erstellt_am datetime NOT NULL,
+				geaendert_am datetime NOT NULL,
+				geloescht_am datetime DEFAULT NULL,
+				PRIMARY KEY  (id),
+				KEY geloescht_am (geloescht_am)
+			) {$collate};",
+
 			"CREATE TABLE {$reisen} (
 				id int(11) NOT NULL AUTO_INCREMENT,
+				mandant_id int(11) NOT NULL DEFAULT 1,
 				benutzer_id int(11) NOT NULL,
 				zweck varchar(255) NOT NULL DEFAULT '',
 				reiseziel varchar(255) NOT NULL DEFAULT '',
@@ -187,6 +211,7 @@ final class Schema {
 				geloescht_von int(11) DEFAULT NULL,
 				geloescht_am datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
+				KEY mandant_id (mandant_id),
 				KEY benutzer_id (benutzer_id),
 				KEY status (status),
 				KEY beginn (beginn),
@@ -281,9 +306,11 @@ final class Schema {
 				nachricht text NOT NULL,
 				kontext longtext,
 				benutzer_id int(11) NOT NULL DEFAULT 0,
+				mandant_id int(11) NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
 				KEY zeitpunkt (zeitpunkt),
-				KEY stufe (stufe)
+				KEY stufe (stufe),
+				KEY mandant_id (mandant_id)
 			) {$collate};",
 		);
 	}

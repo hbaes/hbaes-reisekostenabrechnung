@@ -4,8 +4,8 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 1.7.0 |
-| Schema-Version | 13 |
+| Version | 2.0.0 |
+| Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (Rollen- und Rechteverwaltung) |
@@ -18,6 +18,13 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 ## Funktionen
 
+- **Mandanten:** Mehrere Vereine, Abteilungen oder Firmen in einer Installation, sauber getrennt: eigene Reisen,
+  Einstellungen (Pauschalen, km-Sätze, Kürzungen, Spesenarten, Schalter, E-Mails), Rollen und Rechte, Belegordner und
+  Backups je Mandant. Unter *Reisekosten → Mandanten* legt der Admin aller Mandanten Mandanten an, benennt sie um (der
+  Standard-Mandant heißt anfangs „Standard“), löscht leere, ordnet Benutzer den Rollen zu und sichert bzw. stellt einzelne
+  Mandanten wieder her. Ein Benutzer kann mehreren Mandanten angehören und wählt oben auf den Reisekosten-Seiten den
+  aktiven Mandanten. Der Mandantenname steht in Rollen, Rechten, Überschriften (abschaltbar unter *Einstellungen*),
+  E-Mails, PDF und CSV
 - **Reisen erfassen:** Zweck (z. B. Wettkampf, Lehrgang, Tagung), Ziel, Mitreisende (optional), Beginn und Ende. Die Dauer wird daraus
   berechnet und in Minuten gespeichert (`dauer_minuten`), angezeigt auf Detailseite, im PDF und im CSV; im Formular als Vorschau. Dazu Fahrtkosten, Verpflegung, Übernachtungen, Spesen und Belege
 - **Spesen:** Sonstige Kosten mit Datum (im Reisezeitraum) und Betrag. Die Spesenart ist entweder eine vordefinierte Art mit
@@ -68,18 +75,30 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Rechten und Prüfungen wie im Backend. Im Frontend erscheinen nur die eigenen Reisen; Genehmigen und Erstatten laufen
   weiter im Backend. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das Recht „Reisekosten erfassen“ einen Hinweis.
   Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
-- **Backup:** Beim Deinstallieren werden Daten und Belege gesichert und bei einer Neuinstallation wiederhergestellt.
-  Backups älter als 30 Tage werden gelöscht, das neueste bleibt
+- **Backup:** Je Mandant unter `<Backup-Ordner>/m<ID>/<Zeitstempel>/`. Beim Deinstallieren werden alle Mandanten
+  gesichert und bei einer Neuinstallation je Mandant wiederhergestellt (nur in Mandanten ohne Reisen). Unter *Mandanten*
+  lassen sich Backups einzelner Mandanten auch von Hand erstellen und einspielen. Backups älter als 30 Tage werden
+  gelöscht, das neueste je Mandant bleibt
 
 ## Rollen und Workflow
 
-| Rolle | Darf |
+Die Rollen gibt es je Mandant („Reisekosten <Mandant>: …“) und gelten nur dort:
+
+| Rolle | Darf (im Mandanten) |
 |---|---|
-| Reisekosten: Nutzer | eigene Reisen erfassen, einreichen und zurückziehen |
-| Reisekosten: Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen; Übersicht und Archiv (alle außer Entwürfen) |
-| Reisekosten: Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren; Übersicht und Archiv (genehmigte und erstattete), Jahresabschluss |
-| Reisekosten: Admin | erfassen sowie Einstellungen und Protokoll verwalten; Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss, Archivjahr wieder öffnen |
-| Reisekosten: Supervisor | erfassen, genehmigen und erstatten, **auch die eigenen Reisen** (ohne Vier-Augen-Prinzip); Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss |
+| Nutzer | eigene Reisen erfassen, einreichen und zurückziehen |
+| Genehmiger | zusätzlich fremde Reisen genehmigen oder ablehnen; Übersicht und Archiv (alle außer Entwürfen) |
+| Abrechnung | zusätzlich genehmigte Reisen als erstattet markieren; Übersicht und Archiv (genehmigte und erstattete), Jahresabschluss |
+| Admin | erfassen sowie Einstellungen, Papierkorb und Protokoll des Mandanten verwalten; Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss, Archivjahr wieder öffnen |
+| Supervisor | erfassen, genehmigen und erstatten, **auch die eigenen Reisen** (ohne Vier-Augen-Prinzip); Übersicht und Archiv (alle außer Entwürfen), Jahresabschluss |
+
+Dazu kommt die globale Rolle **Reisekosten: Admin (alle Mandanten)**: Admin-Rechte in allen Mandanten, Mandanten
+anlegen und verwalten, Benutzer den Rollen der Mandanten zuordnen. WordPress-Administratoren haben dieselben Rechte und
+zusätzlich Genehmigen und Erstatten in allen Mandanten.
+
+Die Rechte heißen `hbaes_rk_m<ID>_erfassen`, `…_genehmigen`, `…_erstatten`, `…_verwalten` und `…_vier_augen_aufheben`;
+im Rollen-Editor von Members steht je Mandant eine Gruppe mit dem Mandantennamen. Die Rollen des Standard-Mandanten
+behalten die Kennungen von vor 2.0.0 (`hbaes_rk_nutzer` …), seine Admin-Rolle heißt `hbaes_rk_m1_admin`.
 
 ```
 entwurf → eingereicht → genehmigt → erstattet
@@ -96,7 +115,8 @@ Vier-Augen-Prinzip gebunden, solange sie nicht zusätzlich die Rolle Supervisor 
 ## Installation
 
 1. Den Plugin-Ordner nach `wp-content/plugins/hbaes-reisekostenabrechnung/` kopieren und das Plugin aktivieren
-2. Den Benutzern die passenden Rollen zuweisen
+2. Unter *Reisekosten → Mandanten* den Standard-Mandanten umbenennen, bei Bedarf weitere anlegen und den Benutzern
+   dort die Rollen zuweisen
 3. **Empfohlen:** Den Belegordner außerhalb des Webroots festlegen, in der `wp-config.php`:
 
    ```php
@@ -160,6 +180,19 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.0.0
+- **Mandanten:** Reisen, Einstellungen, Rollen, Rechte, Belege, Backups und Protokoll je Mandant (Schema 14: Tabelle
+  `hbaes_rk_mandanten`, Spalte `mandant_id` in `hbaes_rk_reisen` und `hbaes_rk_log`)
+- Seite *Reisekosten → Mandanten*: anlegen, umbenennen, leere löschen, Benutzer den Rollen zuordnen, Backup und
+  Wiederherstellung je Mandant
+- Aktiver Mandant je Benutzer mit Umschalter auf allen Reisekosten-Seiten; neue Einstellung „Mandantenname in den
+  Überschriften“ (Standard an)
+- Blöcke mit Mandantenauswahl im Editor (Standard: aktiver Mandant des Besuchers)
+- Mandant in Detailseite, PDF, CSV (neue Spalte „Mandant“) und E-Mails
+- Update: Alle Daten gehören zum Mandanten „Standard“, die bisherigen Rollen werden Rollen des Standards, die Rolle
+  „Reisekosten: Admin“ wird zum Admin aller Mandanten, Belege ziehen nach `m1/` um
+- Test `tests/test_mandanten.php`
 
 ### 1.7.0
 - Gutenberg-Blöcke „Reisekosten: Erfassung“ und „Reisekosten: Meine Reisen“: komplette Erfassung und eigene Reisen im

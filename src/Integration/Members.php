@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Integration;
 
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Rollen;
 
 // Direkten Aufruf der Datei verhindern.
@@ -22,8 +23,27 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Members {
 
-	/** Name der Rechte- und Rollengruppe in Members. */
+	/** Name der Rechte- und Rollengruppe in Members (Rechte für alle Mandanten). */
 	public const GRUPPE = 'hbaes-reisekosten';
+
+	/**
+	 * Abhängigkeiten kommen über den Container.
+	 *
+	 * @param MandantRepository $mandanten Mandanten (je Mandant eine Rechtegruppe).
+	 */
+	public function __construct(
+		private readonly MandantRepository $mandanten,
+	) {}
+
+	/**
+	 * Name der Rechtegruppe eines Mandanten.
+	 *
+	 * @param int $mandant Mandanten-ID.
+	 * @return string
+	 */
+	public static function gruppe( int $mandant ): string {
+		return self::GRUPPE . '-m' . $mandant;
+	}
 
 	/**
 	 * Hooks registrieren.
@@ -45,7 +65,7 @@ final class Members {
 		members_register_cap_group(
 			self::GRUPPE,
 			array(
-				'label'      => __( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
+				'label'      => __( 'Reisekosten (alle Mandanten)', 'hbaes-reisekostenabrechnung' ),
 				'icon'       => 'dashicons-car',
 				'priority'   => 30,
 				'diff_added' => true,
@@ -53,6 +73,20 @@ final class Members {
 				'caps'       => array_keys( Rollen::rechte_bezeichnungen() ),
 			)
 		);
+
+		foreach ( $this->mandanten->alle() as $id => $mandant ) {
+			members_register_cap_group(
+				self::gruppe( (int) $id ),
+				array(
+					/* translators: %s: Name des Mandanten. */
+					'label'      => sprintf( __( 'Reisekosten-Rechte %s', 'hbaes-reisekostenabrechnung' ), (string) $mandant->name ),
+					'icon'       => 'dashicons-car',
+					'priority'   => 31,
+					'diff_added' => true,
+					'caps'       => array_keys( Rollen::mandanten_rechte( (int) $id, (string) $mandant->name ) ),
+				)
+			);
+		}
 	}
 
 	/**
@@ -72,6 +106,18 @@ final class Members {
 				)
 			);
 		}
+
+		foreach ( $this->mandanten->alle() as $id => $mandant ) {
+			foreach ( Rollen::mandanten_rechte( (int) $id, (string) $mandant->name ) as $cap => $bezeichnung ) {
+				members_register_cap(
+					$cap,
+					array(
+						'label' => $bezeichnung,
+						'group' => self::gruppe( (int) $id ),
+					)
+				);
+			}
+		}
 	}
 
 	/**
@@ -88,8 +134,24 @@ final class Members {
 				'label'       => __( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
 				/* translators: %s: Anzahl Rollen. */
 				'label_count' => _n_noop( 'Reisekosten %s', 'Reisekosten %s', 'hbaes-reisekostenabrechnung' ),
-				'roles'       => array_keys( Rollen::rollen() ),
+				'roles'       => $this->rollen(),
 			)
 		);
+	}
+
+	/**
+	 * Alle Rollen des Plugins: global und je Mandant.
+	 *
+	 * @return string[]
+	 */
+	private function rollen(): array {
+		$rollen = array_keys( Rollen::rollen() );
+		foreach ( array_keys( $this->mandanten->alle() ) as $id ) {
+			foreach ( Rollen::ARTEN as $art ) {
+				$rollen[] = Rollen::rolle( $art, (int) $id );
+			}
+		}
+
+		return $rollen;
 	}
 }

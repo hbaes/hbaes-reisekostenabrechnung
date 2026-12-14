@@ -7,6 +7,7 @@
 
 namespace Hbaes\Reisekosten\Infrastruktur;
 
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -39,12 +40,11 @@ final class Ereignisse {
 	 * Hooks registrieren.
 	 */
 	public function registrieren(): void {
-		add_action( 'update_option_' . Saetze::OPTION, array( $this, 'saetze_geaendert' ), 10, 2 );
+		// Optionen aller Mandanten (hbaes_reisekosten_saetze, …_saetze_m2 …): allgemeine Hooks mit dem Optionsnamen.
 		// update_option() nimmt den Weg über add_option(), wenn der alte Wert dem registrierten Standard entspricht
-		// (register_setting 'default'). Dann feuert nur add_option_<name>; alter Wert sind die Standardwerte.
-		add_action( 'add_option_' . Saetze::OPTION, array( $this, 'saetze_angelegt' ), 10, 2 );
-		add_action( 'update_option_' . Spesenarten::OPTION, array( $this, 'spesenarten_geaendert' ), 10, 2 );
-		add_action( 'add_option_' . Spesenarten::OPTION, array( $this, 'spesenarten_angelegt' ), 10, 2 );
+		// (register_setting 'default'). Dann feuert nur added_option; alter Wert sind die Standardwerte.
+		add_action( 'updated_option', array( $this, 'option_geaendert' ), 10, 3 );
+		add_action( 'added_option', array( $this, 'option_angelegt' ), 10, 2 );
 		// set_role() löst add_user_role/remove_user_role selbst aus – set_user_role nicht zusätzlich protokollieren.
 		add_action( 'add_user_role', array( $this, 'rolle_hinzugefuegt' ), 10, 2 );
 		add_action( 'remove_user_role', array( $this, 'rolle_entfernt' ), 10, 2 );
@@ -52,12 +52,52 @@ final class Ereignisse {
 	}
 
 	/**
+	 * Eine Option wurde geändert: Sätze oder Spesenarten eines Mandanten protokollieren.
+	 *
+	 * @param string $option Name der Option.
+	 * @param mixed  $alt    Alter Wert.
+	 * @param mixed  $neu    Neuer Wert.
+	 */
+	public function option_geaendert( $option, $alt, $neu ): void {
+		$mandant = Saetze::mandant_aus_option( (string) $option );
+		if ( null !== $mandant ) {
+			$this->saetze_geaendert( $alt, $neu, $mandant );
+			return;
+		}
+
+		$mandant = Spesenarten::mandant_aus_option( (string) $option );
+		if ( null !== $mandant ) {
+			$this->spesenarten_geaendert( $alt, $neu, $mandant );
+		}
+	}
+
+	/**
+	 * Eine Option wurde angelegt (erstmals oder ausgehend vom registrierten Standard, siehe registrieren()).
+	 *
+	 * @param string $option Name der Option.
+	 * @param mixed  $neu    Neuer Wert.
+	 */
+	public function option_angelegt( $option, $neu ): void {
+		$mandant = Saetze::mandant_aus_option( (string) $option );
+		if ( null !== $mandant ) {
+			$this->saetze_geaendert( $this->saetze->standard(), $neu, $mandant );
+			return;
+		}
+
+		$mandant = Spesenarten::mandant_aus_option( (string) $option );
+		if ( null !== $mandant ) {
+			$this->spesenarten_geaendert( array(), $neu, $mandant );
+		}
+	}
+
+	/**
 	 * Sätze (Pauschalen/km) wurden geändert.
 	 *
-	 * @param mixed $alt Alter Wert.
-	 * @param mixed $neu Neuer Wert.
+	 * @param mixed $alt     Alter Wert.
+	 * @param mixed $neu     Neuer Wert.
+	 * @param int   $mandant Mandant.
 	 */
-	public function saetze_geaendert( $alt, $neu ): void {
+	public function saetze_geaendert( $alt, $neu, int $mandant = MandantRepository::STANDARD ): void {
 		$alt         = is_array( $alt ) ? $alt : array();
 		$neu         = is_array( $neu ) ? $neu : array();
 		$aenderungen = array();
@@ -77,38 +117,22 @@ final class Ereignisse {
 			$this->log->info(
 				'einstellungen',
 				sprintf( 'Sätze geändert: %s.', implode( ', ', array_keys( $aenderungen ) ) ),
-				array( 'aenderungen' => $aenderungen )
+				array(
+					'aenderungen' => $aenderungen,
+					'mandant_id'  => $mandant,
+				)
 			);
 		}
 	}
 
 	/**
-	 * Sätze über add_option() gespeichert (erstmals oder ausgehend von den Standardwerten, siehe registrieren()).
-	 *
-	 * @param string $option Name der Option.
-	 * @param mixed  $neu    Neue Sätze.
-	 */
-	public function saetze_angelegt( $option, $neu ): void {
-		$this->saetze_geaendert( $this->saetze->standard(), $neu );
-	}
-
-	/**
-	 * Liste der vordefinierten Spesenarten zum ersten Mal gespeichert (oder ausgehend von der leeren Standardliste).
-	 *
-	 * @param string $option Name der Option.
-	 * @param mixed  $neu    Neue Liste.
-	 */
-	public function spesenarten_angelegt( $option, $neu ): void {
-		$this->spesenarten_geaendert( array(), $neu );
-	}
-
-	/**
 	 * Liste der vordefinierten Spesenarten geändert: neue, entfernte und im Preis geänderte Einträge mit Alt/Neu.
 	 *
-	 * @param mixed $alt Bisherige Liste.
-	 * @param mixed $neu Neue Liste.
+	 * @param mixed $alt     Bisherige Liste.
+	 * @param mixed $neu     Neue Liste.
+	 * @param int   $mandant Mandant.
 	 */
-	public function spesenarten_geaendert( $alt, $neu ): void {
+	public function spesenarten_geaendert( $alt, $neu, int $mandant = MandantRepository::STANDARD ): void {
 		$preise = static function ( $liste ): array {
 			$ergebnis = array();
 			foreach ( is_array( $liste ) ? $liste : array() as $art ) {
@@ -136,7 +160,10 @@ final class Ereignisse {
 			$this->log->info(
 				'einstellungen',
 				sprintf( 'Spesenarten geändert: %s.', implode( ', ', array_keys( $aenderungen ) ) ),
-				array( 'spesenarten' => $aenderungen )
+				array(
+					'spesenarten' => $aenderungen,
+					'mandant_id'  => $mandant,
+				)
 			);
 		}
 	}
@@ -148,7 +175,7 @@ final class Ereignisse {
 	 * @param string $rolle       Rolle.
 	 */
 	public function rolle_hinzugefuegt( int $benutzer_id, string $rolle ): void {
-		if ( array_key_exists( $rolle, Rollen::rollen() ) ) {
+		if ( Rollen::ist_eigene_rolle( $rolle ) ) {
 			$this->log->info(
 				'rollen',
 				sprintf( 'Rolle „%s“ an „%s“ vergeben.', $this->rollennamen( array( $rolle ) )[0], $this->login( $benutzer_id ) ),
@@ -167,7 +194,7 @@ final class Ereignisse {
 	 * @param string $rolle       Rolle.
 	 */
 	public function rolle_entfernt( int $benutzer_id, string $rolle ): void {
-		if ( array_key_exists( $rolle, Rollen::rollen() ) ) {
+		if ( Rollen::ist_eigene_rolle( $rolle ) ) {
 			$this->log->info(
 				'rollen',
 				sprintf( 'Rolle „%s“ von „%s“ entfernt.', $this->rollennamen( array( $rolle ) )[0], $this->login( $benutzer_id ) ),

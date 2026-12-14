@@ -35,9 +35,10 @@ $t( 'Schema-Version aktuell', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VER
 $rolle = get_role( Rollen::ROLLE_SUPERVISOR );
 $t( 'Rolle Supervisor angelegt', null !== $rolle );
 foreach ( array( Rollen::CAP_ERFASSEN, Rollen::CAP_GENEHMIGEN, Rollen::CAP_ERSTATTEN, Rollen::CAP_VIER_AUGEN_AUFHEBEN ) as $cap ) {
-	$t( "Supervisor hat $cap", null !== $rolle && $rolle->has_cap( $cap ) );
+	// Ab 2.0.0 haben Rollen eines Mandanten die Rechte mit Kennung (hbaes_rk_m1_…), nicht die ohne.
+	$t( "Supervisor hat $cap im Standard-Mandanten", null !== $rolle && $rolle->has_cap( Rollen::cap( $cap, 1 ) ) && ! $rolle->has_cap( $cap ) );
 }
-$t( 'Supervisor hat kein verwalten', null !== $rolle && ! $rolle->has_cap( Rollen::CAP_VERWALTEN ) );
+$t( 'Supervisor hat kein verwalten', null !== $rolle && ! $rolle->has_cap( Rollen::cap( Rollen::CAP_VERWALTEN, 1 ) ) && ! $rolle->has_cap( Rollen::CAP_VERWALTEN ) );
 $admin_rolle = get_role( 'administrator' );
 $t( 'WP-Administrator hat das Vier-Augen-Recht nicht', null !== $admin_rolle && ! $admin_rolle->has_cap( Rollen::CAP_VIER_AUGEN_AUFHEBEN ) );
 

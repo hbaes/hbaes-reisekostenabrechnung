@@ -8,6 +8,12 @@
 	"description": "Neue Reise anlegen und vollständig erfassen: Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege und Einreichen. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“.",
 	"keywords": [ "Reise", "Reisekosten", "Spesen", "Abrechnung" ],
 	"textdomain": "hbaes-reisekostenabrechnung",
+	"attributes": {
+		"mandant": {
+			"type": "number",
+			"default": 0
+		}
+	},
 	"supports": {
 		"html": false,
 		"multiple": false,
