@@ -42,8 +42,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php
 					echo esc_html(
 						$aus_konst
-							/* translators: %s: Name der Konstante. */
-							? sprintf( __( 'aus %s', 'hbaes-reisekostenabrechnung' ), $ort['konstante'] )
+							? sprintf(
+								/* translators: %s: Name der Konstante. */
+								__( 'aus %s', 'hbaes-reisekostenabrechnung' ),
+								$ort['konstante']
+							)
 							: ( 'belege' === $art ? __( 'Standard (uploads)', 'hbaes-reisekostenabrechnung' ) : __( 'neben dem Belegordner', 'hbaes-reisekostenabrechnung' ) )
 					);
 					?>

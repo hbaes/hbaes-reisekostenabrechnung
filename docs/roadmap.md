@@ -162,11 +162,11 @@ Stand: Version 1.6.0.
 - [x] Automatisierte Tests ins Repository übernommen (`tests/`, Ausführen mit `tests/alle-tests.ps1`)
 - [x] Testerwartung für Seiten ohne Berechtigung korrigiert (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
 - [x] PHPCS mit den WordPress Coding Standards eingerichtet (`composer lint`), Code ohne Befunde
+- [x] Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` (WP-CLI `i18n make-pot`, ohne Warnungen)
 
 ### Ideen (noch nicht entschieden)
 
 - [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
-- [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
 - [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant. In den Einstellungen soll der Mandant konfiguriert werden können. Auch die neue Option ob der Mandantenname in den Überschriften angezeigt wird (default: ja) 
 Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.

@@ -76,9 +76,9 @@
 
 		form.querySelector( 'input[name="betrag"]' ).value = betrag.toFixed( 2 );
 		ausgabe.textContent = knopf.dataset.vorlage
-			.replace( '%km', kmformat.format( km ) )
-			.replace( '%satz', zahlformat.format( s ) )
-			.replace( '%betrag', zahlformat.format( betrag ) );
+			.replace( '{km}', kmformat.format( km ) )
+			.replace( '{satz}', zahlformat.format( s ) )
+			.replace( '{betrag}', zahlformat.format( betrag ) );
 	}
 
 	/**

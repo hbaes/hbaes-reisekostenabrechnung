@@ -122,6 +122,16 @@ composer lint       # prüfen
 composer lint:fix   # automatisch behebbare Befunde korrigieren (danach Diff ansehen)
 ```
 
+Übersetzungen: Die Vorlage `languages/hbaes-reisekostenabrechnung.pot` enthält alle Texte der Textdomain
+`hbaes-reisekostenabrechnung` (Quellsprache Deutsch). Nach Textänderungen neu erzeugen (aus dem Site-Ordner, in WordPress
+Studio mit `studio wp`, sonst `wp`):
+
+```bash
+studio wp i18n make-pot wp-content/plugins/hbaes-reisekostenabrechnung wp-content/plugins/hbaes-reisekostenabrechnung/languages/hbaes-reisekostenabrechnung.pot --domain=hbaes-reisekostenabrechnung --exclude=tests,tools,vendor,vendor-prefixed,docs,node_modules
+```
+
+Übersetzungen als `hbaes-reisekostenabrechnung-<locale>.po`/`.mo` (z. B. `-en_US`) in `languages/` ablegen.
+
 Tests (Integrationstests gegen die lokale Studio-Seite, Details in `tests/README.md`):
 
 ```powershell

@@ -251,11 +251,15 @@ studio wp eval-file <pfad\zu\skript.php>                                        
   `composer dump-autoload --no-dev` (optimierte Classmap). Ein Composer im PATH gibt es lokal nicht.
 - Tests: `.\tests\alle-tests.ps1` (PowerShell, aus dem Plugin-Ordner; Exit-Code 1 bei Fehlern), Datenstand vorher/nachher mit
   `studio wp eval-file wp-content\plugins\hbaes-reisekostenabrechnung\tests\zustand.php`.
+- Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` nach Textänderungen neu erzeugen (Befehl in der README,
+  `studio wp i18n make-pot … --exclude=tests,tools,vendor,vendor-prefixed,docs,node_modules`). Die Ausgabe soll ohne Warnungen
+  sein: jeder Text mit Platzhaltern braucht einen `/* translators: */`-Kommentar direkt vor `__()`, mehrere Platzhalter
+  nummeriert (`%1$s`). Marker, die JavaScript ersetzt, als `{name}` schreiben, nicht mit `%`
 - Lint: `composer lint` (PHPCS mit WordPress Coding Standards, Regeln in `phpcs.xml.dist`) bzw. `composer lint:fix` (PHPCBF).
   PHPCS liegt in require-dev, also vorher `composer install` und vor dem Commit wieder `composer install --no-dev`. Der Code soll
   ohne Befunde durchlaufen. Ausnahmen nur mit Begründung: `phpcs:ignore` bzw. `phpcs:disable … -- Grund` direkt an der Stelle,
   grundsätzliche Ausnahmen in `phpcs.xml.dist`. **Nach `lint:fix` die Vorlagen prüfen:** PHPCBF bricht Arrays in HTML-Attributen
-  um (deshalb ist die Array-Regel für `templates/` aus) und macht aus Text-Markern wie `%satz` nummerierte Platzhalter
+  um (deshalb ist die Array-Regel für `templates/` aus) und machte aus den früheren Text-Markern `%satz` nummerierte Platzhalter (deshalb heißen sie jetzt `{satz}`)
 - Oberfläche per HTTP testen: Auf der Site-URL (`studio wp option get siteurl`) mit `wp_remote_get`/`wp_remote_post`
   aus einem `eval-file`-Skript. Die Auth-Cookies dafür erzeugt man mit `WP_Session_Tokens::create()` und
   `wp_generate_auth_cookie()`, die Nonces liest man aus dem HTML der Formulare. Testdaten mit Präfix (`RKTEST`) anlegen

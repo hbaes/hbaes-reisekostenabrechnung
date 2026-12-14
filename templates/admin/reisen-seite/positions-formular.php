@@ -88,7 +88,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th scope="row"><label for="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>"><?php esc_html_e( 'Kilometer', 'hbaes-reisekostenabrechnung' ); ?></label></th>
 				<td><input type="number" id="<?php echo esc_attr( $feld_id( 'kilometer' ) ); ?>" name="kilometer" min="0" step="0.1" class="small-text" value="<?php echo esc_attr( (string) ( $werte['kilometer'] ?? '' ) ); ?>">
 					<button type="button" class="button hbaes-rk-berechnen" hidden
-						data-vorlage="<?php /* translators: Platzhalter %km, %satz, %betrag – bitte unverändert lassen. */ esc_attr_e( '%km km × %satz €/km = %betrag €', 'hbaes-reisekostenabrechnung' ); // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- Marker für reisen.js, keine printf-Platzhalter. ?>"><?php esc_html_e( 'Betrag berechnen', 'hbaes-reisekostenabrechnung' ); ?></button>
+						data-vorlage="<?php /* translators: Marker {km}, {satz}, {betrag} werden von reisen.js ersetzt – bitte unverändert lassen. */ esc_attr_e( '{km} km × {satz} €/km = {betrag} €', 'hbaes-reisekostenabrechnung' ); ?>"><?php esc_html_e( 'Betrag berechnen', 'hbaes-reisekostenabrechnung' ); ?></button>
 					<span class="hbaes-rk-berechnung" aria-live="polite" style="margin-left:.5em;font-weight:600"></span>
 					<p class="description">
 						<?php
