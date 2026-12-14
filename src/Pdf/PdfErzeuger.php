@@ -11,6 +11,8 @@ use Hbaes\Reisekosten\Belege\BelegRepository;
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Reisen\Berechnung;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
+use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 use Hbaes\Reisekosten\Reisen\Status;
 
 // Direkten Aufruf der Datei verhindern.
@@ -36,6 +38,7 @@ final class PdfErzeuger {
 	 * @param ReiseRepository $reisen     Lesezugriff auf Reisen und Positionen.
 	 * @param BelegRepository $belege     Lesezugriff auf Belege.
 	 * @param PdfAnlagen      $anlagen    Belege als Anlage im PDF.
+	 * @param Saetze          $saetze     Einstellungen (abgerechnete Kostenarten).
 	 */
 	public function __construct(
 		private readonly Log $log,
@@ -43,6 +46,7 @@ final class PdfErzeuger {
 		private readonly ReiseRepository $reisen,
 		private readonly BelegRepository $belege,
 		private readonly PdfAnlagen $anlagen,
+		private readonly Saetze $saetze,
 	) {}
 
 	/**
@@ -250,6 +254,11 @@ final class PdfErzeuger {
 		$summe      = 0.0;
 		$zeilen     = array();
 
+		// Nicht abgerechnet und keine Tage: Abschnitt weglassen.
+		if ( empty( $tage ) && ! $this->saetze->verpflegung_abrechnen() ) {
+			return;
+		}
+
 		foreach ( $tage as $tag ) {
 			$summe   += (float) $tag->betrag;
 			$zeilen[] = array(
@@ -329,6 +338,11 @@ final class PdfErzeuger {
 		$summe   = 0.0;
 		$zeilen  = array();
 
+		// Nicht abgerechnet und keine Übernachtungen: Abschnitt weglassen.
+		if ( empty( $naechte ) && ! $this->saetze->uebernachtungen_abrechnen() ) {
+			return;
+		}
+
 		foreach ( $naechte as $nacht ) {
 			$summe   += (float) $nacht->betrag;
 			$zeilen[] = array(
@@ -394,7 +408,7 @@ final class PdfErzeuger {
 			$summe   += (float) $spese->betrag;
 			$zeilen[] = array(
 				null !== $spese->datum ? mysql2date( 'd.m.Y', $spese->datum ) : '–',
-				(string) $spese->spesenart,
+				Spesenarten::text( $spese ),
 				$this->geld( (float) $spese->betrag ),
 				$nummern[ (int) $spese->beleg_id ] ?? '–',
 			);
@@ -450,11 +464,16 @@ final class PdfErzeuger {
 					'ausrichtung' => 'R',
 				),
 			),
-			array(
-				array( 'Fahrtkosten', $this->geld( $summen['fahrtkosten'] ) ),
-				array( 'Verpflegungsmehraufwand', $this->geld( $summen['verpflegung'] ) ),
-				array( 'Übernachtungen', $this->geld( $summen['uebernachtungen'] ) ),
-				array( 'Spesen', $this->geld( $summen['spesen'] ) ),
+			array_values(
+				array_filter(
+					array(
+						array( 'Fahrtkosten', $this->geld( $summen['fahrtkosten'] ) ),
+						// Nicht abgerechnete Kostenarten nur, wenn die Reise noch Beträge dazu hat.
+						$this->saetze->verpflegung_abrechnen() || $summen['verpflegung'] > 0 ? array( 'Verpflegungsmehraufwand', $this->geld( $summen['verpflegung'] ) ) : null,
+						$this->saetze->uebernachtungen_abrechnen() || $summen['uebernachtungen'] > 0 ? array( 'Übernachtungen', $this->geld( $summen['uebernachtungen'] ) ) : null,
+						array( 'Spesen', $this->geld( $summen['spesen'] ) ),
+					)
+				)
 			),
 			array( 'Erstattungsbetrag', 1, $this->geld( $summen['gesamt'] ) )
 		);

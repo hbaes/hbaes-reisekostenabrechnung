@@ -29,14 +29,16 @@ final class Validierung {
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param Berechnung      $berechnung Pauschalen, Kürzungen, km-Geld, Dauer.
-	 * @param BelegRepository $belege     Lesezugriff auf Belege.
-	 * @param Saetze          $saetze     Sätze und Einstellungen.
+	 * @param Berechnung      $berechnung  Pauschalen, Kürzungen, km-Geld, Dauer.
+	 * @param BelegRepository $belege      Lesezugriff auf Belege.
+	 * @param Saetze          $saetze      Sätze und Einstellungen.
+	 * @param Spesenarten     $spesenarten Vordefinierte Spesenarten.
 	 */
 	public function __construct(
 		private readonly Berechnung $berechnung,
 		private readonly BelegRepository $belege,
 		private readonly Saetze $saetze,
+		private readonly Spesenarten $spesenarten,
 	) {}
 
 	/**
@@ -186,8 +188,12 @@ final class Validierung {
 	}
 
 	/**
-	 * Validiert eine Spesenposition (Datum Pflicht, Spesenart als Freitext, z. B. Startgeld; Beleg optional).
-	 * Das Datum muss im Reisezeitraum liegen, außer die Einstellung „Spesen nur innerhalb des Reisezeitraums“ ist aus.
+	 * Validiert eine Spesenposition (Datum Pflicht, Beleg optional). Das Datum muss im Reisezeitraum liegen, außer die
+	 * Einstellung „Spesen nur innerhalb des Reisezeitraums“ ist aus.
+	 *
+	 * Spesenart: `spesenart_wahl` ist eine vordefinierte Art (Spesenarten) oder „sonstige“ (Standard, auch wenn das Feld
+	 * fehlt). Vordefiniert: Menge eingeben, Betrag = Menge × Einzelpreis (serverseitig), Name und Preis werden übernommen.
+	 * Sonstige: Bezeichnung als Freitext (`spesenart`, z. B. Startgeld) und Betrag direkt.
 	 *
 	 * @param array<string, string> $eingabe Formularwerte.
 	 * @param object                $reise   Reise.
@@ -198,35 +204,59 @@ final class Validierung {
 		$im_zeitraum = $this->saetze->spesen_nur_im_reisezeitraum();
 		$datum_roh   = (string) ( $eingabe['datum'] ?? '' );
 		$datum       = $im_zeitraum ? $this->datum_im_zeitraum( $datum_roh, $reise ) : $this->datum( $datum_roh );
-		$spesenart   = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
-		$betrag      = $this->zahl( $eingabe['betrag'] ?? '' );
+		$wahl        = trim( sanitize_text_field( (string) ( $eingabe['spesenart_wahl'] ?? '' ) ) );
 		$beleg_id    = $this->beleg_pruefen( $eingabe['beleg_id'] ?? 0, (int) $reise->id );
+		$daten       = array(
+			'datum'       => $datum,
+			'spesenart'   => '',
+			'menge'       => null,
+			'einzelpreis' => null,
+			'betrag'      => 0.0,
+			'beleg_id'    => is_wp_error( $beleg_id ) ? null : $beleg_id,
+		);
 
 		if ( null === $datum ) {
 			$fehler[] = $im_zeitraum
 				? __( 'Das Datum muss innerhalb des Reisezeitraums liegen.', 'hbaes-reisekostenabrechnung' )
 				: __( 'Bitte ein gültiges Datum angeben.', 'hbaes-reisekostenabrechnung' );
 		}
-		if ( '' === $spesenart ) {
-			$fehler[] = __( 'Bitte die Spesenart angeben (z. B. Startgeld).', 'hbaes-reisekostenabrechnung' );
+
+		if ( '' === $wahl || Spesenarten::SONSTIGE === $wahl ) {
+			$daten['spesenart'] = mb_substr( sanitize_text_field( (string) ( $eingabe['spesenart'] ?? '' ) ), 0, 255 );
+			$betrag             = $this->zahl( $eingabe['betrag'] ?? '' );
+
+			if ( '' === $daten['spesenart'] ) {
+				$fehler[] = __( 'Bitte die Spesenart angeben (z. B. Startgeld).', 'hbaes-reisekostenabrechnung' );
+			}
+			if ( null === $betrag || $betrag <= 0 || $betrag > 1000000 ) {
+				$fehler[] = __( 'Bitte den Betrag der Spesen angeben.', 'hbaes-reisekostenabrechnung' );
+			} else {
+				$daten['betrag'] = round( $betrag, 2 );
+			}
+		} else {
+			$art   = $this->spesenarten->finden( $wahl );
+			$menge = $this->zahl( $eingabe['menge'] ?? '' );
+
+			if ( null === $art ) {
+				$fehler[] = __( 'Diese Spesenart gibt es nicht (mehr). Bitte eine andere wählen.', 'hbaes-reisekostenabrechnung' );
+			} elseif ( null === $menge || $menge <= 0 || $menge > 100000 ) {
+				$fehler[] = __( 'Bitte die Menge angeben.', 'hbaes-reisekostenabrechnung' );
+			} else {
+				$daten['spesenart']   = $art['name'];
+				$daten['menge']       = round( $menge, 2 );
+				$daten['einzelpreis'] = round( $art['preis'], 2 );
+				$daten['betrag']      = round( $daten['menge'] * $daten['einzelpreis'], 2 );
+				if ( $daten['betrag'] <= 0 || $daten['betrag'] > 1000000 ) {
+					$fehler[] = __( 'Der Betrag (Menge × Einzelpreis) muss größer als 0 sein.', 'hbaes-reisekostenabrechnung' );
+				}
+			}
 		}
-		if ( null === $betrag || $betrag <= 0 || $betrag > 1000000 ) {
-			$fehler[] = __( 'Bitte den Betrag der Spesen angeben.', 'hbaes-reisekostenabrechnung' );
-		}
+
 		if ( is_wp_error( $beleg_id ) ) {
 			$fehler[] = $beleg_id->get_error_message();
 		}
 
-		if ( ! empty( $fehler ) ) {
-			return new WP_Error( 'rk_eingabe', implode( ' ', $fehler ) );
-		}
-
-		return array(
-			'datum'     => $datum,
-			'spesenart' => $spesenart,
-			'betrag'    => round( $betrag, 2 ),
-			'beleg_id'  => $beleg_id,
-		);
+		return empty( $fehler ) ? $daten : new WP_Error( 'rk_eingabe', implode( ' ', $fehler ) );
 	}
 
 	/**

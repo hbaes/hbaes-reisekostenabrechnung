@@ -17,10 +17,13 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 
 - **Reisen erfassen:** Zweck (z. B. Wettkampf, Lehrgang, Tagung), Ziel, Mitreisende (optional), Beginn und Ende. Die Dauer wird daraus
   berechnet und in Minuten gespeichert (`dauer_minuten`), angezeigt auf Detailseite, im PDF und im CSV; im Formular als Vorschau. Dazu Fahrtkosten, Verpflegung, Übernachtungen, Spesen und Belege
-- **Spesen:** Sonstige Kosten mit Datum (im Reisezeitraum), frei wählbarer Spesenart (z. B. Startgeld) und Betrag. Ein Beleg ist möglich, aber nicht
+- **Spesen:** Sonstige Kosten mit Datum (im Reisezeitraum) und Betrag. Die Spesenart ist entweder eine vordefinierte Art mit
+  Einzelpreis (Liste unter *Einstellungen → Spesen*, z. B. Druckkosten 0,10 €; Betrag = Menge × Einzelpreis) oder „Sonstige“
+  mit frei wählbarer Bezeichnung (z. B. Startgeld) und Betrag. Ein Beleg ist möglich, aber nicht
   nötig. Spesen zählen in allen Summen mit (Detailseite, Listen, Übersicht, Archiv, PDF, CSV-Spalte *Spesen*)
 - **Verpflegung:** Die Tage werden aus dem Reisezeitraum erzeugt (eintägig über 8 Std. sowie An- und Abreisetag 14 €,
-  volle Tage 28 €). Gestellte Mahlzeiten werden gekürzt (Frühstück 20 %, Mittag- und Abendessen je 40 % der 24-Std.-Pauschale, höchstens bis 0 €)
+  volle Tage 28 €). Gestellte Mahlzeiten werden gekürzt (Standard: Frühstück 20 %, Mittag- und Abendessen je 40 % der 24-Std.-Pauschale,
+  in den Einstellungen je Mahlzeit wahlweise als fester Betrag in Euro, höchstens bis 0 €)
 - **Fahrtkosten:** km-Geld für Privat-Pkw (0,30 €/km) und Privat-Motorrad (0,20 €/km) mit dem Button
   „Betrag berechnen“. Andere Verkehrsmittel werden nach Beleg abgerechnet
 - **Belege:** PDF, JPG und PNG bis 10 MB. Der echte Dateityp wird geprüft, die Datei wird unter einem Zufallsnamen
@@ -45,8 +48,15 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 - **Papierkorb:** Gelöschte Reisen, Positionen und Belege werden nur als gelöscht markiert (`geloescht_am`). Der Reisekosten-Admin
   sieht gelöschte Reisen unter *Reisekosten → Papierkorb* und kann sie samt Positionen und Belegen wiederherstellen. Nach 30 Tagen
   werden sie automatisch endgültig gelöscht, auch die Belegdateien
-- **Einstellungen:** Pauschalen, km-Sätze und der Schalter „Spesen nur innerhalb des Reisezeitraums“ (Standard an) unter
-  *Reisekosten → Einstellungen*
+- **Einstellungen:** Pauschalen, km-Sätze, vordefinierte Spesenarten und Schalter unter *Reisekosten → Einstellungen*:
+  „Spesen nur innerhalb des Reisezeitraums“, „Verpflegungsmehraufwand abrechnen“ und „Übernachtungskosten abrechnen“ (alle
+  Standard an). Ausgeschaltet verlieren Entwürfe ihre Verpflegungstage bzw. Übernachtungen (Papierkorb), neue lassen sich
+  nicht mehr erfassen; eingereichte und abgeschlossene Reisen bleiben unverändert
+- **E-Mail-Benachrichtigungen:** Bei jedem Statuswechsel wird die nächste Stufe per HTML-Mail mit Link direkt zur Reise
+  informiert: Genehmiger beim Einreichen, Abrechnung nach der Genehmigung, der Antragsteller nach Genehmigung, Ablehnung
+  (mit Begründung) und Erstattung (mit Zahlungsweg). Empfänger sind alle Benutzer mit dem jeweiligen Recht
+  (WordPress-Administratoren nur mit zusätzlicher Reisekosten-Rolle), nie der Handelnde selbst. Hauptschalter und je
+  Ereignis ein Schalter in den Einstellungen; Versand und Fehler stehen im Protokoll
 - **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
   automatisch gelöscht
 - **Backup:** Beim Deinstallieren werden Daten und Belege gesichert und bei einer Neuinstallation wiederhergestellt.
@@ -131,6 +141,28 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 1.6.0
+- Neue Einstellungen „Verpflegungsmehraufwand abrechnen“ und „Übernachtungskosten abrechnen“ (Standard an). Beim
+  Ausschalten werden die Entwürfe angeglichen, Abschnitte, Summenzeilen und PDF-Abschnitte erscheinen nur noch bei Reisen,
+  die schon Beträge dazu haben
+- E-Mail-Benachrichtigungen bei Statuswechseln mit Deep Link zur Reise (Hauptschalter und vier Einzelschalter)
+- Behoben: Änderungen der Sätze wurden nicht protokolliert, wenn die bisherigen Werte genau den Standardwerten entsprachen
+- Tests: E-Mails werden während der Testläufe nie versendet
+
+### 1.5.0
+- Vordefinierte Spesenarten mit Einzelpreis (z. B. Druckkosten, Portokosten) als Liste unter *Einstellungen → Spesen*.
+  Bei den Spesen auswählbar, der Betrag ist Menge × Einzelpreis (Vorschau im Formular, berechnet beim Speichern).
+  „Sonstige“ ist fest eingebaut und funktioniert wie bisher (Bezeichnung und Betrag frei)
+- Schema 13: `hbaes_rk_spesen.menge` und `einzelpreis`. Name und Preis werden in die Spese übernommen, spätere
+  Preisänderungen wirken nicht rückwirkend. Detailseite und PDF zeigen z. B. „Druckkosten (120 × 0,10 €)“
+- Änderungen der Liste im Protokoll, Liste im Backup
+
+### 1.4.0
+- Kürzung bei gestellten Mahlzeiten je Mahlzeit wahlweise in Prozent der 24-Std.-Pauschale (wie bisher, Standard) oder als
+  fester Betrag in Euro (vorbelegt mit 5,60 € / 11,20 € / 11,20 €). Die Kürzung ist weiterhin höchstens so hoch wie die
+  Tagespauschale; bereits gespeicherte Verpflegungstage behalten ihre Werte
+- Tests: Beim Aufräumen werden nur noch die eigenen Protokolleinträge gelöscht, nicht die anderer Benutzer
 
 ### 1.3.0
 - Neue Einstellung „Spesen nur innerhalb des Reisezeitraums akzeptieren“ (Standard an). Ausgeschaltet darf das Spesendatum

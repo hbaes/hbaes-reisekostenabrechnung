@@ -362,12 +362,23 @@ final class ReiseService {
 			$this->log->info( 'status', $nachricht, $kontext );
 		}
 
+		/**
+		 * Der Status einer Reise wurde geändert (z. B. für die E-Mail-Benachrichtigungen).
+		 *
+		 * @param int    $id          Reise-ID.
+		 * @param string $alt         Bisheriger Status.
+		 * @param string $neu         Neuer Status.
+		 * @param int    $benutzer_id Handelnder Benutzer.
+		 */
+		do_action( 'hbaes_reisekosten_status_geaendert', $id, $alt, $neu, $benutzer_id );
+
 		return true;
 	}
 
 	/**
 	 * Erzeugt bzw. aktualisiert die Verpflegungstage passend zum Reisezeitraum.
-	 * Bereits markierte Mahlzeiten bleiben für weiterhin enthaltene Tage erhalten.
+	 * Bereits markierte Mahlzeiten bleiben für weiterhin enthaltene Tage erhalten. Wird Verpflegungsmehraufwand nicht
+	 * abgerechnet (Einstellung), werden alle Tage der Reise entfernt.
 	 *
 	 * @param object $reise Reise.
 	 */
@@ -375,7 +386,7 @@ final class ReiseService {
 		$wpdb = $this->db->wpdb;
 
 		$tabelle = $this->db->tabelle( 'verpflegung' );
-		$soll    = $this->berechnung->verpflegungstage( $reise->beginn, $reise->ende );
+		$soll    = $this->saetze->verpflegung_abrechnen() ? $this->berechnung->verpflegungstage( $reise->beginn, $reise->ende ) : array();
 		$ist     = array();
 
 		foreach ( $this->reisen->positionen( 'verpflegung', (int) $reise->id ) as $tag ) {
@@ -434,6 +445,83 @@ final class ReiseService {
 				);
 			}
 		}
+	}
+
+	/**
+	 * Gleicht alle Entwürfe an die Einstellungen „Verpflegungsmehraufwand abrechnen“ und „Übernachtungskosten abrechnen“
+	 * an: Verpflegungstage neu erzeugen bzw. entfernen, Übernachtungen entfernen (Papierkorb), wenn sie nicht abgerechnet
+	 * werden. Eingereichte, entschiedene, erstattete und archivierte Reisen bleiben unverändert. Läuft nach einer Änderung
+	 * der Einstellungen (Plugin), deshalb ohne Rechteprüfung.
+	 *
+	 * @param int[]|null $nur Nur diese Reisen (null = alle Entwürfe; für Tests, die keine fremden Entwürfe ändern dürfen).
+	 * @return int Anzahl der geänderten Entwürfe.
+	 */
+	public function entwuerfe_angleichen( ?array $nur = null ): int {
+		$wpdb = $this->db->wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE status = %s AND archiviert_am IS NULL AND geloescht_am IS NULL',
+				$this->db->tabelle( 'reisen' ),
+				Status::ENTWURF
+			)
+		);
+
+		if ( null !== $nur ) {
+			$ids = array_intersect( array_map( 'intval', $ids ), array_map( 'intval', $nur ) );
+		}
+
+		$geaendert       = array();
+		$uebernachtungen = $this->saetze->uebernachtungen_abrechnen();
+
+		$stand = fn( int $id ): array => array(
+			'summen'          => $this->reisen->summen( $id ),
+			'verpflegung'     => count( $this->reisen->positionen( 'verpflegung', $id ) ),
+			'uebernachtungen' => count( $this->reisen->positionen( 'uebernachtungen', $id ) ),
+		);
+
+		foreach ( array_map( 'intval', $ids ) as $id ) {
+			$vorher = $stand( $id );
+
+			$this->verpflegung_synchronisieren( $this->reisen->holen( $id ) );
+
+			if ( ! $uebernachtungen ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query(
+					$wpdb->prepare(
+						'UPDATE %i SET geloescht_am = %s WHERE reise_id = %d AND geloescht_am IS NULL',
+						$this->db->tabelle( 'uebernachtungen' ),
+						current_time( 'mysql' ),
+						$id
+					)
+				);
+			}
+
+			$nachher = $stand( $id );
+			if ( $vorher !== $nachher ) {
+				$geaendert[ $id ] = array(
+					'alt' => $vorher['summen']['gesamt'],
+					'neu' => $nachher['summen']['gesamt'],
+				);
+				$this->reisen->beruehren( $id );
+			}
+		}
+
+		if ( ! empty( $geaendert ) ) {
+			$this->log->info(
+				'reise',
+				sprintf(
+					'Entwürfe an die Einstellungen angepasst (Verpflegung %s, Übernachtungen %s): %s.',
+					$this->saetze->verpflegung_abrechnen() ? 'an' : 'aus',
+					$uebernachtungen ? 'an' : 'aus',
+					implode( ', ', array_map( static fn( $id ) => '#' . $id, array_keys( $geaendert ) ) )
+				),
+				array( 'summen' => $geaendert )
+			);
+		}
+
+		return count( $geaendert );
 	}
 
 	/**

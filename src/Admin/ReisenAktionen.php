@@ -230,6 +230,8 @@ final class ReisenAktionen {
 			'unterkunft'            => $this->post_text( 'unterkunft' ),
 			'fruehstueck_inklusive' => $this->post_text( 'fruehstueck_inklusive' ),
 			'spesenart'             => $this->post_text( 'spesenart' ),
+			'spesenart_wahl'        => $this->post_text( 'spesenart_wahl' ),
+			'menge'                 => $this->post_text( 'menge' ),
 			'beleg_id'              => $this->post_text( 'beleg_id' ),
 		);
 

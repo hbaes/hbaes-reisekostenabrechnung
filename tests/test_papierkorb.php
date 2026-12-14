@@ -42,7 +42,7 @@ register_shutdown_function(
 			wp_delete_user( $bb['id'] );
 		}
 		delete_option( \Hbaes\Reisekosten\Installation\Schema::OPTION_SPERRE );
-		$geloescht = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $log_tab, $log_max ) );
+		$geloescht = rk_protokoll_aufraeumen();
 		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', $tab ) ) . PHP_EOL;
 	}
 );

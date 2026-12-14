@@ -10,6 +10,8 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Reisen\Spesenarten;
+
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php foreach ( $spesen as $spese ) : ?>
 		<tr>
 			<td><?php echo esc_html( null !== $spese->datum ? mysql2date( 'd.m.Y', $spese->datum ) : '–' ); ?></td>
-			<td><?php echo esc_html( $spese->spesenart ); ?></td>
+			<td><?php echo esc_html( Spesenarten::text( $spese ) ); ?></td>
 			<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $spese->betrag ) ); ?></td>
 			<td><?php $this->beleg_verweis( $spese->beleg_id, $belege ); ?></td>
 			<?php if ( $bearbeitbar ) : ?>

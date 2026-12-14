@@ -15,6 +15,9 @@ use Hbaes\Reisekosten\Installation\Schema;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Installation\Wartung;
 use Hbaes\Reisekosten\Integration\Members;
+use Hbaes\Reisekosten\Reisen\Benachrichtigungen;
+use Hbaes\Reisekosten\Reisen\ReiseService;
+use Hbaes\Reisekosten\Reisen\Saetze;
 use wpdb;
 
 // Direkten Aufruf der Datei verhindern.
@@ -103,6 +106,26 @@ final class Plugin {
 
 		// Ereignisse außerhalb der Datenschicht protokollieren (Einstellungen, Rollen, Benutzer).
 		$this->holen( Ereignisse::class )->registrieren();
+
+		// E-Mail-Benachrichtigungen bei Statuswechseln (Action aus ReiseService::status_wechseln()).
+		$this->holen( Benachrichtigungen::class )->registrieren();
+
+		// Abgerechnete Kostenarten geändert: Entwürfe angleichen. Über add_option läuft das Speichern, wenn die alten Sätze
+		// den Standardwerten entsprachen (register_setting 'default').
+		$angleichen = function ( $alt, $neu ): void {
+			$schalter = array( 'verpflegung_abrechnen', 'uebernachtungen_abrechnen' );
+			$standard = $this->holen( Saetze::class )->standard();
+			foreach ( $schalter as $schluessel ) {
+				$vorher  = (float) ( is_array( $alt ) && isset( $alt[ $schluessel ] ) ? $alt[ $schluessel ] : $standard[ $schluessel ] );
+				$nachher = (float) ( is_array( $neu ) && isset( $neu[ $schluessel ] ) ? $neu[ $schluessel ] : $standard[ $schluessel ] );
+				if ( $vorher !== $nachher ) {
+					$this->holen( ReiseService::class )->entwuerfe_angleichen();
+					return;
+				}
+			}
+		};
+		add_action( 'update_option_' . Saetze::OPTION, $angleichen, 20, 2 );
+		add_action( 'add_option_' . Saetze::OPTION, fn( $option, $neu ) => $angleichen( null, $neu ), 20, 2 );
 
 		// Speicherorte überwachen (Umzug bei geänderter Konstante, Hinweise).
 		$this->holen( Speicherort::class )->registrieren();

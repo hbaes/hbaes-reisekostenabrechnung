@@ -15,6 +15,7 @@ use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -104,6 +105,7 @@ final class Backup {
 			'schema_version' => (string) get_option( Schema::OPTION_SCHEMA, '' ),
 			'erstellt_am'    => gmdate( 'c' ),
 			'saetze'         => get_option( Saetze::OPTION, array() ),
+			'spesenarten'    => get_option( Spesenarten::OPTION, array() ),
 			'tabellen'       => array(),
 			'benutzer'       => array(),
 		);
@@ -236,6 +238,11 @@ final class Backup {
 				array_merge( $this->saetze->standard(), $daten['saetze'] ),
 				false
 			);
+		}
+
+		// Vordefinierte Spesenarten (Backups vor 1.5.0 haben keine).
+		if ( ! empty( $daten['spesenarten'] ) && is_array( $daten['spesenarten'] ) ) {
+			update_option( Spesenarten::OPTION, array_values( $daten['spesenarten'] ), false );
 		}
 
 		// 3. Belegordner zurückverschieben (leeren Neuordner vorher entfernen).

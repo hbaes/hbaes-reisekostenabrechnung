@@ -14,6 +14,7 @@ use Hbaes\Reisekosten\Reisen\Berechnung;
 use Hbaes\Reisekosten\Reisen\Fehler;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 use Hbaes\Reisekosten\Reisen\Status;
 
 // Direkten Aufruf der Datei verhindern.
@@ -52,12 +53,13 @@ final class ReisenSeite {
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param Berechtigungen  $rechte     Rechteprüfung.
-	 * @param Saetze          $saetze     Pauschalen und km-Sätze.
-	 * @param Berechnung      $berechnung Pauschalen, Kürzungen, km-Geld, Dauer.
-	 * @param ReiseRepository $reisen     Lesezugriff auf Reisen und Positionen.
-	 * @param Fehler          $fehler     Fehlermeldungen der Fachlogik.
-	 * @param BelegRepository $belege     Lesezugriff auf Belege.
+	 * @param Berechtigungen  $rechte      Rechteprüfung.
+	 * @param Saetze          $saetze      Pauschalen und km-Sätze.
+	 * @param Berechnung      $berechnung  Pauschalen, Kürzungen, km-Geld, Dauer.
+	 * @param ReiseRepository $reisen      Lesezugriff auf Reisen und Positionen.
+	 * @param Fehler          $fehler      Fehlermeldungen der Fachlogik.
+	 * @param BelegRepository $belege      Lesezugriff auf Belege.
+	 * @param Spesenarten     $spesenarten Vordefinierte Spesenarten.
 	 */
 	public function __construct(
 		private readonly Berechtigungen $rechte,
@@ -66,6 +68,7 @@ final class ReisenSeite {
 		private readonly ReiseRepository $reisen,
 		private readonly Fehler $fehler,
 		private readonly BelegRepository $belege,
+		private readonly Spesenarten $spesenarten,
 	) {}
 
 	/**
@@ -337,6 +340,14 @@ final class ReisenSeite {
 			'bemerkung'   => $reise->bemerkung ?? '',
 		);
 
+		// Hinweis passend zu den abgerechneten Kostenarten.
+		$hinweis = $this->saetze->verpflegung_abrechnen()
+			? __( 'Die Verpflegungstage werden aus Beginn und Ende automatisch erzeugt.', 'hbaes-reisekostenabrechnung' ) . ' '
+			: '';
+		$hinweis .= $this->saetze->uebernachtungen_abrechnen()
+			? __( 'Fahrten, Übernachtungen, Spesen und Belege erfasst du nach dem Speichern.', 'hbaes-reisekostenabrechnung' )
+			: __( 'Fahrten, Spesen und Belege erfasst du nach dem Speichern.', 'hbaes-reisekostenabrechnung' );
+
 		$this->vorlage( 'reisen-seite/formular', get_defined_vars() );
 	}
 
@@ -352,6 +363,10 @@ final class ReisenSeite {
 		$status      = Status::bezeichnungen();
 		$belege      = $this->belege->fuer_reise( $id );
 		$summen      = $this->reisen->summen( $id );
+
+		// Summenzeilen nicht abgerechneter Kostenarten nur, wenn die Reise noch Beträge dazu hat.
+		$zeige_verpflegung     = $this->saetze->verpflegung_abrechnen() || $summen['verpflegung'] > 0;
+		$zeige_uebernachtungen = $this->saetze->uebernachtungen_abrechnen() || $summen['uebernachtungen'] > 0;
 
 		$this->vorlage( 'reisen-seite/detail', get_defined_vars() );
 	}
@@ -408,7 +423,16 @@ final class ReisenSeite {
 	 * @param bool   $bearbeitbar Bearbeitung erlaubt.
 	 */
 	private function abschnitt_verpflegung( object $reise, bool $bearbeitbar ): void {
-		$tage       = $this->reisen->positionen( 'verpflegung', (int) $reise->id );
+		$tage = $this->reisen->positionen( 'verpflegung', (int) $reise->id );
+
+		// Wird Verpflegung nicht abgerechnet, nur bei Reisen mit vorhandenen Tagen anzeigen (nicht mehr änderbar).
+		if ( ! $this->saetze->verpflegung_abrechnen() ) {
+			if ( empty( $tage ) ) {
+				return;
+			}
+			$bearbeitbar = false;
+		}
+
 		$tagesarten = $this->berechnung->tagesarten();
 		$mahlzeiten = array(
 			'fruehstueck' => __( 'Frühstück', 'hbaes-reisekostenabrechnung' ),
@@ -428,6 +452,14 @@ final class ReisenSeite {
 	 */
 	private function abschnitt_uebernachtungen( object $reise, bool $bearbeitbar, array $belege ): void {
 		$naechte = $this->reisen->positionen( 'uebernachtungen', (int) $reise->id );
+
+		// Werden Übernachtungen nicht abgerechnet, nur bei Reisen mit vorhandenen Übernachtungen anzeigen.
+		if ( ! $this->saetze->uebernachtungen_abrechnen() ) {
+			if ( empty( $naechte ) ) {
+				return;
+			}
+			$bearbeitbar = false;
+		}
 
 		$this->vorlage( 'reisen-seite/abschnitt-uebernachtungen', get_defined_vars() );
 	}
@@ -517,6 +549,16 @@ final class ReisenSeite {
 
 		// Spesen dürfen je nach Einstellung auch außerhalb des Reisezeitraums liegen.
 		$im_zeitraum = 'spesen' !== $typ || $this->saetze->spesen_nur_im_reisezeitraum();
+
+		// Spesenart: vordefinierte Art (Menge × Einzelpreis) oder „Sonstige“ (Freitext und Betrag).
+		$spesenarten = $this->spesenarten->alle();
+		$wahl        = Spesenarten::SONSTIGE;
+		if ( isset( $werte['spesenart_wahl'] ) && '' !== (string) $werte['spesenart_wahl'] ) {
+			$wahl = (string) $werte['spesenart_wahl'];
+		} elseif ( null !== ( $werte['einzelpreis'] ?? null ) && null !== $this->spesenarten->finden( (string) ( $werte['spesenart'] ?? '' ) ) ) {
+			$wahl = $this->spesenarten->finden( (string) $werte['spesenart'] )['name'];
+		}
+		$freitext = Spesenarten::SONSTIGE === $wahl ? (string) ( $werte['spesenart'] ?? '' ) : '';
 
 		$feld_id = static fn( string $name ): string => 'rk-' . $typ . '-' . $name . ( $position ? '-' . $position->id : '' );
 		$saetze  = $this->saetze->alle();

@@ -32,6 +32,7 @@ final class PositionService {
 	 * @param ReiseRepository $reisen      Lesezugriff auf Reisen und Positionen.
 	 * @param Fehler          $fehler      Fehlermeldungen der Fachlogik.
 	 * @param Validierung     $validierung Prüfung der Eingaben.
+	 * @param Saetze          $saetze      Einstellungen (abgerechnete Kostenarten).
 	 */
 	public function __construct(
 		private readonly Datenbank $db,
@@ -41,6 +42,7 @@ final class PositionService {
 		private readonly ReiseRepository $reisen,
 		private readonly Fehler $fehler,
 		private readonly Validierung $validierung,
+		private readonly Saetze $saetze,
 	) {}
 
 	/**
@@ -66,6 +68,9 @@ final class PositionService {
 		}
 		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
 			return $this->fehler->zugriff_verweigert( $this->reisen->positionsname( $typ ) . ' speichern', $reise_id, $benutzer_id );
+		}
+		if ( 'uebernachtungen' === $typ && ! $this->saetze->uebernachtungen_abrechnen() ) {
+			return new WP_Error( 'rk_kostenart', __( 'Übernachtungskosten werden nicht abgerechnet (Einstellung).', 'hbaes-reisekostenabrechnung' ) );
 		}
 
 		$alt = null;
@@ -192,6 +197,9 @@ final class PositionService {
 		}
 		if ( ! $this->rechte->darf_bearbeiten( $reise, $benutzer_id ) ) {
 			return $this->fehler->zugriff_verweigert( 'Mahlzeiten speichern', $reise_id, $benutzer_id );
+		}
+		if ( ! $this->saetze->verpflegung_abrechnen() ) {
+			return new WP_Error( 'rk_kostenart', __( 'Verpflegungsmehraufwand wird nicht abgerechnet (Einstellung).', 'hbaes-reisekostenabrechnung' ) );
 		}
 
 		$aenderungen = array();

@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 1.3.0.
+Stand: Version 1.6.0.
 
 ## Erledigt
 
@@ -119,6 +119,26 @@ Stand: Version 1.3.0.
 - [x] Schalter unter *Einstellungen → Spesen* (Standard an); ausgeschaltet darf das Spesendatum außerhalb der Reise liegen
 - [x] Zeitraumänderungen prüfen Spesen nur bei aktiver Einstellung, Änderung wird protokolliert
 
+### 1.4.0 – Kürzung in Prozent oder Euro
+
+- [x] Kürzung bei gestellten Mahlzeiten je Mahlzeit wahlweise in Prozent der 24-Std.-Pauschale oder als fester Betrag
+- [x] Test `tests/test_kuerzung.php`
+- [x] Tests räumen im Protokoll nur noch ihre eigenen Einträge auf (`rk_protokoll_aufraeumen()`)
+
+### 1.5.0 – Vordefinierte Spesenarten
+
+- [x] Liste von Spesenarten mit Einzelpreis unter *Einstellungen → Spesen* (z. B. Druckkosten, Portokosten)
+- [x] Auswahl bei den Spesen, Betrag = Menge × Einzelpreis; „Sonstige“ fest eingebaut (Bezeichnung und Betrag frei, Faktor 1)
+- [x] Schema 13: `menge` und `einzelpreis` in `hbaes_rk_spesen`, Anzeige auf Detailseite und im PDF
+- [x] Test `tests/test_spesenarten.php`
+
+### 1.6.0 – Kostenarten-Schalter und E-Mail-Benachrichtigungen
+
+- [x] Einstellungen „Verpflegungsmehraufwand abrechnen“ und „Übernachtungskosten abrechnen“, Entwürfe werden angeglichen
+- [x] E-Mail an die nächste Stufe bei jedem Statuswechsel, mit Deep Link zur Reise; Hauptschalter und je Ereignis ein Schalter
+- [x] Protokoll bei Satzänderungen auch über den `add_option`-Weg
+- [x] Tests `tests/test_kostenarten.php` und `tests/test_benachrichtigungen.php`, keine E-Mails aus Testläufen
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -145,16 +165,15 @@ Stand: Version 1.3.0.
 
 ### Ideen (noch nicht entschieden)
 
-- [ ] Neue Einstellung: Definiere zusätzliche Liste an vordefinierten Spesenarten zB.: 
-Druckkosten, Portokosten, usw. mit Einzelpreis. Diese sollen bei den Spesen auswählbar sein. "Sonstige" als Default Eintrag ohne Einzelkosten (Faktor =1). Dies soll als Liste in den Einstellungen definiert werden können.
 - [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant.
+- [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant. In den Einstellungen soll der Mandant konfiguriert werden können. Auch die neue Option ob der Mandantenname in den Überschriften angezeigt wird (default: ja) 
 Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.
 Die Jeweiligen Gruppen sollen beim editieren des Mandanten gepflegt werden. Mandantenname
 im Rechtenamen. 
 - [ ] Frontpage Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] [ ] Frontpage Gutenberg Block für Meine Reisekosten Übersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.

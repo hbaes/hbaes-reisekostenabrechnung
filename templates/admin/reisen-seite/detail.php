@@ -158,8 +158,12 @@ $this->abschnitt_belege( $reise, $bearbeitbar, $belege );
 <table class="widefat" style="max-width:420px">
 	<tbody>
 		<tr><td><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['fahrtkosten'] ) ); ?></td></tr>
-		<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
-		<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
+		<?php if ( $zeige_verpflegung ) : ?>
+			<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
+		<?php endif; ?>
+		<?php if ( $zeige_uebernachtungen ) : ?>
+			<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
+		<?php endif; ?>
 		<tr><td><?php esc_html_e( 'Spesen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['spesen'] ) ); ?></td></tr>
 		<tr><th><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th><th style="text-align:right"><?php echo esc_html( $this->geld( $summen['gesamt'] ) ); ?></th></tr>
 	</tbody>

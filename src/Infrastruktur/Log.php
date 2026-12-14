@@ -67,6 +67,9 @@ final class Log {
 	/**
 	 * Schreibt einen Eintrag. Zeitpunkt in UTC.
 	 *
+	 * Danach feuert die Action `hbaes_reisekosten_protokolliert` mit der ID des Eintrags (z. B. für die Tests, die damit
+	 * beim Aufräumen nur ihre eigenen Einträge entfernen).
+	 *
 	 * @param string               $stufe     INFO, WARNUNG oder FEHLER.
 	 * @param string               $bereich   Kurzer Bereichsname, z. B. „backup“.
 	 * @param string               $nachricht Lesbare Meldung.
@@ -88,6 +91,17 @@ final class Log {
 			),
 			array( '%s', '%s', '%s', '%s', '%s', '%d' )
 		);
+
+		if ( $wpdb->insert_id ) {
+			/**
+			 * Ein Protokolleintrag wurde geschrieben.
+			 *
+			 * @param int    $id      ID des Eintrags.
+			 * @param string $stufe   info, warnung oder fehler.
+			 * @param string $bereich Bereich, z. B. „reise“.
+			 */
+			do_action( 'hbaes_reisekosten_protokolliert', (int) $wpdb->insert_id, $stufe, $bereich );
+		}
 	}
 
 	/**

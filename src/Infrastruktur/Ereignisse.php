@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Infrastruktur;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,10 +27,12 @@ final class Ereignisse {
 	 *
 	 * @param Log             $log    Protokoll.
 	 * @param ReiseRepository $reisen Lesezugriff auf Reisen und Positionen.
+	 * @param Saetze          $saetze Standardwerte der Sätze.
 	 */
 	public function __construct(
 		private readonly Log $log,
 		private readonly ReiseRepository $reisen,
+		private readonly Saetze $saetze,
 	) {}
 
 	/**
@@ -37,6 +40,11 @@ final class Ereignisse {
 	 */
 	public function registrieren(): void {
 		add_action( 'update_option_' . Saetze::OPTION, array( $this, 'saetze_geaendert' ), 10, 2 );
+		// update_option() nimmt den Weg über add_option(), wenn der alte Wert dem registrierten Standard entspricht
+		// (register_setting 'default'). Dann feuert nur add_option_<name>; alter Wert sind die Standardwerte.
+		add_action( 'add_option_' . Saetze::OPTION, array( $this, 'saetze_angelegt' ), 10, 2 );
+		add_action( 'update_option_' . Spesenarten::OPTION, array( $this, 'spesenarten_geaendert' ), 10, 2 );
+		add_action( 'add_option_' . Spesenarten::OPTION, array( $this, 'spesenarten_angelegt' ), 10, 2 );
 		// set_role() löst add_user_role/remove_user_role selbst aus – set_user_role nicht zusätzlich protokollieren.
 		add_action( 'add_user_role', array( $this, 'rolle_hinzugefuegt' ), 10, 2 );
 		add_action( 'remove_user_role', array( $this, 'rolle_entfernt' ), 10, 2 );
@@ -70,6 +78,65 @@ final class Ereignisse {
 				'einstellungen',
 				sprintf( 'Sätze geändert: %s.', implode( ', ', array_keys( $aenderungen ) ) ),
 				array( 'aenderungen' => $aenderungen )
+			);
+		}
+	}
+
+	/**
+	 * Sätze über add_option() gespeichert (erstmals oder ausgehend von den Standardwerten, siehe registrieren()).
+	 *
+	 * @param string $option Name der Option.
+	 * @param mixed  $neu    Neue Sätze.
+	 */
+	public function saetze_angelegt( $option, $neu ): void {
+		$this->saetze_geaendert( $this->saetze->standard(), $neu );
+	}
+
+	/**
+	 * Liste der vordefinierten Spesenarten zum ersten Mal gespeichert (oder ausgehend von der leeren Standardliste).
+	 *
+	 * @param string $option Name der Option.
+	 * @param mixed  $neu    Neue Liste.
+	 */
+	public function spesenarten_angelegt( $option, $neu ): void {
+		$this->spesenarten_geaendert( array(), $neu );
+	}
+
+	/**
+	 * Liste der vordefinierten Spesenarten geändert: neue, entfernte und im Preis geänderte Einträge mit Alt/Neu.
+	 *
+	 * @param mixed $alt Bisherige Liste.
+	 * @param mixed $neu Neue Liste.
+	 */
+	public function spesenarten_geaendert( $alt, $neu ): void {
+		$preise = static function ( $liste ): array {
+			$ergebnis = array();
+			foreach ( is_array( $liste ) ? $liste : array() as $art ) {
+				if ( is_array( $art ) && isset( $art['name'], $art['preis'] ) ) {
+					$ergebnis[ (string) $art['name'] ] = (float) $art['preis'];
+				}
+			}
+			return $ergebnis;
+		};
+		$vorher      = $preise( $alt );
+		$nachher     = $preise( $neu );
+		$aenderungen = array();
+
+		foreach ( array_unique( array_merge( array_keys( $vorher ), array_keys( $nachher ) ) ) as $name ) {
+			if ( ( $vorher[ $name ] ?? null ) !== ( $nachher[ $name ] ?? null ) ) {
+				$aenderungen[ $name ] = array(
+					'alt' => $vorher[ $name ] ?? null,
+					'neu' => $nachher[ $name ] ?? null,
+				);
+			}
+		}
+
+		// Nur die Reihenfolge geändert: kein Eintrag.
+		if ( ! empty( $aenderungen ) ) {
+			$this->log->info(
+				'einstellungen',
+				sprintf( 'Spesenarten geändert: %s.', implode( ', ', array_keys( $aenderungen ) ) ),
+				array( 'spesenarten' => $aenderungen )
 			);
 		}
 	}

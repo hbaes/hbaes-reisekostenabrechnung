@@ -300,6 +300,6 @@ foreach ( $benutzer as $b ) {
 	WP_Session_Tokens::get_instance( $b['id'] )->destroy_all();
 	wp_delete_user( $b['id'] );
 }
-$geloescht = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $log_tab, $log_max ) );
+$geloescht = rk_protokoll_aufraeumen();
 echo "Aufgeräumt: 4 Reisen, 3 Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'reisen' ) ) ) . PHP_EOL;
 echo PHP_EOL . ( $fehler ? "$fehler FEHLER" : 'Alle Prüfungen bestanden' ) . PHP_EOL;

@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.3.0, Schema-Version 12.
+Stand: Version 1.6.0, Schema-Version 13.
 
 ## Inhalt
 
@@ -66,6 +66,8 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Rechte\Berechtigungen` | Lese-/Schreib-/Workflow-Rechte, Vier-Augen-Prinzip, Sichtbarkeit als SQL |
 | Reisen | `Reisen\Status` | Status-Konstanten, Übergänge, Bearbeitungssperre (reine Regeln) |
 | | `Reisen\Saetze` | Pauschalen und km-Sätze (Option, Standardwerte) |
+| | `Reisen\Benachrichtigungen` | E-Mails bei Statuswechseln an die nächste Stufe (Action `hbaes_reisekosten_status_geaendert`) |
+| | `Reisen\Spesenarten` | vordefinierte Spesenarten mit Einzelpreis (Option), Anzeigetext einer Spese |
 | | `Reisen\Berechnung` | Verpflegungspauschalen, Kürzungen, km-Geld, Reisedauer |
 | | `Reisen\ReiseRepository` | Lesen: Reisen, Positionen, Suche, Summen, CSV-Zeilen |
 | | `Reisen\Validierung` | Prüfung und Normalisierung der Eingaben |
@@ -234,7 +236,7 @@ Beginn und Ende erzeugt. Erfasst werden nur die gestellten Mahlzeiten.
 | `mittagessen` | `tinyint(1)` | nein | `0` | Mittagessen gestellt |
 | `abendessen` | `tinyint(1)` | nein | `0` | Abendessen gestellt |
 | `pauschale` | `decimal(10,2)` | nein | `0.00` | Pauschale des Tages (Satz zum Zeitpunkt der Erzeugung) |
-| `kuerzung` | `decimal(10,2)` | nein | `0.00` | Kürzung für gestellte Mahlzeiten (Prozent der 24-Std.-Pauschale) |
+| `kuerzung` | `decimal(10,2)` | nein | `0.00` | Kürzung für gestellte Mahlzeiten (je Mahlzeit Prozent der 24-Std.-Pauschale oder fester Betrag, siehe Einstellungen) |
 | `betrag` | `decimal(10,2)` | nein | `0.00` | `max(0, pauschale − kuerzung)` |
 | `geloescht_am` | `datetime` | ja | NULL | Gesetzt = gelöscht (Papierkorb) |
 
@@ -261,14 +263,17 @@ Indizes: `PRIMARY (id)`, `reise_id (reise_id)`, `geloescht_am (geloescht_am)`.
 
 ### hbaes_rk_spesen
 
-Sonstige Kosten, z. B. Startgeld. Datum Pflicht (ab Schema 12), Beleg optional.
+Sonstige Kosten, z. B. Startgeld oder Druckkosten. Datum Pflicht (ab Schema 12), Beleg optional. Eine vordefinierte
+Spesenart (Option `hbaes_reisekosten_spesenarten`) füllt `menge` und `einzelpreis`, „Sonstige“ lässt beide NULL.
 
 | Spalte | Typ | Null | Standard | Bedeutung |
 |---|---|---|---|---|
 | `id` | `int(11)` | nein | AUTO_INCREMENT | Primärschlüssel (Reihenfolge bei gleichem Datum) |
 | `reise_id` | `int(11)` | nein | – | → `hbaes_rk_reisen.id` |
 | `datum` | `date` | ja | NULL | Tag der Ausgabe, innerhalb des Reisezeitraums, wenn `spesen_nur_im_reisezeitraum` an ist (Pflicht bei neuen/geänderten Spesen; NULL nur bei Spesen vor Schema 12) |
-| `spesenart` | `varchar(255)` | nein | `''` | Freitext, z. B. „Startgeld“ (Pflicht) |
+| `spesenart` | `varchar(255)` | nein | `''` | Name der vordefinierten Art oder Freitext bei „Sonstige“, z. B. „Startgeld“ (Pflicht) |
+| `menge` | `decimal(10,2)` | ja | NULL | Menge bei vordefinierter Spesenart (ab Schema 13), sonst NULL |
+| `einzelpreis` | `decimal(10,2)` | ja | NULL | Einzelpreis zum Zeitpunkt des Speicherns (ab Schema 13), sonst NULL |
 | `betrag` | `decimal(10,2)` | nein | `0.00` | größer als 0 |
 | `beleg_id` | `int(11)` | ja | NULL | → `hbaes_rk_belege.id` (optional) |
 | `geloescht_am` | `datetime` | ja | NULL | Gesetzt = gelöscht (Papierkorb) |
@@ -361,14 +366,15 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`.
 
 **`hbaes_rk_log.bereich`** (Auswahl): `plugin`, `datenbank`, `reise`, `position`, `status`, `beleg`, `pdf`, `export`,
 `archiv`, `zugriff` (verweigerte Zugriffe), `einstellungen`, `rollen`, `benutzer`, `backup`, `wiederherstellung`,
-`speicherort`, `wartung`, `papierkorb`.
+`speicherort`, `wartung`, `papierkorb`, `benachrichtigung`.
 
 ### Optionen und Transients
 
 | Name | Inhalt |
 |---|---|
-| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `12`) |
+| `hbaes_reisekosten_schema_version` | installierte Schema-Version (aktuell `13`) |
 | `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze (Array, siehe unten) |
+| `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“ |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
 | `hbaes_reisekosten_schema_sperre` | Sperre während einer Schema-Aktualisierung (Zeitstempel, nach 5 Minuten verwaist) |
@@ -381,11 +387,20 @@ Standardwerte von `hbaes_reisekosten_saetze` (`Saetze::standard()`):
 | `verpflegung_ab_8h` | 14,00 € | eintägig > 8 Std., An- und Abreisetag |
 | `verpflegung_24h` | 28,00 € | volle Kalendertage |
 | `kuerzung_fruehstueck_pct` | 20 % | Kürzung in Prozent der 24-Std.-Pauschale |
-| `kuerzung_mittagessen_pct` | 40 % | |
-| `kuerzung_abendessen_pct` | 40 % | |
+| `kuerzung_fruehstueck_eur` | 5,60 € | Kürzung als fester Betrag |
+| `kuerzung_fruehstueck_in_euro` | 0 | 0 = Prozent gilt, 1 = fester Betrag gilt |
+| `kuerzung_mittagessen_pct` / `_eur` / `_in_euro` | 40 % / 11,20 € / 0 | wie Frühstück |
+| `kuerzung_abendessen_pct` / `_eur` / `_in_euro` | 40 % / 11,20 € / 0 | wie Frühstück |
 | `km_pkw` | 0,30 €/km | |
 | `km_motorrad` | 0,20 €/km | |
 | `spesen_nur_im_reisezeitraum` | 1 (an) | Schalter: Spesendatum muss im Reisezeitraum liegen (0 = beliebiges Datum) |
+| `verpflegung_abrechnen` | 1 (an) | Schalter: Verpflegungstage erzeugen (aus: Entwürfe verlieren ihre Tage) |
+| `uebernachtungen_abrechnen` | 1 (an) | Schalter: Übernachtungen erfassbar (aus: in Entwürfen gelöscht) |
+| `mail_aktiv` | 1 (an) | Hauptschalter der E-Mail-Benachrichtigungen |
+| `mail_eingereicht` | 1 (an) | eingereicht → Genehmiger |
+| `mail_genehmigt` | 1 (an) | genehmigt → Abrechnung |
+| `mail_entschieden` | 1 (an) | genehmigt/abgelehnt → Antragsteller |
+| `mail_erstattet` | 1 (an) | erstattet → Antragsteller |
 
 Sätze werden beim Speichern in die Position übernommen (`km_satz`, `pauschale`), spätere Änderungen der Einstellungen
 wirken deshalb nicht rückwirkend.
@@ -404,6 +419,7 @@ wirken deshalb nicht rückwirkend.
 | 11 | 0.12.0 | `hbaes_rk_reisen.erstattet_auf`, `erstattung_bemerkung` |
 | 10 | 0.11.0 | keine Tabellenänderung: neue Rolle Supervisor (`hbaes_rk_supervisor`) mit `hbaes_rk_vier_augen_aufheben` |
 | 12 | 1.2.0 | `hbaes_rk_spesen.datum` (bestehende Spesen bleiben ohne Datum) |
+| 13 | 1.5.0 | `hbaes_rk_spesen.menge`, `einzelpreis` (vordefinierte Spesenarten) |
 
 Checkliste für eine Schemaänderung:
 

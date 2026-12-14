@@ -11,6 +11,7 @@ use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -91,6 +92,7 @@ final class Deinstallation {
 		// Optionen, Rollen und Capabilities entfernen. Der Belegordner liegt bereits im Backup.
 		delete_option( Schema::OPTION_SCHEMA );
 		delete_option( Saetze::OPTION );
+		delete_option( Spesenarten::OPTION );
 		delete_option( Schema::OPTION_SPERRE );
 		delete_option( Backup::OPTION_WARNUNGEN );
 		delete_option( Speicherort::OPTION );

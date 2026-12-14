@@ -32,7 +32,7 @@ register_shutdown_function(
 			WP_Session_Tokens::get_instance( $bb['id'] )->destroy_all();
 			wp_delete_user( $bb['id'] );
 		}
-		$geloescht = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $log_tab, $log_max ) );
+		$geloescht = rk_protokoll_aufraeumen();
 		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', $tab ) ) . PHP_EOL;
 	}
 );

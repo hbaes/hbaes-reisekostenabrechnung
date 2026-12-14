@@ -192,7 +192,8 @@ final class Berechnung {
 	}
 
 	/**
-	 * Kürzung für gestellte Mahlzeiten: Prozent der 24-Std.-Pauschale, höchstens bis zur Tagespauschale.
+	 * Kürzung für gestellte Mahlzeiten: je Mahlzeit Prozent der 24-Std.-Pauschale oder ein fester Betrag (Einstellung),
+	 * zusammen höchstens bis zur Tagespauschale.
 	 *
 	 * @param bool  $fruehstueck Frühstück gestellt.
 	 * @param bool  $mittagessen Mittagessen gestellt.
@@ -201,12 +202,9 @@ final class Berechnung {
 	 * @return float
 	 */
 	public function kuerzung( bool $fruehstueck, bool $mittagessen, bool $abendessen, float $pauschale ): float {
-		$saetze = $this->saetze->alle();
-		$basis  = $saetze['verpflegung_24h'];
-
-		$kuerzung = ( $fruehstueck ? $basis * $saetze['kuerzung_fruehstueck_pct'] / 100 : 0 )
-			+ ( $mittagessen ? $basis * $saetze['kuerzung_mittagessen_pct'] / 100 : 0 )
-			+ ( $abendessen ? $basis * $saetze['kuerzung_abendessen_pct'] / 100 : 0 );
+		$kuerzung = ( $fruehstueck ? $this->saetze->kuerzung( 'fruehstueck' ) : 0 )
+			+ ( $mittagessen ? $this->saetze->kuerzung( 'mittagessen' ) : 0 )
+			+ ( $abendessen ? $this->saetze->kuerzung( 'abendessen' ) : 0 );
 
 		return round( min( $kuerzung, $pauschale ), 2 );
 	}

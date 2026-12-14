@@ -28,7 +28,7 @@ final class Schema {
 	/**
 	 * Aktuelle Schema-Version. Bei jeder Schemaänderung erhöhen.
 	 */
-	public const SCHEMA_VERSION = '12';
+	public const SCHEMA_VERSION = '13';
 
 	/**
 	 * Option, in der die installierte Schema-Version gespeichert wird.
@@ -247,6 +247,8 @@ final class Schema {
 				reise_id int(11) NOT NULL,
 				datum date DEFAULT NULL,
 				spesenart varchar(255) NOT NULL DEFAULT '',
+				menge decimal(10,2) DEFAULT NULL,
+				einzelpreis decimal(10,2) DEFAULT NULL,
 				betrag decimal(10,2) NOT NULL DEFAULT 0.00,
 				beleg_id int(11) DEFAULT NULL,
 				geloescht_am datetime DEFAULT NULL,

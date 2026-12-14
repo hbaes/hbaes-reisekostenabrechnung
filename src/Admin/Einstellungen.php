@@ -11,6 +11,7 @@ use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -40,12 +41,19 @@ final class Einstellungen {
 	 * @param Pfade       $pfade       Beleg- und Backup-Ordner.
 	 * @param Saetze      $saetze      Pauschalen und km-Sätze.
 	 * @param Speicherort $speicherort Umzug der Ordner.
+	 * @param Spesenarten $spesenarten Vordefinierte Spesenarten.
 	 */
 	public function __construct(
 		private readonly Pfade $pfade,
 		private readonly Saetze $saetze,
 		private readonly Speicherort $speicherort,
+		private readonly Spesenarten $spesenarten,
 	) {}
+
+	/**
+	 * Leere Zeilen für neue Spesenarten unter der Liste.
+	 */
+	private const LEERE_ZEILEN = 3;
 
 	/**
 	 * Hooks registrieren.
@@ -67,23 +75,40 @@ final class Einstellungen {
 	 */
 	private function abschnitte(): array {
 		return array(
-			'verpflegung' => __( 'Verpflegungspauschalen (Inland)', 'hbaes-reisekostenabrechnung' ),
-			'kuerzung'    => __( 'Kürzung bei gestellten Mahlzeiten', 'hbaes-reisekostenabrechnung' ),
-			'kilometer'   => __( 'Kilometersätze (Privatfahrzeug)', 'hbaes-reisekostenabrechnung' ),
-			'spesen'      => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
+			'kostenarten'        => __( 'Abgerechnete Kostenarten', 'hbaes-reisekostenabrechnung' ),
+			'verpflegung'        => __( 'Verpflegungspauschalen (Inland)', 'hbaes-reisekostenabrechnung' ),
+			'kuerzung'           => __( 'Kürzung bei gestellten Mahlzeiten', 'hbaes-reisekostenabrechnung' ),
+			'kilometer'          => __( 'Kilometersätze (Privatfahrzeug)', 'hbaes-reisekostenabrechnung' ),
+			'spesen'             => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
+			'benachrichtigungen' => __( 'E-Mail-Benachrichtigungen', 'hbaes-reisekostenabrechnung' ),
 		);
 	}
 
 	/**
 	 * Felddefinitionen. Schlüssel entsprechen denen aus Saetze::standard(). Ohne „typ“ ist es ein Zahlenfeld,
-	 * „schalter“ ist eine Checkbox (gespeichert als 1 bzw. 0).
+	 * „schalter“ ist eine Checkbox (gespeichert als 1 bzw. 0). „kuerzung“ (Schlüssel kuerzung_<mahlzeit>_pct) zeigt die
+	 * Wahl zwischen Prozent (…_pct) und festem Betrag (…_eur) samt Umschaltung (…_in_euro).
 	 *
 	 * @return array<string, array{label: string, abschnitt: string, einheit: string, max: float|null, hinweis: string, typ?: string}>
 	 */
 	private function felder(): array {
-		$prozent_hinweis = __( 'Prozent der Pauschale für 24 Stunden.', 'hbaes-reisekostenabrechnung' );
-
 		return array(
+			'verpflegung_abrechnen'       => array(
+				'label'     => __( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'kostenarten',
+				'einheit'   => __( 'Verpflegungsmehraufwand abrechnen', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Ausgeschaltet werden keine Verpflegungstage mehr erzeugt, und Entwürfe verlieren ihre Verpflegungstage. Eingereichte und abgeschlossene Reisen bleiben unverändert.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'uebernachtungen_abrechnen'   => array(
+				'label'     => __( 'Übernachtungskosten', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'kostenarten',
+				'einheit'   => __( 'Übernachtungskosten abrechnen', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Ausgeschaltet lassen sich keine Übernachtungen mehr erfassen, und die Übernachtungen in Entwürfen werden gelöscht (Papierkorb). Eingereichte und abgeschlossene Reisen bleiben unverändert.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
 			'verpflegung_ab_8h'           => array(
 				'label'     => __( 'Mehr als 8 Stunden / An- und Abreisetag', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'verpflegung',
@@ -103,21 +128,24 @@ final class Einstellungen {
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
-				'hinweis'   => $prozent_hinweis,
+				'hinweis'   => '',
+				'typ'       => 'kuerzung',
 			),
 			'kuerzung_mittagessen_pct'    => array(
 				'label'     => __( 'Mittagessen', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
-				'hinweis'   => $prozent_hinweis,
+				'hinweis'   => '',
+				'typ'       => 'kuerzung',
 			),
 			'kuerzung_abendessen_pct'     => array(
 				'label'     => __( 'Abendessen', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'kuerzung',
 				'einheit'   => '%',
 				'max'       => 100.0,
-				'hinweis'   => $prozent_hinweis,
+				'hinweis'   => '',
+				'typ'       => 'kuerzung',
 			),
 			'km_pkw'                      => array(
 				'label'     => __( 'Pkw', 'hbaes-reisekostenabrechnung' ),
@@ -141,6 +169,46 @@ final class Einstellungen {
 				'hinweis'   => __( 'Ausgeschaltet darf das Spesendatum auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld). Bereits erfasste Spesen bleiben unverändert.', 'hbaes-reisekostenabrechnung' ),
 				'typ'       => 'schalter',
 			),
+			'mail_aktiv'                  => array(
+				'label'     => __( 'Benachrichtigungen', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'E-Mail-Benachrichtigungen versenden', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Hauptschalter. Die E-Mails enthalten einen Link direkt zur Reise. Empfänger ohne E-Mail-Adresse werden übersprungen.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_eingereicht'            => array(
+				'label'     => __( 'Reise eingereicht', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'Genehmiger informieren', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'An alle Benutzer mit dem Recht „Reisen genehmigen“ (WordPress-Administratoren nur, wenn sie zusätzlich eine Reisekosten-Rolle mit diesem Recht haben).', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_genehmigt'              => array(
+				'label'     => __( 'Reise genehmigt', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'Abrechnung informieren', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'An alle Benutzer mit dem Recht „Reisen erstatten“.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_entschieden'            => array(
+				'label'     => __( 'Reise genehmigt oder abgelehnt', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'Antragsteller informieren', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Bei einer Ablehnung mit Begründung.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_erstattet'              => array(
+				'label'     => __( 'Reise erstattet', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'Antragsteller informieren', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Mit dem Zahlungsweg.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
 		);
 	}
 
@@ -155,6 +223,18 @@ final class Einstellungen {
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'bereinigen' ),
 				'default'           => $this->saetze->standard(),
+				'show_in_rest'      => false,
+			)
+		);
+
+		// Zweite Option derselben Gruppe: Liste der vordefinierten Spesenarten.
+		register_setting(
+			self::GRUPPE,
+			Spesenarten::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( $this, 'spesenarten_bereinigen' ),
+				'default'           => array(),
 				'show_in_rest'      => false,
 			)
 		);
@@ -176,6 +256,92 @@ final class Einstellungen {
 				)
 			);
 		}
+
+		add_settings_field(
+			'spesenarten',
+			__( 'Vordefinierte Spesenarten', 'hbaes-reisekostenabrechnung' ),
+			array( $this, 'spesenarten_ausgeben' ),
+			self::SEITEN_SLUG,
+			'hbaes_rk_spesen'
+		);
+	}
+
+	/**
+	 * Tabelle der vordefinierten Spesenarten: bestehende Einträge und einige leere Zeilen für neue. Eine Zeile mit
+	 * leerem Namen wird beim Speichern entfernt. „Sonstige“ ist fest eingebaut und steht nur als Hinweis darüber.
+	 */
+	public function spesenarten_ausgeben(): void {
+		$arten = $this->spesenarten->alle();
+		for ( $i = 0; $i < self::LEERE_ZEILEN; $i++ ) {
+			$arten[] = array(
+				'name'  => '',
+				'preis' => null,
+			);
+		}
+
+		$this->vorlage( 'einstellungen/spesenarten', get_defined_vars() );
+	}
+
+	/**
+	 * Bereinigt die Liste der Spesenarten: Name Pflicht (höchstens 100 Zeichen, eindeutig, nicht „Sonstige“), Einzelpreis
+	 * größer als 0. Zeilen ohne Namen werden entfernt, fehlerhafte nicht übernommen (mit Meldung). Fehlt die Liste in der
+	 * Eingabe (anderes Formular der Gruppe, update_option() ohne Liste), bleibt die bisherige.
+	 *
+	 * @param mixed $eingabe Rohdaten aus dem Formular: array( 'zeilen' => array( array( 'name' => …, 'preis' => … ) ) )
+	 *                       oder eine fertige Liste (z. B. aus einem Backup).
+	 * @return array<int, array{name: string, preis: float}>
+	 */
+	public function spesenarten_bereinigen( $eingabe ): array {
+		if ( ! is_array( $eingabe ) ) {
+			return $this->spesenarten->alle();
+		}
+
+		$zeilen = isset( $eingabe['zeilen'] ) && is_array( $eingabe['zeilen'] ) ? $eingabe['zeilen'] : $eingabe;
+		$sauber = array();
+		$namen  = array( mb_strtolower( Spesenarten::SONSTIGE ) );
+		$fehler = array();
+
+		foreach ( $zeilen as $zeile ) {
+			if ( ! is_array( $zeile ) ) {
+				continue;
+			}
+			$name  = trim( sanitize_text_field( (string) ( $zeile['name'] ?? '' ) ) );
+			$preis = str_replace( ',', '.', trim( sanitize_text_field( (string) ( $zeile['preis'] ?? '' ) ) ) );
+
+			if ( '' === $name ) {
+				continue;
+			}
+			if ( mb_strlen( $name ) > Spesenarten::NAME_LAENGE || in_array( mb_strtolower( $name ), $namen, true ) ) {
+				/* translators: %s: Name der Spesenart. */
+				$fehler[] = sprintf( __( '„%s“ (Name doppelt, reserviert oder zu lang)', 'hbaes-reisekostenabrechnung' ), $name );
+				continue;
+			}
+			if ( ! is_numeric( $preis ) || round( (float) $preis, 2 ) <= 0 || (float) $preis > 100000 ) {
+				/* translators: %s: Name der Spesenart. */
+				$fehler[] = sprintf( __( '„%s“ (Einzelpreis muss größer als 0 sein)', 'hbaes-reisekostenabrechnung' ), $name );
+				continue;
+			}
+
+			$namen[]  = mb_strtolower( $name );
+			$sauber[] = array(
+				'name'  => $name,
+				'preis' => round( (float) $preis, 2 ),
+			);
+		}
+
+		if ( ! empty( $fehler ) ) {
+			add_settings_error(
+				Spesenarten::OPTION,
+				'hbaes_rk_spesenarten',
+				sprintf(
+					/* translators: %s: Liste der Spesenarten. */
+					__( 'Diese Spesenarten wurden nicht übernommen: %s', 'hbaes-reisekostenabrechnung' ),
+					implode( ', ', $fehler )
+				)
+			);
+		}
+
+		return $sauber;
 	}
 
 	/**
@@ -211,6 +377,8 @@ final class Einstellungen {
 				checked( (float) $wert > 0, true, false ),
 				esc_html( $feld['einheit'] )
 			);
+		} elseif ( 'kuerzung' === ( $feld['typ'] ?? '' ) ) {
+			$this->kuerzung_ausgeben( $args );
 		} else {
 			$this->zahlenfeld_ausgeben( $args, $feld, (float) $wert );
 		}
@@ -218,6 +386,57 @@ final class Einstellungen {
 		if ( '' !== $feld['hinweis'] ) {
 			printf( '<p class="description">%s</p>', esc_html( $feld['hinweis'] ) );
 		}
+	}
+
+	/**
+	 * Kürzung einer Mahlzeit: Auswahl zwischen Prozent der 24-Std.-Pauschale und festem Betrag.
+	 *
+	 * @param array{schluessel: string, label_for: string} $args Feldargumente (Schlüssel kuerzung_<mahlzeit>_pct).
+	 */
+	private function kuerzung_ausgeben( array $args ): void {
+		$basis    = substr( $args['schluessel'], 0, -strlen( '_pct' ) );
+		$saetze   = $this->saetze();
+		$in_euro  = (float) $saetze[ $basis . '_in_euro' ] > 0;
+		$optionen = array(
+			'0' => array(
+				'feld'    => $basis . '_pct',
+				'id'      => $args['label_for'],
+				'max'     => ' max="100"',
+				'einheit' => __( '% der Pauschale für 24 Stunden', 'hbaes-reisekostenabrechnung' ),
+				'aktiv'   => ! $in_euro,
+			),
+			'1' => array(
+				'feld'    => $basis . '_eur',
+				'id'      => 'hbaes-rk-' . $basis . '_eur',
+				'max'     => '',
+				'einheit' => __( '€ (fester Betrag)', 'hbaes-reisekostenabrechnung' ),
+				'aktiv'   => $in_euro,
+			),
+		);
+
+		echo '<fieldset>';
+		foreach ( $optionen as $wert => $option ) {
+			// Alle Teile werden hier escaped, $option['max'] ist fester Text.
+			$zahlenfeld = sprintf(
+				'<input type="number" id="%1$s" name="%2$s[%3$s]" value="%4$s" min="0"%5$s step="0.01" class="small-text" aria-label="%6$s"> %7$s',
+				esc_attr( $option['id'] ),
+				esc_attr( Saetze::OPTION ),
+				esc_attr( $option['feld'] ),
+				esc_attr( number_format( (float) $saetze[ $option['feld'] ], 2, '.', '' ) ),
+				$option['max'],
+				esc_attr( $option['einheit'] ),
+				esc_html( $option['einheit'] )
+			);
+			printf(
+				'<label style="display:block;margin-bottom:.4em"><input type="radio" name="%1$s[%2$s]" value="%3$s"%4$s> %5$s</label>',
+				esc_attr( Saetze::OPTION ),
+				esc_attr( $basis . '_in_euro' ),
+				esc_attr( (string) $wert ),
+				checked( $option['aktiv'], true, false ),
+				$zahlenfeld // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Teile oben escaped.
+			);
+		}
+		echo '</fieldset>';
 	}
 
 	/**
@@ -263,20 +482,18 @@ final class Einstellungen {
 				continue;
 			}
 
-			$roh = isset( $eingabe[ $schluessel ] )
-				? str_replace( ',', '.', trim( sanitize_text_field( wp_unslash( (string) $eingabe[ $schluessel ] ) ) ) )
-				: '';
-
-			$gueltig = is_numeric( $roh )
-				&& (float) $roh >= 0
-				&& ( null === $feld['max'] || (float) $roh <= $feld['max'] );
-
-			if ( $gueltig ) {
-				$sauber[ $schluessel ] = round( (float) $roh, 2 );
-			} else {
-				$sauber[ $schluessel ] = (float) $bisher[ $schluessel ];
-				$fehler[]              = $feld['label'];
+			if ( 'kuerzung' === ( $feld['typ'] ?? '' ) ) {
+				// Prozent, fester Betrag und die Wahl dazwischen (Optionsfeld, fehlt es, bleibt die bisherige Wahl).
+				$basis                         = substr( $schluessel, 0, -strlen( '_pct' ) );
+				$sauber[ $basis . '_pct' ]     = $this->zahl_bereinigen( $eingabe, $basis . '_pct', 100.0, $bisher, $fehler, $feld['label'] . ' (%)' );
+				$sauber[ $basis . '_eur' ]     = $this->zahl_bereinigen( $eingabe, $basis . '_eur', null, $bisher, $fehler, $feld['label'] . ' (€)' );
+				$sauber[ $basis . '_in_euro' ] = isset( $eingabe[ $basis . '_in_euro' ] )
+					? ( empty( $eingabe[ $basis . '_in_euro' ] ) ? 0.0 : 1.0 )
+					: (float) $bisher[ $basis . '_in_euro' ];
+				continue;
 			}
+
+			$sauber[ $schluessel ] = $this->zahl_bereinigen( $eingabe, $schluessel, $feld['max'], $bisher, $fehler, $feld['label'] );
 		}
 
 		if ( ! empty( $fehler ) ) {
@@ -292,6 +509,35 @@ final class Einstellungen {
 		}
 
 		return $sauber;
+	}
+
+	/**
+	 * Prüft einen Zahlenwert (Komma oder Punkt, mindestens 0, optional Höchstwert). Ungültig: bisheriger Wert und
+	 * Feldname in $fehler. Fehlt der Schlüssel (update_option() mit Sätzen einer älteren Version), bleibt der bisherige
+	 * Wert ohne Meldung; das Formular sendet immer alle Felder.
+	 *
+	 * @param array<string, mixed> $eingabe    Rohdaten aus dem Formular.
+	 * @param string               $schluessel Schlüssel in der Option.
+	 * @param float|null           $max        Höchstwert oder null.
+	 * @param array<string, float> $bisher     Bisherige Sätze.
+	 * @param string[]             $fehler     Liste der ungültigen Felder (wird ergänzt).
+	 * @param string               $label      Feldname für die Meldung.
+	 * @return float
+	 */
+	private function zahl_bereinigen( array $eingabe, string $schluessel, ?float $max, array $bisher, array &$fehler, string $label ): float {
+		if ( ! isset( $eingabe[ $schluessel ] ) ) {
+			return (float) $bisher[ $schluessel ];
+		}
+
+		$roh = str_replace( ',', '.', trim( sanitize_text_field( wp_unslash( (string) $eingabe[ $schluessel ] ) ) ) );
+
+		if ( is_numeric( $roh ) && (float) $roh >= 0 && ( null === $max || (float) $roh <= $max ) ) {
+			return round( (float) $roh, 2 );
+		}
+
+		$fehler[] = $label;
+
+		return (float) $bisher[ $schluessel ];
 	}
 
 	/**

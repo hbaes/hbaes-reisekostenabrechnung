@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Kontext
 
-Eigenes Plugin „Reisekostenabrechnung“ innerhalb der WordPress-Studio-Seite „Blog Harald“.
+Eigenes WordPress Plugin „Reisekostenabrechnung“.
+
 Allgemeine Studio-/WP-CLI-Regeln stehen in der Root-`CLAUDE.md` → `AGENTS.md` → `STUDIO.md`.
 
 ## Architektur
@@ -38,7 +39,13 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Beleg ist optional. Ob das Datum im Reisezeitraum liegen muss, steuert die Einstellung `spesen_nur_im_reisezeitraum`
   (`Saetze::spesen_nur_im_reisezeitraum()`, Standard an), ausgewertet in `Validierung::spesen_validieren()`,
   `ReiseService::positionen_ausserhalb()` und `ReisenSeite::positions_formular()` (min/max). `positionen()` sortiert alle
-  Typen nach `datum, id`
+  Typen nach `datum, id`.
+  Vordefinierte Spesenarten mit Einzelpreis liegen in der eigenen Option `hbaes_reisekosten_spesenarten` (Liste aus `name`/`preis`,
+  `Reisen\Spesenarten`, zweite Option der Settings-Gruppe, bereinigt in `Einstellungen::spesenarten_bereinigen()`, fehlt die
+  Liste im POST, bleibt sie). Im Formular wählt `spesenart_wahl` eine Art oder `Spesenarten::SONSTIGE` (fest eingebaut:
+  Freitext und Betrag, auch wenn das Feld fehlt). Bei einer Art rechnet `Validierung::spesen_validieren()` Betrag = Menge ×
+  Einzelpreis und übernimmt Name, `menge` und `einzelpreis` in die Spese (ab Schema 13, bei „Sonstige“ NULL). Anzeige über
+  `Spesenarten::text()`. Die Option ist im Backup (`daten.json` → `spesenarten`) und wird beim Uninstall gelöscht
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). WP-Administratoren
@@ -52,7 +59,21 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   (`Reisen\Saetze::OPTION`). Der Filter `option_page_capability_hbaes_reisekosten_einstellungen` ist nötig, weil `options.php`
   sonst `manage_options` verlangt. Neben Zahlenfeldern gibt es Schalter (`'typ' => 'schalter'` in `felder()`, gespeichert als
   1/0 in derselben Option, verstecktes Feld mit 0 vor der Checkbox). Fehlt ein Schalter in der Eingabe (`update_option()` mit
-  alten Sätzen, Backup), behält `bereinigen()` den bisherigen Wert
+  alten Sätzen, Backup), behält `bereinigen()` den bisherigen Wert. **Achtung:** Entspricht der alte Wert dem registrierten
+  Standard (`register_setting 'default'`), speichert `update_option()` über `add_option()` und feuert nur `add_option_<name>`,
+  nicht `update_option_<name>`. Hooks auf Änderungen der Sätze deshalb immer auf beide hängen (siehe `Ereignisse`, `Plugin`)
+- Schalter `verpflegung_abrechnen` / `uebernachtungen_abrechnen` (`Saetze::verpflegung_abrechnen()` usw.): Aus heißt, keine
+  Verpflegungstage in `verpflegung_synchronisieren()`, `PositionService` lehnt Übernachtungen und Mahlzeiten ab
+  (`rk_kostenart`), und `ReiseService::entwuerfe_angleichen()` (von `Plugin` bei Änderung der Schalter aufgerufen) entfernt
+  sie aus **Entwürfen** (Papierkorb). Eingereichte und spätere Reisen bleiben unverändert; Detailseite und PDF zeigen die
+  Abschnitte dann nur, wenn die Reise Positionen dazu hat
+- `Reisen\Benachrichtigungen`: E-Mails bei Statuswechseln. `ReiseService::status_wechseln()` feuert danach
+  `hbaes_reisekosten_status_geaendert` (ID, alt, neu, Benutzer). Eingereicht → alle mit `CAP_GENEHMIGEN`, genehmigt → alle mit
+  `CAP_ERSTATTEN` und der Antragsteller, abgelehnt/erstattet → Antragsteller. Empfänger: dürfen die Reise ansehen, haben eine
+  E-Mail-Adresse, sind nicht der Handelnde; das Recht darf nicht nur aus der Rolle `administrator` stammen; der Antragsteller
+  bekommt die Mail der nächsten Stufe nur mit `CAP_VIER_AUGEN_AUFHEBEN`. Schalter `mail_aktiv` (Hauptschalter) und
+  `mail_eingereicht|genehmigt|entschieden|erstattet` (`Saetze::benachrichtigung()`). HTML in `templates/mail/status.php`
+  (Inline-Styles), Link mit `&von=genehmigen|erstatten`. Versand protokolliert im Bereich `benachrichtigung`
 - `Reisen\Status` (Konstanten und reine Regeln) und `Rechte\Berechtigungen` (wer darf was): Workflow
   `entwurf → eingereicht → genehmigt|abgelehnt`, danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf`
   (nur der Ersteller). **Jede Statusänderung und jede Bearbeitung muss über `Berechtigungen::darf_wechseln()` bzw.
@@ -66,7 +87,10 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   (`Status::ist_archiviert()`). Die Leseregel `darf_ansehen()` gibt es zusätzlich als SQL in `Berechtigungen::sichtbarkeit_sql()`
   (für Übersicht/Archiv): **beide gemeinsam ändern**, sie stehen in derselben Klasse
 - Pauschalen und km-Sätze (DE) liegen in der Option `hbaes_reisekosten_saetze` (Standardwerte in `Saetze::standard()`,
-  gelesen über `Saetze::alle()`). Mahlzeitenkürzung in Prozent der 24-Std.-Pauschale
+  gelesen über `Saetze::alle()`). Mahlzeitenkürzung je Mahlzeit wahlweise in Prozent der 24-Std.-Pauschale
+  (`kuerzung_<mahlzeit>_pct`) oder als fester Betrag (`kuerzung_<mahlzeit>_eur`), umgeschaltet über
+  `kuerzung_<mahlzeit>_in_euro` (1 = Betrag), berechnet in `Saetze::kuerzung()`. In `Admin\Einstellungen` ist das der
+  Feldtyp `kuerzung` (Optionsfelder mit je einem Zahlenfeld, beide Werte bleiben gespeichert)
 - Belege: Ordner aus der Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php, gedacht für **außerhalb des Webroots**),
   sonst Fallback `uploads/hbaes-reisekosten-belege/` (dort schützt nur die .htaccess, die unter nginx und auf dem Studio-Server
   nicht wirkt). Backups liegen in `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst **neben** dem Belegordner (`…/hbaes-reisekosten-backup/`).
@@ -109,7 +133,7 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   (`Berechnung::verpflegungstage()`). Gestellte Mahlzeiten bleiben bei Zeitraumänderungen erhalten. Eine Zeitraumänderung wird
   abgelehnt, wenn Fahrten, Übernachtungen oder (bei aktiver Einstellung) Spesen danach außerhalb lägen
 - `Reisen\Berechnung`: DE-Regeln (eintägig über 8 Std., An- und Abreisetag kleine, Zwischentage große Pauschale; Kürzung in
-  Prozent der 24-Std.-Pauschale, höchstens bis 0; km-Geld nur für `pkw_privat` und `motorrad_privat`). Sätze werden beim
+  Prozent der 24-Std.-Pauschale oder fester Betrag je Mahlzeit, höchstens bis 0; km-Geld nur für `pkw_privat` und `motorrad_privat`). Sätze werden beim
   Speichern in die Position übernommen. Die Reisedauer wird über `dauer_minuten()` (echte Zeitspanne in `wp_timezone()`,
   Sommerzeit beachtet) berechnet, in `Validierung::kopf_validieren()` als `hbaes_rk_reisen.dauer_minuten` mitgespeichert und über
   `ReiseRepository::dauer()` gelesen (Fallback: berechnen, wenn 0). `ReiseRepository::dauer_nachtragen()` füllt fehlende Werte
@@ -158,12 +182,19 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
 - Uninstall bricht ab, wenn noch alte `rk_`-Tabellen mit Daten existieren (fehlgeschlagene Migration, nicht im Backup)
 - Tests unter `tests/` (Regeln in `tests/README.md`): jedes Skript beginnt mit `require __DIR__ . '/bootstrap.php';`
   (läuft nur unter WP-CLI in `local`/`development`, Sicherheitsnetz, `rk()`, `rk_testordner()`, `rk_testdateien()`).
-  Testskripte löschen nur die eigenen Testdaten (auch die im Papierkorb, also physisch per `DELETE`) und die während des Tests
-  entstandenen Protokolleinträge (`id > MAX(id)` vom Teststart), nie das ganze Protokoll. Das Aufräumen per
+  Testskripte löschen nur die eigenen Testdaten (auch die im Papierkorb, also physisch per `DELETE`) und nur die eigenen
+  Protokolleinträge über `rk_protokoll_aufraeumen()` (nach dem Teststart, vom Skript selbst geschrieben, per Action
+  `hbaes_reisekosten_protokolliert` erfasst, von Testbenutzern, zu Testreisen oder mit „RKTEST“), nie pauschal
+  `id > MAX(id)`, weil sonst parallele Aktionen echter Benutzer mitgelöscht werden, und nie das ganze Protokoll. Das Aufräumen per
   `register_shutdown_function()` **und** `set_exception_handler()` registrieren (nach einem Fatal Error beendet `wp_die()` das
   Skript, ohne die Shutdown-Funktionen auszuführen). Dateien nur in `rk_testordner()` schreiben, nie in den Plugin-Ordner.
+  E-Mails: `bootstrap.php` blockiert `wp_mail()` im Skript (`pre_wp_mail`, Priorität 5) und schaltet `mail_aktiv` für die
+  Laufzeit aus (HTTP-Anfragen laufen in einem eigenen Prozess); `rk_einstellungen_zuruecksetzen()` stellt ihn als letzte
+  Shutdown-Funktion wieder her. Schalter in Tests nur per `option_…`-Filter umlegen, nicht speichern, sonst gleicht
+  `entwuerfe_angleichen()` echte Entwürfe an
   Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen
-- `Infrastruktur\Log`: internes Log in `hbaes_rk_log`, Zeitpunkt in UTC. Schreiben mit `info()`, `warnung()` und `fehler()`.
+- `Infrastruktur\Log`: internes Log in `hbaes_rk_log`, Zeitpunkt in UTC. Schreiben mit `info()`, `warnung()` und `fehler()`,
+  danach feuert die Action `hbaes_reisekosten_protokolliert` (ID, Stufe, Bereich).
   Das Log zählt nicht als Fachtabelle (`Datenbank::TABELLE_LOG`), wird aber gesichert. Anzeige unter *Reisekosten → Protokoll*
   (`Admin\Protokoll`). Gab es beim Restore Warnungen, setzt das die Option `hbaes_reisekosten_restore_warnungen` und blendet einen
   Admin-Hinweis ein

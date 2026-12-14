@@ -22,7 +22,18 @@ Jede Prüfung gibt eine Zeile `OK …` oder `FEHLER …` aus.
   `wp_get_environment_type()` = `local` oder `development`; direkt im Browser aufgerufen beendet es sich sofort.
 - Testdaten: Reisen mit Zweck `RKTEST …`, Benutzer `rktest_…`. Das Sicherheitsnetz in `bootstrap.php` entfernt am
   Ende (auch nach einem Abbruch) nur, was während des Laufs entstanden ist: diese Reisen samt Positionen und Dateien,
-  die Testbenutzer und Protokolleinträge mit höherer ID als beim Start. **Nie das ganze Protokoll leeren.**
+  die Testbenutzer und die Protokolleinträge des Tests. **Nie das ganze Protokoll leeren.**
+- Protokoll aufräumen nur mit `rk_protokoll_aufraeumen()`, nie pauschal `DELETE … WHERE id > <Start>`: Wer parallel im
+  Backend arbeitet, schreibt in dieselbe Tabelle. Gelöscht werden nur Einträge nach dem Start, die das Testskript selbst
+  geschrieben hat (Action `hbaes_reisekosten_protokolliert`), die von Testbenutzern stammen (HTTP-Anfragen), die zu einer
+  Testreise gehören (`reise_id` im Kontext) oder „RKTEST“/„rktest_“ enthalten (direkt eingefügte Einträge). Direkt per
+  `$wpdb->insert()` geschriebene Testeinträge deshalb immer mit „RKTEST“ kennzeichnen.
+- Keine E-Mails: `bootstrap.php` blockiert `wp_mail()` im Skript und schaltet den Hauptschalter `mail_aktiv` für die
+  Laufzeit aus (HTTP-Anfragen). Wiederhergestellt wird er als letzte Shutdown-Funktion. Tests, die Mails prüfen, fangen sie
+  mit einem eigenen `pre_wp_mail`-Filter (Priorität ab 10) ab und schalten die Benachrichtigungen nur per
+  `option_hbaes_reisekosten_saetze`-Filter ein (siehe `test_benachrichtigungen.php`).
+- Schalter für Kostenarten (`verpflegung_abrechnen`, `uebernachtungen_abrechnen`) nie speichern: Das gleicht alle Entwürfe an,
+  auch die echter Benutzer. Per Filter umlegen und `entwuerfe_angleichen()` mit den eigenen Reise-IDs aufrufen.
 - Dienste über `rk( Klasse::class )` holen (Container des Plugins).
 - Dateien nur in `rk_testordner()` schreiben (temporär, wird gelöscht). Testbelege liefert `rk_testdateien()`
   (JPG, PNG, mehrseitiges PDF, PDF mit Querverweis-Stream, verschlüsseltes PDF), sie werden bei jedem Lauf erzeugt.

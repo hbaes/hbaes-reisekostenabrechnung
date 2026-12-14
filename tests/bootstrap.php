@@ -8,8 +8,8 @@
  *
  * Sicherheitsnetz: Merkt sich beim Start die höchsten IDs und entfernt beim Skriptende (auch nach einem
  * Abbruch) nur, was danach entstanden ist: Reisen mit Zweck „RK…“ samt Positionen, Belegen und Dateien,
- * Benutzer „rktest_…“, Protokolleinträge und den temporären Testordner. Nie mehr. Es nutzt bewusst keine
- * Plugin-Klassen, damit es auch nach einem Umbau noch aufräumt.
+ * Benutzer „rktest_…“, die Protokolleinträge des Tests (siehe rk_protokoll_aufraeumen()) und den temporären
+ * Testordner. Nie mehr. Es nutzt bewusst keine Plugin-Klassen, damit es auch nach einem Umbau noch aufräumt.
  *
  * @package HbaesReisekosten
  */
@@ -29,11 +29,108 @@ global $wpdb;
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
 $GLOBALS['rk_sicherung'] = array(
-	'reise'  => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_reisen' ) ),
-	'log'    => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_log' ) ),
-	'user'   => (int) $wpdb->get_var( "SELECT COALESCE(MAX(ID), 0) FROM {$wpdb->users}" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	'ordner' => null,
+	'reise'   => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_reisen' ) ),
+	'log'     => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $wpdb->prefix . 'hbaes_rk_log' ) ),
+	'user'    => (int) $wpdb->get_var( "SELECT COALESCE(MAX(ID), 0) FROM {$wpdb->users}" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	'ordner'  => null,
+	'log_ids' => array(), // Von diesem Skript geschriebene Protokolleinträge.
+	'reisen'  => array(), // Beim Aufräumen gefundene Testreisen.
+	'saetze'  => null,    // Sätze vor dem Ausschalten der E-Mails (null = nichts geändert).
 );
+
+// Keine E-Mails aus Testläufen: im Skript selbst nie versenden (Tests, die Mails prüfen, fangen sie mit einem eigenen
+// Filter ab Priorität 10 ab) und den Hauptschalter für Anfragen über HTTP (eigener Prozess) ausschalten. Er wird erst
+// nach allen anderen Shutdown-Funktionen wiederhergestellt (rk_einstellungen_zuruecksetzen()).
+add_filter( 'pre_wp_mail', '__return_true', 5 );
+$rk_saetze = get_option( 'hbaes_reisekosten_saetze' );
+if ( ! is_array( $rk_saetze ) || ! isset( $rk_saetze['mail_aktiv'] ) || (float) $rk_saetze['mail_aktiv'] > 0 ) {
+	$GLOBALS['rk_sicherung']['saetze'] = array( 'wert' => $rk_saetze );
+}
+
+// Eigene Protokolleinträge mitschreiben (Action aus Infrastruktur\Log::schreiben()).
+add_action(
+	'hbaes_reisekosten_protokolliert',
+	static function ( int $id ): void {
+		$GLOBALS['rk_sicherung']['log_ids'][] = $id;
+	}
+);
+
+if ( null !== $GLOBALS['rk_sicherung']['saetze'] ) {
+	update_option( 'hbaes_reisekosten_saetze', array_merge( is_array( $rk_saetze ) ? $rk_saetze : array(), array( 'mail_aktiv' => 0.0 ) ) );
+}
+unset( $rk_saetze );
+
+/**
+ * Stellt die Sätze vom Teststart wieder her (E-Mail-Hauptschalter) und entfernt die Protokolleinträge dazu. Läuft als
+ * letzte Shutdown-Funktion (in rk_aufraeumen() registriert), also auch nach dem Zurücksetzen durch einzelne Tests.
+ */
+function rk_einstellungen_zuruecksetzen(): void {
+	$s = $GLOBALS['rk_sicherung']['saetze'];
+	if ( null === $s ) {
+		return;
+	}
+	$GLOBALS['rk_sicherung']['saetze'] = null;
+
+	// Filter der Tests (z. B. option_…, die Schalter vortäuschen) entfernen, sonst hält update_option() den Wert für
+	// unverändert und speichert nichts.
+	remove_all_filters( 'option_hbaes_reisekosten_saetze' );
+	remove_all_filters( 'pre_option_hbaes_reisekosten_saetze' );
+	wp_cache_delete( 'alloptions', 'options' );
+	wp_cache_delete( 'hbaes_reisekosten_saetze', 'options' );
+
+	if ( false === $s['wert'] ) {
+		delete_option( 'hbaes_reisekosten_saetze' );
+	} else {
+		// Nur den Hauptschalter zurücksetzen, falls ein Test die übrigen Sätze absichtlich anders zurückgelassen hat.
+		$aktuell = get_option( 'hbaes_reisekosten_saetze' );
+		$aktuell = is_array( $aktuell ) ? $aktuell : array();
+		if ( isset( $s['wert']['mail_aktiv'] ) ) {
+			$aktuell['mail_aktiv'] = $s['wert']['mail_aktiv'];
+		} else {
+			unset( $aktuell['mail_aktiv'] );
+		}
+		update_option( 'hbaes_reisekosten_saetze', $aktuell );
+	}
+	rk_protokoll_aufraeumen();
+}
+
+/**
+ * Entfernt die Protokolleinträge des Tests, nicht die anderer Benutzer, die parallel auf der Seite arbeiten.
+ *
+ * Gelöscht wird nur, was nach dem Start entstanden ist und zum Test gehört: vom Testskript selbst geschrieben,
+ * von einem Benutzer, der während des Tests angelegt wurde und jetzt fehlt oder „rktest_…“ heißt (HTTP-Anfragen),
+ * zu einer Testreise gehörig (`reise_id` im Kontext) oder mit „RKTEST“/„rktest_“ im Text (z. B. direkt eingefügte
+ * oder bei einer Wiederherstellung neu nummerierte Einträge). Kann mehrfach aufgerufen werden.
+ *
+ * @return int Anzahl gelöschter Einträge.
+ */
+function rk_protokoll_aufraeumen(): int {
+	global $wpdb;
+	$s       = $GLOBALS['rk_sicherung'];
+	$tabelle = $wpdb->prefix . 'hbaes_rk_log';
+	$eigene  = array_flip( $s['log_ids'] );
+	$reisen  = array_flip( $s['reisen'] );
+	$zeilen  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, benutzer_id, nachricht, kontext FROM %i WHERE id > %d', $tabelle, $s['log'] ) );
+	$anzahl  = 0;
+
+	foreach ( $zeilen as $zeile ) {
+		$benutzer_id = (int) $zeile->benutzer_id;
+		$benutzer    = $benutzer_id > $s['user'] ? get_userdata( $benutzer_id ) : null;
+		$kontext     = json_decode( (string) $zeile->kontext, true );
+		$text        = $zeile->nachricht . ' ' . $zeile->kontext;
+
+		$zum_test = isset( $eigene[ (int) $zeile->id ] )
+			|| ( $benutzer_id > $s['user'] && ( ! $benutzer || str_starts_with( $benutzer->user_login, 'rktest_' ) ) )
+			|| ( is_array( $kontext ) && isset( $kontext['reise_id'] ) && isset( $reisen[ (int) $kontext['reise_id'] ] ) )
+			|| false !== stripos( $text, 'rktest' );
+
+		if ( $zum_test ) {
+			$anzahl += (int) $wpdb->delete( $tabelle, array( 'id' => (int) $zeile->id ), array( '%d' ) );
+		}
+	}
+
+	return $anzahl;
+}
 
 /**
  * Entfernt alle Testdaten dieses Laufs (nur einmal).
@@ -68,7 +165,8 @@ function rk_aufraeumen(): void {
 	foreach ( $neu as $uid ) {
 		$ids = array_merge( $ids, array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE id > %d AND benutzer_id = %d', $p . 'reisen', $s['reise'], (int) $uid ) ) ) );
 	}
-	$ids = array_unique( $ids );
+	$ids                               = array_unique( $ids );
+	$GLOBALS['rk_sicherung']['reisen'] = $ids;
 	foreach ( $ids as $id ) {
 		foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT dateipfad FROM %i WHERE reise_id = %d', $p . 'belege', $id ) ) as $pfad ) {
 			if ( '' !== $pfad && ! str_contains( $pfad, '..' ) && is_file( $belege . $pfad ) ) {
@@ -87,11 +185,14 @@ function rk_aufraeumen(): void {
 	}
 	delete_option( 'rktest_http_uid' );
 
-	$log = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $p . 'log', $s['log'] ) );
+	$log = rk_protokoll_aufraeumen();
 
 	if ( null !== $s['ordner'] && is_dir( $s['ordner'] ) ) {
 		rk_ordner_loeschen( $s['ordner'] );
 	}
+
+	// Während des Shutdowns registriert: läuft nach allen übrigen Shutdown-Funktionen der Tests.
+	register_shutdown_function( 'rk_einstellungen_zuruecksetzen' );
 
 	echo PHP_EOL . sprintf( '[Sicherung] %d Testreise(n), %d Testbenutzer, %d Protokolleinträge entfernt', count( $ids ), count( $neu ), $log ) . PHP_EOL;
 }

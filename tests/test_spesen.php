@@ -32,8 +32,15 @@ register_shutdown_function(
 			WP_Session_Tokens::get_instance( $bb['id'] )->destroy_all();
 			wp_delete_user( $bb['id'] );
 		}
-		$geloescht = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id > %d', $log_tab, $log_max ) );
+		$geloescht = rk_protokoll_aufraeumen();
 		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', $tab ) ) . PHP_EOL;
+
+		// Läuft nach dem Sicherheitsnetz aus bootstrap.php: Der Eintrag eines parallel arbeitenden Benutzers muss bleiben.
+		if ( ! empty( $GLOBALS['rk_fremder_eintrag'] ) ) {
+			$da = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE id = %d', $log_tab, $GLOBALS['rk_fremder_eintrag'] ) );
+			echo ( 1 === $da ? 'OK     ' : 'FEHLER ' ) . 'Aufräumen lässt Protokolleinträge anderer Benutzer stehen' . PHP_EOL;
+			$wpdb->delete( $log_tab, array( 'id' => (int) $GLOBALS['rk_fremder_eintrag'] ) );
+		}
 	}
 );
 
@@ -132,9 +139,9 @@ $U2        = '/wp-admin/admin.php?page=hbaes-reisekosten';
 
 // Schema.
 $spalten = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', rk( \Hbaes\Reisekosten\Infrastruktur\Datenbank::class )->tabelle( 'spesen' ) ) );
-// Reihenfolge nicht prüfen: dbDelta hängt neue Spalten (datum ab Schema 12) bei bestehenden Installationen hinten an.
-$soll = array( 'id', 'reise_id', 'datum', 'spesenart', 'betrag', 'beleg_id', 'geloescht_am' );
-$t( 'Tabelle hbaes_rk_spesen (datum, spesenart, betrag, beleg_id, geloescht_am)', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( 'hbaes_reisekosten_schema_version' ) && array() === array_diff( $soll, $spalten ) && count( $soll ) === count( $spalten ), implode( ',', $spalten ) );
+// Reihenfolge nicht prüfen: dbDelta hängt neue Spalten (datum ab Schema 12, menge/einzelpreis ab 13) hinten an.
+$soll = array( 'id', 'reise_id', 'datum', 'spesenart', 'menge', 'einzelpreis', 'betrag', 'beleg_id', 'geloescht_am' );
+$t( 'Tabelle hbaes_rk_spesen (datum, spesenart, menge, einzelpreis, betrag, beleg_id, geloescht_am)', \Hbaes\Reisekosten\Installation\Schema::SCHEMA_VERSION === get_option( 'hbaes_reisekosten_schema_version' ) && array() === array_diff( $soll, $spalten ) && count( $soll ) === count( $spalten ), implode( ',', $spalten ) );
 $t( 'spesen in Backup-Tabellen und Kostenarten', in_array( 'spesen', \Hbaes\Reisekosten\Infrastruktur\Datenbank::TABELLEN, true ) && in_array( 'spesen', \Hbaes\Reisekosten\Reisen\ReiseRepository::KOSTENARTEN, true ) );
 
 // Reise mit Beleg.
@@ -348,6 +355,21 @@ $p3 = rk( \Hbaes\Reisekosten\Reisen\PositionService::class )->position_speichern
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->loeschen( $r2, $an );
 // Ab Schema 9 liegt die Reise im Papierkorb und wird beim Aufräumen endgültig entfernt.
 $t( 'Reise löschen entfernt auch Spesen', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->position_holen( 'spesen', $p3 ) );
+
+// Paralleler Benutzer: schreibt während des Tests ins Protokoll (direkt eingefügt, wie aus einer anderen Anfrage).
+$fremd = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(ID) FROM %i', $wpdb->users ) );
+$wpdb->insert(
+	$log_tab,
+	array(
+		'zeitpunkt'   => current_time( 'mysql', true ),
+		'stufe'       => 'info',
+		'bereich'     => 'reise',
+		'nachricht'   => 'Eintrag eines anderen Benutzers während des Tests',
+		'kontext'     => wp_json_encode( array( 'reise_id' => 1 ) ),
+		'benutzer_id' => $fremd,
+	)
+);
+$GLOBALS['rk_fremder_eintrag'] = (int) $wpdb->insert_id;
 
 // Datum (ab Schema 12): Pflicht, im Reisezeitraum, Sortierung, Zeitraumänderung, Altdaten ohne Datum.
 $r3    = $neu( 'Spesen Datum', $an, '2025-07-01 08:00', '2025-07-03 18:00' );

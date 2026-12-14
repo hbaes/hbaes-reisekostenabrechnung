@@ -118,6 +118,53 @@
 	} );
 
 	/**
+	 * Spesen: Bei einer vordefinierten Spesenart (data-preis an der <option>) Menge statt Bezeichnung und Betrag,
+	 * mit Vorschau „Menge × Einzelpreis = Betrag“. Bei „Sonstige“ Bezeichnung und Betrag. Der Server rechnet selbst.
+	 */
+	document.querySelectorAll( 'form.hbaes-rk-spesen' ).forEach( function ( form ) {
+		var auswahl = form.querySelector( 'select[name="spesenart_wahl"]' );
+		var menge = form.querySelector( 'input[name="menge"]' );
+		var ausgabe = form.querySelector( '.hbaes-rk-spesen-berechnung' );
+
+		if ( ! auswahl || ! menge ) {
+			return;
+		}
+
+		function preis() {
+			var option = auswahl.options[ auswahl.selectedIndex ];
+
+			return option && option.dataset.preis ? parseFloat( option.dataset.preis ) : null;
+		}
+
+		function aktualisieren() {
+			var p = preis();
+			var vordefiniert = null !== p;
+			var m = parseFloat( String( menge.value ).replace( ',', '.' ) );
+
+			form.querySelectorAll( '.hbaes-rk-spesen-sonstige' ).forEach( function ( zeile ) {
+				zeile.hidden = vordefiniert;
+				zeile.querySelectorAll( 'input' ).forEach( function ( feld ) {
+					feld.required = ! vordefiniert;
+				} );
+			} );
+			form.querySelectorAll( '.hbaes-rk-spesen-menge' ).forEach( function ( zeile ) {
+				zeile.hidden = ! vordefiniert;
+			} );
+			menge.required = vordefiniert;
+
+			if ( ausgabe ) {
+				ausgabe.textContent = vordefiniert && m > 0
+					? kmformat.format( m ) + ' × ' + zahlformat.format( p ) + ' € = ' + zahlformat.format( Math.round( ( m * p + Number.EPSILON ) * 100 ) / 100 ) + ' €'
+					: '';
+			}
+		}
+
+		auswahl.addEventListener( 'change', aktualisieren );
+		menge.addEventListener( 'input', aktualisieren );
+		aktualisieren();
+	} );
+
+	/**
 	 * Kopfdaten: Dauer zwischen Beginn und Ende als Vorschau (der Server rechnet bei der Anzeige selbst).
 	 */
 	( function () {
