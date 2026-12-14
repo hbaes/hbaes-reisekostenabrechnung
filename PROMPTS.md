@@ -113,3 +113,15 @@ mit `!` direkt im Gespräch ausgeführt wurden (nur der Befehl selbst steht in d
 87. Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 88. ja bitte comitten und push
 89. aktualisiere die PROMPTS.md
+90. ja bitte comitten und push
+91. docs/api-spec.md erstellen
+92. ja bitte comitten und push
+93. ich habe die datei nicht editiert
+94. in der readme.md steht noch die version 1.1.0 bitte korrigieren, auch der Header der readme.md müsste aktualisiert werden
+95. entferne in der readme.md den hinweis "eigenes Plugin für ..."
+96. ja bitte comitten und push
+97. ja
+98. erstelle Gutenberg Block für Reisekostenerfassung mit Rechte Überprüfung, erstelle Gutenberg Block mit Meine Reisen Übersicht mit Rechte Überprüfung
+99. ja bitte comitten und push
+100. ja
+101. aktualisiere die PROMPTS.md
