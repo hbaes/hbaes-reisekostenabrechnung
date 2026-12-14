@@ -98,3 +98,13 @@ mit `!` direkt im Gespräch ausgeführt wurden (nur der Befehl selbst steht in d
 73. implementiere ein Datumsfeld bei den Spesenbelegen
 74. ja
 75. aktualisiere die PROMPTS.md
+76. ja
+77. implementiere die Einstellung Spesen nur innerhalb Reisezeitraum
+78. ja
+79. ja
+80. füge in den einstellungen bei den kürzungen bei gestellten mahlzeiten jeweils die option hinzu entweder eine Kürzung um x % (wie jetzt) oder um x € anzugeben.
+81. Neue Einstellung: Definiere zusätzliche Liste an vordefinierten Spesenarten zB.:
+    Druckkosten, Portokosten, usw. mit Einzelpreis. Diese sollen bei den Spesen auswählbar sein. "Sonstige" als Default Eintrag ohne Einzelkosten (Faktor =1). Dies soll als Liste in den Einstellungen definiert werden können.
+82. neue einstellung verpflegungsmehraufwand abrechnen ja/nein, neue einstellung Übernachtungskosten abrechnen ja/nein. füge benachrichtigungen (email) hinzu. jedesmal wen nsich der status einer Spesenabrechnung ändert soll die nächste Stufe infomriert werden. die e-mail soll einen deep link zur jeweiligen spesenabrechnung enthalten (click to action): genehmiger wird informiert wenn ersteller reise einreicht, Abrechner wird informiert wenn genehmiger reise freigibt, Ersteller wird benachrichtigt: wenn abrechner reise abgerechnet hat und wenn genehmiger reise abgeleht oder genehmigt hat. diese benachrichtigungen sollen via neuer einstellung ein/ausgeschaltet werden können.
+83. ja bitte comitten und push
+84. aktualisiere die PROMPTS.md
