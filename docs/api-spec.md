@@ -1,0 +1,296 @@
+# Schnittstellen (API-Spezifikation)
+
+Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
+Stand: Version 1.6.0, Schema-Version 13. Das Datenbankschema steht in [architecture.md](architecture.md).
+
+## Inhalt
+
+1. [Überblick](#überblick)
+2. [Seiten im Backend (GET)](#seiten-im-backend-get)
+3. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
+4. [Downloads](#downloads)
+5. [Fehlercodes](#fehlercodes)
+6. [WordPress-Hooks](#wordpress-hooks)
+7. [Optionen](#optionen)
+8. [PHP-Dienste](#php-dienste)
+9. [Rechte (Capabilities)](#rechte-capabilities)
+
+## Überblick
+
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**. Alles läuft im
+WordPress-Backend:
+
+| Art | Einstieg | Antwort |
+|---|---|---|
+| Seiten | `wp-admin/admin.php?page=hbaes-reisekosten…` (GET) | HTML |
+| Schreibende Aktionen | `wp-admin/admin-post.php` (POST, `action=hbaes_rk_…`) | Redirect (302) zurück auf eine Seite |
+| Downloads | `wp-admin/admin-post.php` (GET mit Nonce) | Datei (PDF, Beleg, CSV) |
+| Erweiterung | Actions `hbaes_reisekosten_…` | – |
+| PHP | `Plugin::instanz()->holen( Klasse::class )` | Rückgabewert oder `WP_Error` |
+
+Gemeinsame Regeln aller Aktionen:
+
+- **Anmeldung** ist Pflicht (`admin-post.php` ohne Login ruft nur `admin_post_nopriv_…`, das das Plugin nicht registriert).
+- **Nonce:** Jede Aktion prüft eine Nonce mit `check_admin_referer()` (Feld `_wpnonce`). Die Nonces sind **pro Objekt**,
+  z. B. `hbaes_rk_status_<reise_id>`. Ungültige Nonce → WordPress-Fehlerseite „Der Link ist abgelaufen“ (HTTP 403).
+- **Grundrecht:** Danach `hbaes_rk_erfassen` (Reisen, Positionen, Belege) bzw. das jeweilige Recht (Archiv, CSV, Papierkorb).
+  Fehlt es → `wp_die()` mit HTTP 403.
+- **Fachliche Rechte** prüfen die Dienste (`Berechtigungen::darf_bearbeiten()`, `darf_wechseln()`, `darf_ansehen()`). Ein
+  Verstoß ist kein 403, sondern ein `WP_Error` (`rk_zugriff`), der als Meldung angezeigt und als Warnung protokolliert wird.
+- **Antwort:** Nach jedem POST folgt ein Redirect. Meldung (`success`/`error`) und bei Fehlern die Formulareingaben liegen
+  im Transient `hbaes_rk_meldung_<benutzer_id>` und werden auf der Zielseite einmal ausgegeben.
+- **Eingaben** werden im Handler nur bereinigt (`sanitize_text_field`, `absint` …), geprüft werden sie in
+  `Reisen\Validierung`. Zahlen dürfen ein Dezimalkomma haben.
+
+## Seiten im Backend (GET)
+
+Basis-URL: `admin_url( 'admin.php' )`. Seiten ohne passende Capability sind nicht registriert, WordPress antwortet dann mit
+**404** (nicht 403).
+
+| `page` | Weitere Parameter | Inhalt | Recht |
+|---|---|---|---|
+| `hbaes-reisekosten` | – | Meine Reisen | `hbaes_rk_erfassen` |
+| `hbaes-reisekosten` | `aktion=ansehen&reise=<id>[&von=genehmigen\|erstatten]` | Detailseite (`von` steuert nur den Zurück-Link) | `darf_ansehen()` |
+| `hbaes-reisekosten` | `aktion=bearbeiten&reise=<id>` | Kopfdaten bearbeiten | `darf_bearbeiten()` |
+| `hbaes-reisekosten` | `aktion=position&reise=<id>&typ=<typ>[&pos=<id>]` | Position anlegen/bearbeiten, `typ` = `fahrtkosten`, `uebernachtungen`, `spesen` | `darf_bearbeiten()` |
+| `hbaes-reisekosten-neu` | – | Neue Reise | `hbaes_rk_erfassen` |
+| `hbaes-reisekosten-genehmigen` | `[reiter=erledigt]` | Zu genehmigen (offen/erledigt) | `hbaes_rk_genehmigen` |
+| `hbaes-reisekosten-erstatten` | `[reiter=erstattet]` | Zu erstatten (offen/erstattet) | `hbaes_rk_erstatten` |
+| `hbaes-reisekosten-uebersicht` | `[status][&jahr][&antragsteller][&paged]` | Übersicht | genehmigen, erstatten oder verwalten |
+| `hbaes-reisekosten-archiv` | wie Übersicht | Archiv, Jahresabschluss | wie Übersicht |
+| `hbaes-reisekosten-papierkorb` | – | Papierkorb | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-protokoll` | – | Protokoll | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-einstellungen` | – | Einstellungen (Settings API, speichert über `options.php`) | `hbaes_rk_verwalten` |
+
+Filter der Übersicht/des Archivs: `status` (Wert aus [Wertelisten](architecture.md#wertelisten), sonst ignoriert),
+`jahr` (Jahr des Reisebeginns), `antragsteller` (Benutzer-ID), `paged` (ab 1, 50 je Seite).
+
+Der **Deep Link** in den E-Mails ist die Detailseite:
+`admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=<id>&von=genehmigen|erstatten`.
+
+URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise' => $id ) )` bauen.
+
+## Aktionen über admin-post.php
+
+Alle als `POST` an `admin_url( 'admin-post.php' )` mit `action` und `_wpnonce`.
+
+### Reisen
+
+| `action` | Nonce | Felder | Dienst | Redirect bei Erfolg |
+|---|---|---|---|---|
+| `hbaes_rk_reise_speichern` | `hbaes_rk_reise_speichern` | `reise_id` (0 = neu), `zweck`*, `reiseziel`*, `mitreisende`, `beginn`*, `ende`* (`YYYY-MM-DDTHH:MM`, lokale Zeit), `bemerkung` | `ReiseService::anlegen()` / `aktualisieren()` | Detailseite |
+| `hbaes_rk_reise_loeschen` | `hbaes_rk_reise_loeschen_<reise_id>` | `reise_id` | `ReiseService::loeschen()` | Meine Reisen |
+| `hbaes_rk_status` | `hbaes_rk_status_<reise_id>` | `reise_id`, `neu`, `grund` (Pflicht bei `abgelehnt`), `erstattet_auf` (Pflicht bei `erstattet`), `erstattung_bemerkung` (Pflicht bei `sonstiges`) | `ReiseService::status_wechseln()` | Detailseite bzw. nach Genehmigen/Ablehnen die Liste „Zu genehmigen“, nach Erstatten „Zu erstatten“ |
+
+`*` = Pflichtfeld. Statuswerte für `neu`:
+
+| von → `neu` | Wer | Hinweis |
+|---|---|---|
+| `entwurf` → `eingereicht` | Ersteller | |
+| `eingereicht` → `entwurf` | Ersteller | Zurückziehen |
+| `eingereicht` → `genehmigt` / `abgelehnt` | `hbaes_rk_genehmigen`, nicht eigene Reise (außer `hbaes_rk_vier_augen_aufheben`) | `abgelehnt` ist endgültig |
+| `genehmigt` → `erstattet` | `hbaes_rk_erstatten`, nicht eigene Reise (außer `hbaes_rk_vier_augen_aufheben`) | `erstattet_auf` = `ueberweisung`, `bar`, `verrechnung`, `sonstiges` |
+
+Der Wechsel läuft mit `WHERE status = <alt>`; hat jemand anderes die Reise inzwischen geändert, kommt `rk_konflikt`.
+
+### Positionen
+
+| `action` | Nonce | Felder | Dienst |
+|---|---|---|---|
+| `hbaes_rk_position_speichern` | `hbaes_rk_position_speichern_<reise_id>` | `reise_id`, `typ`, `pos_id` (0 = neu), Felder je Typ (siehe unten), `beleg_id` (optional, Beleg derselben Reise) | `PositionService::position_speichern()` |
+| `hbaes_rk_position_loeschen` | `hbaes_rk_position_loeschen_<typ>_<pos_id>` | `reise_id`, `typ`, `pos_id` | `PositionService::position_loeschen()` |
+| `hbaes_rk_mahlzeiten_speichern` | `hbaes_rk_mahlzeiten_<reise_id>` | `reise_id`, `mahlzeiten[<YYYY-MM-DD>][fruehstueck\|mittagessen\|abendessen]=1` (fehlend = nicht gestellt) | `PositionService::mahlzeiten_speichern()` |
+
+Felder je `typ`:
+
+| `typ` | Felder |
+|---|---|
+| `fahrtkosten` | `datum`*, `verkehrsmittel`* (siehe [Wertelisten](architecture.md#wertelisten)), `strecke`*, `kilometer` (Pflicht bei `pkw_privat`/`motorrad_privat`, der Betrag wird dann serverseitig berechnet), `betrag` (sonst Pflicht) |
+| `uebernachtungen` | `datum`*, `naechte`* (≥ 1), `unterkunft`*, `betrag`*, `fruehstueck_inklusive` (1/leer). Abgelehnt mit `rk_kostenart`, wenn `uebernachtungen_abrechnen` aus ist |
+| `spesen` | `datum`*, `spesenart_wahl` (Name einer vordefinierten Spesenart, Groß-/Kleinschreibung egal, oder `sonstige`/leer). Bei einer Art: `menge`* (> 0), Betrag = Menge × Einzelpreis. Bei „Sonstige“: `spesenart`* (Freitext), `betrag`* (> 0) |
+
+Verpflegungstage sind kein `typ` dieser Aktionen: Sie entstehen aus Beginn und Ende der Reise, erfasst werden nur die
+gestellten Mahlzeiten. Ist `verpflegung_abrechnen` aus, lehnt `mahlzeiten_speichern` mit `rk_kostenart` ab.
+
+### Belege
+
+| `action` | Nonce | Felder | Dienst |
+|---|---|---|---|
+| `hbaes_rk_beleg_hochladen` | `hbaes_rk_beleg_hochladen_<reise_id>` | `reise_id`, Datei `beleg` (`multipart/form-data`; PDF, JPG, PNG, höchstens 10 MB), `beschreibung` | `BelegService::hochladen()` |
+| `hbaes_rk_beleg_loeschen` | `hbaes_rk_beleg_loeschen_<beleg_id>` | `reise_id`, `beleg_id` | `BelegService::loeschen()` |
+
+### Übersicht, Archiv, Papierkorb
+
+| `action` | Methode | Nonce | Felder | Recht |
+|---|---|---|---|---|
+| `hbaes_rk_archivieren` | POST | `hbaes_rk_archivieren_<jahr>` | `jahr` | `darf_archivieren()` (erstatten oder verwalten) |
+| `hbaes_rk_archiv_oeffnen` | POST | `hbaes_rk_archiv_oeffnen_<jahr>` | `jahr` | `darf_archiv_oeffnen()` (verwalten) |
+| `hbaes_rk_wiederherstellen` | POST | `hbaes_rk_wiederherstellen_<reise_id>` | `reise_id` | `darf_papierkorb()` (verwalten) |
+| `hbaes_rk_csv` | GET | `hbaes_rk_csv` | siehe [Downloads](#downloads) | `darf_uebersicht()` |
+
+## Downloads
+
+GET-Links, die Nonce steckt in `_wpnonce` (über `wp_nonce_url()` erzeugt).
+
+| `action` | Parameter | Nonce | Antwort |
+|---|---|---|---|
+| `hbaes_rk_pdf` | `reise=<id>` | `hbaes_rk_pdf_<id>` | `application/pdf`, Abrechnung mit Belegen als Anlage, nur mit `darf_ansehen()` |
+| `hbaes_rk_beleg_herunterladen` | `beleg=<id>` | `hbaes_rk_beleg_<id>` | Belegdatei mit gespeichertem MIME-Typ, nur mit `darf_ansehen()` der Reise |
+| `hbaes_rk_csv` | `bereich=uebersicht\|archiv`, Filter wie die Seite (`status`, `jahr`, `antragsteller`) | `hbaes_rk_csv` | `text/csv`, UTF-8 mit BOM, Semikolon, Dezimalkomma, alle Treffer ohne Seitenbegrenzung |
+
+CSV: Freitext läuft durch `csv_text()` (Schutz vor CSV-Injection), jeder Export wird protokolliert (Bereich `export`).
+
+## Fehlercodes
+
+Schreibende Dienste geben bei Fehlern ein `WP_Error` zurück (`Reisen\Fehler` erzeugt die gemeinsamen):
+
+| Code | Bedeutung |
+|---|---|
+| `rk_zugriff` | Aktion nicht erlaubt (Rechte, Status, Archiv). Wird als Warnung im Bereich `zugriff` protokolliert |
+| `rk_nicht_gefunden` | Reise, Position oder Beleg existiert nicht (oder ist gelöscht) |
+| `rk_konflikt` | Reise wurde parallel geändert (Statuswechsel mit `WHERE status = <alt>` ohne Treffer) |
+| `rk_eingabe` | Eingabe ungültig (Pflichtfeld, Datum, Zeitraum, Betrag …), Meldung im Klartext |
+| `rk_grund` | Ablehnung ohne Begründung |
+| `rk_typ` | unbekannter Positionstyp |
+| `rk_kostenart` | Kostenart per Einstellung abgeschaltet (Übernachtungen, Mahlzeiten) |
+| `rk_beleg` | gewählter Beleg gehört nicht zur Reise |
+| `rk_upload` | Upload fehlgeschlagen (Typ, Größe, Datei, Ordner) |
+| `rk_jahr` | Archivjahr ungültig (z. B. Zukunft) |
+| `rk_archiv_leer` | nichts zu archivieren bzw. zu öffnen |
+| `rk_datenbank` | Datenbankfehler (wird als Fehler protokolliert) |
+
+## WordPress-Hooks
+
+### Vom Plugin ausgelöst
+
+| Hook | Parameter | Wann |
+|---|---|---|
+| `hbaes_reisekosten_status_geaendert` (Action) | `int $reise_id`, `string $alt`, `string $neu`, `int $benutzer_id` | nach jedem erfolgreichen Statuswechsel in `ReiseService::status_wechseln()`. Nutzt `Benachrichtigungen` für die E-Mails |
+| `hbaes_reisekosten_protokolliert` (Action) | `int $log_id`, `string $stufe`, `string $bereich` | nach jedem Eintrag in `hbaes_rk_log` (`info`, `warnung`, `fehler`) |
+| `hbaes_reisekosten_wartung` (Cron, täglich) | – | alte Backups, Protokolleinträge > 90 Tage, Papierkorb > 30 Tage |
+
+Beispiel: eigene Reaktion auf eine Genehmigung
+
+```php
+add_action(
+	'hbaes_reisekosten_status_geaendert',
+	function ( int $reise_id, string $alt, string $neu, int $benutzer_id ): void {
+		if ( 'genehmigt' === $neu ) {
+			// z. B. an ein Buchhaltungssystem melden.
+		}
+	},
+	10,
+	4
+);
+```
+
+### Vom Plugin genutzt
+
+| Hook | Zweck |
+|---|---|
+| `plugins_loaded` | `Schema::schema_pruefen()` (Schema-Update nach Plugin-Update) |
+| `init` | Textdomain laden, Cron einplanen |
+| `admin_menu`, `admin_init`, `admin_enqueue_scripts`, `admin_notices` | Menü, Settings API, `reisen.js`, Hinweise |
+| `admin_post_hbaes_rk_*` | Aktionen (siehe oben) |
+| `option_page_capability_hbaes_reisekosten_einstellungen` | Einstellungen mit `hbaes_rk_verwalten` statt `manage_options` speichern |
+| `update_option_hbaes_reisekosten_saetze`, `add_option_hbaes_reisekosten_saetze` | Protokoll der Änderungen, Entwürfe an die Kostenarten-Schalter angleichen (beide Hooks nötig, siehe CLAUDE.md) |
+| `update_option_hbaes_reisekosten_spesenarten`, `add_option_hbaes_reisekosten_spesenarten` | Protokoll |
+| `add_user_role`, `remove_user_role`, `delete_user` | Protokoll von Rollenänderungen und gelöschten Benutzern mit Reisen |
+| `members_register_cap_groups`, `members_register_caps`, `members_register_role_groups` | Gruppe „Reisekosten“ im Rollen-Editor von Members |
+
+## Optionen
+
+| Option | Format | Lesen über |
+|---|---|---|
+| `hbaes_reisekosten_saetze` | Array Schlüssel → Zahl (Schalter als 1/0), Standardwerte in `Saetze::standard()` | `Saetze::alle()`, `kuerzung()`, `verpflegung_abrechnen()`, `uebernachtungen_abrechnen()`, `spesen_nur_im_reisezeitraum()`, `benachrichtigung( $ereignis )` |
+| `hbaes_reisekosten_spesenarten` | Liste von `array( 'name' => string, 'preis' => float )` | `Spesenarten::alle()`, `finden()` |
+| `hbaes_reisekosten_schema_version` | String | `Schema` |
+
+Alle Schlüssel mit Bedeutung: [architecture.md → Optionen und Transients](architecture.md#optionen-und-transients).
+Werte lassen sich wie bei jeder WordPress-Option per `option_<name>`-Filter überschreiben (so arbeiten auch die Tests).
+
+## PHP-Dienste
+
+Zugriff: `$dienst = \Hbaes\Reisekosten\Plugin::instanz()->holen( Klasse::class );`. Die Klassen haben
+Konstruktor-Injektion, der Container erzeugt eine geteilte Instanz je Klasse. Schreibende Methoden prüfen die Rechte des
+übergebenen Benutzers selbst, protokollieren und liefern bei Fehlern `WP_Error`.
+
+### Lesen
+
+| Methode | Rückgabe |
+|---|---|
+| `ReiseRepository::holen( int $id, bool $auch_geloescht = false )` | `?object` (Zeile aus `hbaes_rk_reisen`) |
+| `ReiseRepository::fuer_benutzer( int $benutzer_id )` | `object[]` eigene Reisen |
+| `ReiseRepository::nach_status( array $status, int $ausser_benutzer, … )` | `object[]` für Arbeitslisten (ohne archivierte) |
+| `ReiseRepository::suchen( array $filter, int $benutzer_id, bool $archiv, int $seite, int $pro_seite )` | `array{reisen: object[], anzahl: int, summe: float}`, gefiltert nach Sichtbarkeit |
+| `ReiseRepository::export_zeilen( … )` | `Generator` der CSV-Zeilen, blockweise |
+| `ReiseRepository::positionen( string $typ, int $reise_id )` | `object[]`, sortiert nach `datum, id` |
+| `ReiseRepository::position_holen( string $typ, int $id )` | `?object` |
+| `ReiseRepository::summen( int $reise_id )` | `array` mit `fahrtkosten`, `verpflegung`, `uebernachtungen`, `spesen`, `gesamt` (float) |
+| `ReiseRepository::dauer( object $reise )` | Minuten |
+| `BelegRepository::fuer_reise( int $reise_id )`, `holen( int $id )` | Belege |
+| `Papierkorb::papierkorb()` | gelöschte Reisen |
+| `Archiv::archiv_kandidaten()`, `archivjahre()` | Jahre für den Jahresabschluss |
+
+Lesemethoden prüfen **keine** Rechte. Vor der Ausgabe an einen Benutzer `Berechtigungen::darf_ansehen()` aufrufen bzw. in
+Listen `sichtbarkeit_sql()` verwenden (das macht `suchen()` selbst).
+
+### Schreiben
+
+| Methode | Erfolg |
+|---|---|
+| `ReiseService::anlegen( array $eingabe, int $benutzer_id )` | `int` neue Reise-ID |
+| `ReiseService::aktualisieren( int $id, array $eingabe, int $benutzer_id )` | `true` |
+| `ReiseService::loeschen( int $id, int $benutzer_id )` | `true` (Papierkorb) |
+| `ReiseService::status_wechseln( int $id, string $neu, int $benutzer_id, string $grund = '', array $erstattung = array() )` | `true`, danach Action `hbaes_reisekosten_status_geaendert` |
+| `ReiseService::entwuerfe_angleichen( ?array $nur = null )` | `int` Anzahl geänderter Entwürfe |
+| `PositionService::position_speichern( string $typ, int $reise_id, array $eingabe, int $benutzer_id, int $position_id = 0 )` | `int` Positions-ID |
+| `PositionService::position_loeschen( string $typ, int $reise_id, int $position_id, int $benutzer_id )` | `true` |
+| `PositionService::mahlzeiten_speichern( int $reise_id, array $auswahl, int $benutzer_id )` | `true`, `$auswahl[<datum>][<mahlzeit>] = bool` |
+| `BelegService::hochladen( int $reise_id, array $datei, string $beschreibung, int $benutzer_id )` | `int` Beleg-ID (`$datei` wie ein Eintrag aus `$_FILES`) |
+| `BelegService::ablegen( int $reise_id, string $quelle, string $originalname, string $beschreibung, int $benutzer_id )` | `int` Beleg-ID (Datei vom Server, z. B. Import) |
+| `BelegService::loeschen( int $reise_id, int $id, int $benutzer_id )` | `true` |
+| `Archiv::archivieren( int $jahr, int $benutzer_id )`, `archiv_oeffnen( int $jahr, int $benutzer_id )` | `int` Anzahl Reisen |
+| `Papierkorb::wiederherstellen( int $id, int $benutzer_id )` | `true` |
+
+Beispiel: Reise per Code anlegen und einreichen
+
+```php
+use Hbaes\Reisekosten\Plugin;
+use Hbaes\Reisekosten\Reisen\ReiseService;
+
+$dienst = Plugin::instanz()->holen( ReiseService::class );
+$id     = $dienst->anlegen(
+	array(
+		'zweck'     => 'Lehrgang',
+		'reiseziel' => 'München',
+		'beginn'    => '2026-03-02T08:00',
+		'ende'      => '2026-03-03T18:00',
+	),
+	$benutzer_id
+);
+if ( ! is_wp_error( $id ) ) {
+	$ergebnis = $dienst->status_wechseln( $id, 'eingereicht', $benutzer_id );
+}
+```
+
+### Rechte
+
+| Methode | Bedeutung |
+|---|---|
+| `Berechtigungen::darf_ansehen( object $reise, int $benutzer_id )` | Leserecht (gleiche Regel als SQL: `sichtbarkeit_sql()`) |
+| `Berechtigungen::darf_bearbeiten( object $reise, int $benutzer_id )` | nur Ersteller, nur Entwurf, nicht archiviert |
+| `Berechtigungen::darf_wechseln( object $reise, string $neu, int $benutzer_id )` | Statusübergang inkl. Vier-Augen-Prinzip |
+| `Berechtigungen::darf_uebersicht()`, `darf_archivieren()`, `darf_archiv_oeffnen()`, `darf_papierkorb()` | Zugriff auf die jeweiligen Seiten |
+
+## Rechte (Capabilities)
+
+| Capability | Konstante | Erlaubt |
+|---|---|---|
+| `hbaes_rk_erfassen` | `Rollen::CAP_ERFASSEN` | eigene Reisen erfassen, einreichen, zurückziehen |
+| `hbaes_rk_genehmigen` | `Rollen::CAP_GENEHMIGEN` | fremde Reisen genehmigen oder ablehnen |
+| `hbaes_rk_erstatten` | `Rollen::CAP_ERSTATTEN` | genehmigte Reisen erstatten, Jahresabschluss |
+| `hbaes_rk_verwalten` | `Rollen::CAP_VERWALTEN` | Einstellungen, Protokoll, Papierkorb, Archivjahr öffnen, alle Reisen außer Entwürfen lesen |
+| `hbaes_rk_vier_augen_aufheben` | `Rollen::CAP_VIER_AUGEN_AUFHEBEN` | eigene Reisen genehmigen, ablehnen, erstatten (nur Rolle Supervisor) |
+
+Rollen und Sichtbarkeit: [architecture.md → Workflow und Rechte](architecture.md#workflow-und-rechte).

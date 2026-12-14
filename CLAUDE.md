@@ -267,4 +267,5 @@ studio wp eval-file <pfad\zu\skript.php>                                        
 
 ## Dokumentation
 - DB-Schema: @docs/architecture.md
+- Schnittstellen (Seiten, admin-post-Aktionen, Hooks, PHP-Dienste): @docs/api-spec.md
 - Roadmap: @docs/roadmap.md

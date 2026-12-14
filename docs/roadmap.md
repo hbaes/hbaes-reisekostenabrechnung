@@ -144,6 +144,7 @@ Stand: Version 1.6.0.
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
 - [x] `PROMPTS.md` mit allen Prompts der Entwicklung
 - [x] `docs/architecture.md` mit detailliertem DB-Schema
+- [x] `docs/api-spec.md` mit allen Schnittstellen (Seiten, admin-post-Aktionen, Downloads, Fehlercodes, Hooks, PHP-Dienste)
 - [x] `.gitignore` für lokale Claude-Code-Einstellungen
 
 ## Offen
@@ -166,7 +167,6 @@ Stand: Version 1.6.0.
 
 ### Ideen (noch nicht entschieden)
 
-- [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
 - [ ] Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant. In den Einstellungen soll der Mandant konfiguriert werden können. Auch die neue Option ob der Mandantenname in den Überschriften angezeigt wird (default: ja) 
 Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten.
