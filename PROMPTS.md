@@ -5,7 +5,8 @@ und in zeitlicher Reihenfolge (Daten in UTC). Grundlage sind die Gesprächsproto
 
 Nicht enthalten sind die Antworten auf Rückfragen per Auswahldialog (z. B. „Bisherige Leserechte“, „FPDF mitliefern“),
 weil sie als Tool-Ergebnis gespeichert sind, sowie Systemmeldungen wie Task-Benachrichtigungen und automatische
-Zusammenfassungen nach einem Kontextüberlauf.
+Zusammenfassungen nach einem Kontextüberlauf. Ebenfalls weggelassen sind `/clear` und die Ausgabe von Shell-Befehlen, die
+mit `!` direkt im Gespräch ausgeführt wurden (nur der Befehl selbst steht in der Liste).
 
 ## Plugin „Reisekostenabrechnung“
 
@@ -51,3 +52,49 @@ Zusammenfassungen nach einem Kontextüberlauf.
 33. ja bitte als zwei Commits committen und pushen
 34. make a list of all prompts used for this project, based on the project files in: ~/.claude/
 35. ja bitte als PROMPTS.md speichern
+36. ja
+37. erstelle in docs ein architecture.md mit dem detailierten DB-Schema
+38. ja bitte committen und pushen
+39. .claude/ in die .gitignore aufnehmen
+40. PROMPTS.md committen
+41. bitte grammatik in PROMPTS anpassen
+42. ja bitte committen und pushen
+43. erstelle in docs ein roadmap.md mit allen Aufgaben mit Checkboxen
+44. ja bitte committen und pushen
+45. 1
+46. ja bitte umsetzen
+47. ja bitte committen und pushen
+
+### 13.12.2026
+
+48. deutsch
+49. modernize the code, use psr4, composer setup, use classes, isolate code as much as possible
+50. ja bitte
+51. ja
+52. git commit und push
+53. PHPCS mit WordPress Coding Standards einrichten
+54. git commit und push
+55. Neue Rolle : Supervisor - für Rolle 4-Augen Prinzip ausser Kraft setzen
+56. git commit und push
+57. wieso sehe ich als benutze admin nicht meine Reise zu genehmigen
+58. beim erstatten der Reise Erstattet auf: erfassen. zum Beispiel Konto, Bar, usw.
+59. git commit und push
+60. erzeuge version 1.0 comitte und pushe
+61. erzeuge das Paket mit git archive v1.0.0
+62. ja, ausschließen, committen, pushen und ZIP neu erstellen
+63. erstelle ein GitHub-Release v1.0.0 mit dem ZIP
+64. `! gh auth login`
+65. gib admin die Rolle Supervisor
+66. ja, das ist gewollt
+67. lösche die Testreise #10004
+68. ja, abhaken, committen und pushen
+69. ja
+70. füge abhängigkeit zu Wordpress plugin members hinzu
+71. ja
+72. `/init`
+
+### 14.12.2026
+
+73. implementiere ein Datumsfeld bei den Spesenbelegen
+74. ja
+75. aktualisiere die PROMPTS.md

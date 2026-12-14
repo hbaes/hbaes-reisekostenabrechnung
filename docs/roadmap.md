@@ -140,6 +140,9 @@ Stand: Version 1.2.0.
 
 ### Ideen (noch nicht entschieden)
 
+- [ ] Neue Einstellung: Spesen nur innerhalb Reisezeit akzeptieren.(Default) wenn aus Spesen auch ausserhalb des Reisezeitraums akzeptieren.
+- [ ] Neue Einstellung: Definiere zusätzliche Liste an vordefinierten Spesenarten zB.: 
+Druckkosten, Portokosten, usw. mit Einzelpreis. Diese sollen bei den Spesen auswählbar sein. "Sonstige" als Default Eintrag ohne Einzelkosten (Faktor =1). Dies soll als Liste in den Einstellungen definiert werden können.
 - [ ] `docs/api-spec.md` (in `CLAUDE.md` vorgesehen, gibt es noch nicht)
 - [ ] Übersetzungsvorlage (`.pot`) im Ordner `languages/`
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
@@ -152,7 +155,5 @@ im Rechtenamen.
 - [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung. Auswahl für welchen Mandant.
-- [ ] Definition von eigenen Spesen Arten mit Kosten, konfigurierbar in jedem Mandanten.
-Zur Verfügung stellen als Auswahl. Beispiel: Druckkosten 0,1 € ..
-Alle Beträge in allen Feldern als 2 stellige Währungszahlen.
+
 
