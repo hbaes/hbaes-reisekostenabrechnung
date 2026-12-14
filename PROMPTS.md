@@ -108,3 +108,8 @@ mit `!` direkt im Gespräch ausgeführt wurden (nur der Befehl selbst steht in d
 82. neue einstellung verpflegungsmehraufwand abrechnen ja/nein, neue einstellung Übernachtungskosten abrechnen ja/nein. füge benachrichtigungen (email) hinzu. jedesmal wen nsich der status einer Spesenabrechnung ändert soll die nächste Stufe infomriert werden. die e-mail soll einen deep link zur jeweiligen spesenabrechnung enthalten (click to action): genehmiger wird informiert wenn ersteller reise einreicht, Abrechner wird informiert wenn genehmiger reise freigibt, Ersteller wird benachrichtigt: wenn abrechner reise abgerechnet hat und wenn genehmiger reise abgeleht oder genehmigt hat. diese benachrichtigungen sollen via neuer einstellung ein/ausgeschaltet werden können.
 83. ja bitte comitten und push
 84. aktualisiere die PROMPTS.md
+85. ja bitte comitten und push
+86. erzeuge version 1.6.0 als GitHub-Release mit ZIP
+87. Übersetzungsvorlage (`.pot`) im Ordner `languages/`
+88. ja bitte comitten und push
+89. aktualisiere die PROMPTS.md
