@@ -2,15 +2,18 @@
 
 Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Reisekostenrecht.
 
-Eigenes Plugin für „Blog Harald“ (cdata.de).
-
 | | |
 |---|---|
-| Version | 1.1.0 |
+| Version | 1.6.0 |
+| Schema-Version | 13 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (Rollen- und Rechteverwaltung) |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
+| E-Mail | funktionierender Mailversand von WordPress (z. B. SMTP-Plugin) für die Benachrichtigungen |
+| Sprache | Deutsch, Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` |
+| Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
+| Quellcode | [github.com/hbaes/hbaes_reisekostenabrechnung](https://github.com/hbaes/hbaes_reisekostenabrechnung) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
 ## Funktionen
@@ -35,7 +38,7 @@ Eigenes Plugin für „Blog Harald“ (cdata.de).
 - **Übersicht:** *Reisekosten → Übersicht* zeigt alle Reisen, die man einsehen darf, mit Status und Summe. Filter nach Status,
   Jahr (Reisebeginn) und Antragsteller, Gesamtsumme der Treffer, 50 Einträge je Seite
 - **CSV-Export:** Der Button *CSV exportieren* in Übersicht und Archiv lädt alle Treffer der aktuellen Filter herunter
-  (für deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma; Beträge getrennt nach Fahrtkosten, Verpflegung und Übernachtung).
+  (für deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma; Beträge getrennt nach Fahrtkosten, Verpflegung, Übernachtung und Spesen).
   Freitext, der mit `= + - @` beginnt, bekommt ein `'` vorangestellt (Schutz vor CSV-Injection). Jeder Export wird protokolliert
 - **Archiv:** *Reisekosten → Archiv*. Am Jahresende löst die Abrechnung oder der Reisekosten-Admin den Jahresabschluss aus: Alle
   erstatteten und abgelehnten Reisen mit Reisebeginn im Jahr werden archiviert. Sie sind danach schreibgeschützt und
