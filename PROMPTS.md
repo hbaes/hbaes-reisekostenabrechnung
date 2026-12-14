@@ -125,3 +125,8 @@ mit `!` direkt im Gespräch ausgeführt wurden (nur der Befehl selbst steht in d
 99. ja bitte comitten und push
 100. ja
 101. aktualisiere die PROMPTS.md
+102. Multi-Mandantenfähigkeit. Alle Aktionen Daten und Rechte auf Basis von einzelnen Mandanten. Default Mandant "Standard" (soll umbenannt werden können). Mandantenname in Rechtegruppen und allen Anzeigen vorhanden. Auch die Settings (Pauschalen) sollen je nach Mandant eingestellt werden können. Belege und Backups in einem Unterverzeichnis je Mandant. In den Einstellungen soll der Mandant konfiguriert werden können. Auch die neue Option ob der Mandantenname in den Überschriften angezeigt wird (default: ja) Rolle Admin sowohl pro Mandant als auch eine globale rolle über alle Mandanten. Die Jeweiligen Gruppen sollen beim editieren des Mandanten gepflegt werden. Mandantenname im Rechtenamen.
+     (Antworten auf die Rückfragen: feste ID im Rechtenamen und Name in der Anzeige; ein Benutzer in mehreren Mandanten, aktiver Mandant im Backend gewählt und je Benutzer gespeichert, Mandantenauswahl in den Blöcken; alle fachlichen Einstellungen je Mandant, Beleg- und Backup-Ordner global; Migration: alles wird Mandant „Standard“, bisherige Admins werden globale Admins; Gruppen pflegt nur der globale Admin; Backups getrennt je Mandant; alles am Stück)
+103. vergiss die beiden belegdateien und setze fort
+104. ja bitte comitten und push
+105. ja, PROMPTS.md aktualisieren und Release 2.0.0 mit ZIP
