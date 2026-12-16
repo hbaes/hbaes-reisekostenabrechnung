@@ -105,7 +105,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 			<span class="description hbaes-rk-treffer" aria-live="polite" data-vorlage="<?php /* translators: 1: sichtbare Benutzer, 2: alle Benutzer. Marker werden per JavaScript ersetzt. */ esc_attr_e( '{sichtbar} von {gesamt} Benutzern', 'hbaes-reisekostenabrechnung' ); ?>"></span>
 		</div>
-		<table class="widefat striped hbaes-rk-rollentabelle">
+		<table class="widefat striped hbaes-rk-rollentabelle" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Benutzer', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -287,7 +287,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php if ( empty( $backups ) ) : ?>
 		<p><em><?php esc_html_e( 'Noch keine Backups.', 'hbaes-reisekostenabrechnung' ); ?></em></p>
 	<?php else : ?>
-		<table class="widefat striped">
+		<table class="widefat striped" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 			<tbody>
 				<?php foreach ( $backups as $pfad => $info ) : ?>
 					<tr>

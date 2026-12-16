@@ -63,6 +63,7 @@ $seiten = array(
 	'hbaes-reisekosten-einstellungen'                     => 'Einstellungen',
 	'hbaes-reisekosten-papierkorb'                        => 'Papierkorb',
 	'hbaes-reisekosten-protokoll'                         => 'Protokoll',
+	'hbaes-reisekosten-ueber'                             => 'Neu in Version ' . HBAES_REISEKOSTEN_VERSION,
 );
 foreach ( $seiten as $slug => $erwartet ) {
 	$a      = wp_remote_get(

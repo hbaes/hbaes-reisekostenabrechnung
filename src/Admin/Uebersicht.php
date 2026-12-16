@@ -43,7 +43,6 @@ final class Uebersicht {
 	/**
 	 * Einträge je Seite.
 	 */
-	private const PRO_SEITE = 50;
 
 	/**
 	 * GET-Parameter der Filter (werden auch an die Detailseite durchgereicht).
@@ -145,7 +144,7 @@ final class Uebersicht {
 		echo '<p class="description">' . esc_html__( 'Alle Reisen, die du einsehen darfst. Archivierte Reisen findest du im Archiv.', 'hbaes-reisekostenabrechnung' ) . '</p>';
 
 		$this->filterformular( self::SLUG, $filter, $this->reisen->filter_werte( $uid, false ), array_keys( Status::bezeichnungen() ) );
-		$this->ergebnis( $this->reisen->suchen( $filter, $uid, false, (int) $filter['paged'], self::PRO_SEITE ), 'uebersicht', $filter, self::SLUG );
+		$this->ergebnis( $this->reisen->suchen( $filter, $uid, false, (int) $filter['paged'], $this->pro_seite() ), 'uebersicht', $filter, self::SLUG );
 	}
 
 	/**
@@ -176,7 +175,7 @@ final class Uebersicht {
 
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Reisen', 'hbaes-reisekostenabrechnung' ) );
 		$this->filterformular( self::SLUG_ARCHIV, $filter, $this->reisen->filter_werte( $uid, true ), Archiv::ARCHIV_STATUS );
-		$this->ergebnis( $this->reisen->suchen( $filter, $uid, true, (int) $filter['paged'], self::PRO_SEITE ), 'archiv', $filter, self::SLUG_ARCHIV );
+		$this->ergebnis( $this->reisen->suchen( $filter, $uid, true, (int) $filter['paged'], $this->pro_seite() ), 'archiv', $filter, self::SLUG_ARCHIV );
 	}
 
 	/**
@@ -245,7 +244,7 @@ final class Uebersicht {
 	 * @param string                                             $slug     Seiten-Slug.
 	 */
 	private function ergebnis( array $ergebnis, string $von, array $filter, string $slug ): void {
-		$seiten       = (int) ceil( $ergebnis['anzahl'] / self::PRO_SEITE );
+		$seiten       = (int) ceil( $ergebnis['anzahl'] / $this->pro_seite() );
 		$durchreichen = array_filter( $filter );
 
 		/* translators: 1: Anzahl Reisen, 2: Gesamtsumme. */

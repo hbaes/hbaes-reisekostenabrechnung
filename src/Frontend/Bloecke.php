@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Frontend;
 
 use Hbaes\Reisekosten\Admin\Admin;
 use Hbaes\Reisekosten\Admin\ReisenSeite;
+use Hbaes\Reisekosten\Admin\Seitenweise;
 use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rest\RestApi;
@@ -142,6 +143,7 @@ final class Bloecke {
 				'strategy'  => 'defer',
 			)
 		);
+		Seitenweise::texte_einbinden( 'hbaes-rk-tabellenfilter' );
 
 		// Gemeinsames Aussehen wie im Backend, darüber die Anpassung an das Theme.
 		wp_register_style( Admin::STIL, HBAES_REISEKOSTEN_URL . 'admin/css/reisekosten.css', array(), HBAES_REISEKOSTEN_VERSION );

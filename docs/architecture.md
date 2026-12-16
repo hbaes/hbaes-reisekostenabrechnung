@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.8.0, Schema-Version 14.
+Stand: Version 2.9.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -106,7 +106,9 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Admin\Protokoll` | Anzeige des Protokolls |
 | | `Admin\MandantenSeite` | Mandanten verwalten, Benutzer zuordnen, Backups je Mandant |
 | | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
-| | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
+| | `Admin\UeberSeite` | Seite „Über“: Leistungsübersicht, Ablauf, Rollen, eigene Rechte, Neuerungen aus der README |
+| | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat, Einträge je Seite |
+| | `Admin\Seitenweise` | Einträge je Seite (Ansicht anpassen, User-Meta), Texte der Seitennavigation |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
 | REST | `Rest\RestApi` | REST-API `hbaes-reisekosten/v1` für die Detailseite ohne Neuladen (ruft nur die Dienste auf), bindet `admin/js/ohne-neuladen.js` ein |
 | Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“, „Archiv“ und „Dashboard“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
@@ -407,6 +409,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`, `mandant_id (
 | `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten des Standard-Mandanten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“; andere Mandanten: `…_spesenarten_m<id>` |
 | User-Meta `hbaes_reisekosten_mandant` | aktiver Mandant des Benutzers (fehlt: erster Mandant mit Rechten) |
 | `hbaes_reisekosten_zuordnung_m<id>` | Herkunft (`quelle`, `schluessel`), Rollen-Mapping (`regeln`) und letzter Abgleich eines Mandanten (ab 2.5.0, auch für Mandant 1 mit `_m1`) |
+| User-Meta `hbaes_reisekosten_pro_seite` | Einträge je Seite aller Reisekosten-Tabellen (Ansicht anpassen, 5–500, fehlt: 20) |
 | User-Meta `hbaes_reisekosten_zugeordnet` | vom Rollen-Mapping vergebene Rollen des Benutzers (nur diese werden wieder entzogen) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |

@@ -250,6 +250,18 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Formulare einrichten, müssen über `window.hbaesRkFormulare( wurzel )` erneut aufrufbar sein (`reisen.js`). Eingebunden über
   `RestApi::skript_einbinden()` (Hauptseite im Backend, Blöcke). Erfolgsmeldungen von Statuswechseln in `Status::wechsel_meldung()`.
   Test: `tests/test_rest.php`
+- **Blättern** (ab 2.9.0): Einträge je Seite über `Admin\Seitenweise::pro_seite()` (User-Meta `hbaes_reisekosten_pro_seite`,
+  Feld unter „Ansicht anpassen“ auf allen Reisekosten-Seiten außer Einstellungen/Über, gespeichert über den Filter
+  `set_screen_option_…`). Protokoll (`Log::suchen()`, `bereiche()`), Übersicht und Archiv blättern serverseitig, alle
+  anderen Tabellen im Browser: **jede neue Tabelle mit mehr als 10 möglichen Zeilen** bekommt
+  `data-pro-seite="<?php echo (int) $this->pro_seite(); ?>"` (`admin/js/tabellenfilter.js`; Zeilen mit `.hbaes-rk-leer`
+  zählen nicht, ausgeblendete Zeilen bleiben im Formular). Eigene Filter setzen ihre Bedingung über
+  `window.hbaesRkTabelle( tabelle ).filtern( name, passt )` (wie `rollenfilter.js`), nach einem Austausch per
+  `ohne-neuladen.js` richtet `window.hbaesRkTabellen( wurzel )` neu ein (Seite bleibt). Bewusst ohne Blättern: Mapping-Regeln
+  (leere Zeilen zum Hinzufügen am Ende) und Spesenarten in den Einstellungen (bearbeitbare Liste)
+- **Seite „Über“** (ab 2.9.0, `Admin\UeberSeite`, Slug `hbaes-reisekosten-ueber`, Recht `CAP_ERFASSEN`): Leistungsübersicht
+  von Hand in `UeberSeite::leistungen()` (Zusammenfassung der README, **neue Funktionen dort ergänzen**), „Neu in Version …“
+  liest `neuigkeiten()` aus dem obersten `###`-Eintrag unter `## Changelog` der README (nur `code`, **fett** und https-Links)
 - `Admin\Uebersicht`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den
   GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged` (im Block mit Präfix, siehe Blöcke). Der CSV-Link
   trägt den Mandanten (`mandant`), `csv_export()` prüft das Recht in diesem Mandanten. Daten über `ReiseRepository::suchen()` und

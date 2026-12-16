@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="hbaes-rk-thema" id="rk-thema-liste" data-thema="liste">
 	<section class="hbaes-rk-karte">
-	<table class="widefat striped hbaes-rk-tabelle">
+	<table class="widefat striped hbaes-rk-tabelle" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 		<thead>
 			<tr>
 				<th><?php esc_html_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -123,7 +123,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<section class="hbaes-rk-karte">
 			<div class="hbaes-rk-karte-kopf"><h2><?php esc_html_e( 'Backups gelöschter Mandanten', 'hbaes-reisekostenabrechnung' ); ?></h2></div>
 		<p class="description"><?php esc_html_e( 'Beim Wiederherstellen wird der Mandant neu angelegt.', 'hbaes-reisekostenabrechnung' ); ?></p>
-		<table class="widefat striped">
+		<table class="widefat striped" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 			<tbody>
 				<?php foreach ( $verwaist as $quelle => $liste ) : ?>
 					<?php foreach ( $liste as $pfad => $info ) : ?>

@@ -22,18 +22,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Protokoll {
 
-	use TabellenFilter;
 	use Vorlagen;
 
 	/**
 	 * Slug der Protokollseite.
 	 */
 	public const SEITEN_SLUG = 'hbaes-reisekosten-protokoll';
-
-	/**
-	 * Anzahl angezeigter Einträge.
-	 */
-	private const ANZAHL = 200;
 
 	/**
 	 * Abhängigkeiten kommen über den Container.
@@ -100,16 +94,39 @@ final class Protokoll {
 		if ( current_user_can( Rollen::CAP_MANDANTEN ) ) {
 			$mandanten[] = 0;
 		}
-		$eintraege = $this->log->eintraege( self::ANZAHL, $mandanten );
-		$titel     = $this->anzeige->ueberschrift( get_admin_page_title() );
-		$stufen    = array(
+		$titel  = $this->anzeige->ueberschrift( get_admin_page_title() );
+		$stufen = array(
 			Log::INFO    => __( 'Info', 'hbaes-reisekostenabrechnung' ),
 			Log::WARNUNG => __( 'Warnung', 'hbaes-reisekostenabrechnung' ),
 			Log::FEHLER  => __( 'Fehler', 'hbaes-reisekostenabrechnung' ),
 		);
+		$bereiche = $this->log->bereiche( $mandanten );
 
-		$bereiche = array_unique( array_map( static fn( object $e ): string => (string) $e->bereich, $eintraege ) );
-		sort( $bereiche );
+		// Filter und Seite aus der Adresse (GET, nur Anzeige, deshalb ohne Nonce).
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$filter = array(
+			'stufe'   => sanitize_key( wp_unslash( $_GET['stufe'] ?? '' ) ),
+			'bereich' => sanitize_text_field( wp_unslash( $_GET['bereich'] ?? '' ) ),
+			'text'    => sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ),
+		);
+		$seite  = max( 1, absint( $_GET['paged'] ?? 1 ) );
+		// phpcs:enable
+		if ( ! isset( $stufen[ $filter['stufe'] ] ) ) {
+			$filter['stufe'] = '';
+		}
+		if ( ! in_array( $filter['bereich'], $bereiche, true ) ) {
+			$filter['bereich'] = '';
+		}
+
+		$pro_seite = Seitenweise::pro_seite();
+		$ergebnis  = $this->log->suchen( $mandanten, $filter, $seite, $pro_seite );
+		$seiten    = max( 1, (int) ceil( $ergebnis['anzahl'] / $pro_seite ) );
+		if ( $seite > $seiten ) {
+			$seite    = $seiten;
+			$ergebnis = $this->log->suchen( $mandanten, $filter, $seite, $pro_seite );
+		}
+		$eintraege = $ergebnis['eintraege'];
+		$gefiltert = '' !== implode( '', $filter );
 
 		$this->vorlage( 'protokoll/seite-ausgeben', get_defined_vars() );
 	}

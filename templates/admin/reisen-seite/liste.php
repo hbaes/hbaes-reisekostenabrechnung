@@ -24,7 +24,7 @@ if ( ! empty( $reisen ) ) {
 	$this->tabellen_filter( 'hbaes-rk-meine-reisen', array( 'status' => $this->status_auswahl() ) );
 }
 ?>
-<table class="widefat striped hbaes-rk-tabelle" id="hbaes-rk-meine-reisen">
+<table class="widefat striped hbaes-rk-tabelle" id="hbaes-rk-meine-reisen" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?></th>

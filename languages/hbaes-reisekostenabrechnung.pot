@@ -8,15 +8,15 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T13:32:25+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 2.8.0\n"
+"POT-Creation-Date: 2026-12-16T14:44:24+00:00\n"
+"Project-Id-Version: Reisekostenabrechnung 2.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: hbaes-reisekostenabrechnung.php:3
-#: src/Admin/Admin.php:142
+#: src/Admin/Admin.php:146
 #: templates/mail/status.php:32
 msgid "Reisekostenabrechnung"
 msgstr ""
@@ -41,110 +41,120 @@ msgstr ""
 msgid "https://cdata.de"
 msgstr ""
 
-#: src/Admin/Admin.php:143
-#: src/Frontend/Bloecke.php:87
+#: src/Admin/Admin.php:147
+#: src/Frontend/Bloecke.php:88
 #: src/Integration/Members.php:134
 msgid "Reisekosten"
 msgstr ""
 
-#: src/Admin/Admin.php:155
+#: src/Admin/Admin.php:159
 #: src/Admin/ReisenSeite.php:571
 msgid "Reisekosten – Dashboard"
 msgstr ""
 
-#: src/Admin/Admin.php:156
+#: src/Admin/Admin.php:160
 msgid "Dashboard"
 msgstr ""
 
-#: src/Admin/Admin.php:164
-#: src/Admin/Admin.php:165
+#: src/Admin/Admin.php:168
+#: src/Admin/Admin.php:169
 #: src/Admin/ReisenSeite.php:621
 msgid "Meine Reisen"
 msgstr ""
 
-#: src/Admin/Admin.php:173
-#: src/Admin/Admin.php:174
+#: src/Admin/Admin.php:177
+#: src/Admin/Admin.php:178
 #: src/Admin/ReisenSeite.php:643
 #: templates/admin/reisen-seite/liste.php:19
 msgid "Neue Reise"
 msgstr ""
 
-#: src/Admin/Admin.php:186
+#: src/Admin/Admin.php:190
 #: src/Admin/ReisenSeite.php:409
 msgid "Reisen genehmigen"
 msgstr ""
 
-#: src/Admin/Admin.php:187
+#: src/Admin/Admin.php:191
 #: templates/admin/reisen-seite/dashboard.php:24
 msgid "Zu genehmigen"
 msgstr ""
 
-#: src/Admin/Admin.php:197
+#: src/Admin/Admin.php:201
 #: src/Admin/ReisenSeite.php:466
+#: src/Admin/UeberSeite.php:196
 msgid "Reisen erstatten"
 msgstr ""
 
-#: src/Admin/Admin.php:198
+#: src/Admin/Admin.php:202
 #: templates/admin/reisen-seite/dashboard.php:25
 msgid "Zu erstatten"
 msgstr ""
 
-#: src/Admin/Admin.php:210
-#: src/Admin/Uebersicht.php:144
+#: src/Admin/Admin.php:214
+#: src/Admin/Uebersicht.php:143
 msgid "Übersicht aller Reisen"
 msgstr ""
 
-#: src/Admin/Admin.php:211
+#: src/Admin/Admin.php:215
 msgid "Übersicht"
 msgstr ""
 
-#: src/Admin/Admin.php:218
+#: src/Admin/Admin.php:222
 msgid "Reisekosten – Archiv"
 msgstr ""
 
-#: src/Admin/Admin.php:219
-#: src/Admin/Uebersicht.php:170
+#: src/Admin/Admin.php:223
+#: src/Admin/Uebersicht.php:169
 msgid "Archiv"
 msgstr ""
 
-#: src/Admin/Admin.php:228
+#: src/Admin/Admin.php:232
 msgid "Reisekosten – Einstellungen"
 msgstr ""
 
-#: src/Admin/Admin.php:229
+#: src/Admin/Admin.php:233
 #: blocks/editor.js:47
 msgid "Einstellungen"
 msgstr ""
 
-#: src/Admin/Admin.php:237
+#: src/Admin/Admin.php:241
 msgid "Reisekosten – Papierkorb"
 msgstr ""
 
-#: src/Admin/Admin.php:238
+#: src/Admin/Admin.php:242
 #: src/Admin/PapierkorbSeite.php:58
 msgid "Papierkorb"
 msgstr ""
 
-#: src/Admin/Admin.php:246
+#: src/Admin/Admin.php:250
 msgid "Reisekosten – Mandanten"
 msgstr ""
 
-#: src/Admin/Admin.php:247
+#: src/Admin/Admin.php:251
+#: src/Admin/UeberSeite.php:133
 #: templates/admin/mandanten-seite/liste.php:21
 #: templates/admin/mandanten-seite/liste.php:27
 msgid "Mandanten"
 msgstr ""
 
-#: src/Admin/Admin.php:255
+#: src/Admin/Admin.php:259
 msgid "Reisekosten – Protokoll"
 msgstr ""
 
-#: src/Admin/Admin.php:256
+#: src/Admin/Admin.php:260
 msgid "Protokoll"
 msgstr ""
 
+#: src/Admin/Admin.php:268
+msgid "Reisekosten – Über"
+msgstr ""
+
+#: src/Admin/Admin.php:269
+msgid "Über"
+msgstr ""
+
 #. translators: %d: Anzahl.
-#: src/Admin/Admin.php:278
+#: src/Admin/Admin.php:291
 #, php-format
 msgid "%d offen"
 msgid_plural "%d offen"
@@ -408,10 +418,10 @@ msgid "Ungültige Werte wurden nicht übernommen: %s"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:638
-#: src/Admin/Protokoll.php:93
+#: src/Admin/Protokoll.php:87
 #: src/Admin/ReisenAktionen.php:439
-#: src/Admin/SeitenHilfen.php:37
-#: src/Admin/Uebersicht.php:605
+#: src/Admin/SeitenHilfen.php:46
+#: src/Admin/Uebersicht.php:604
 #: src/Belege/BelegDownload.php:60
 #: src/Pdf/PdfExport.php:56
 #: src/Rest/RestApi.php:212
@@ -533,26 +543,26 @@ msgid "Reise #%d wurde wiederhergestellt. Sie ist wieder ein Entwurf des Antrags
 msgstr ""
 
 #. translators: %d: Anzahl Warnungen.
-#: src/Admin/Protokoll.php:74
+#: src/Admin/Protokoll.php:68
 #, php-format
 msgid "Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnung zu Benutzerzuordnungen."
 msgid_plural "Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnungen zu Benutzerzuordnungen."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Protokoll.php:84
+#: src/Admin/Protokoll.php:78
 msgid "Protokoll ansehen"
 msgstr ""
 
-#: src/Admin/Protokoll.php:106
+#: src/Admin/Protokoll.php:99
 msgid "Info"
 msgstr ""
 
-#: src/Admin/Protokoll.php:107
+#: src/Admin/Protokoll.php:100
 msgid "Warnung"
 msgstr ""
 
-#: src/Admin/Protokoll.php:108
+#: src/Admin/Protokoll.php:101
 msgid "Fehler"
 msgstr ""
 
@@ -611,7 +621,7 @@ msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmige
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:426
-#: src/Admin/Uebersicht.php:394
+#: src/Admin/Uebersicht.php:393
 msgid "Entschieden am"
 msgstr ""
 
@@ -620,7 +630,7 @@ msgid "Noch keine entschiedenen Reisen."
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:433
-#: src/Admin/Uebersicht.php:393
+#: src/Admin/Uebersicht.php:392
 #: templates/admin/reisen-seite/detail.php:43
 msgid "Eingereicht am"
 msgstr ""
@@ -641,7 +651,7 @@ msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:483
-#: src/Admin/Uebersicht.php:396
+#: src/Admin/Uebersicht.php:395
 msgid "Erstattet am"
 msgstr ""
 
@@ -719,16 +729,51 @@ msgstr ""
 msgid "Position löschen?"
 msgstr ""
 
-#: src/Admin/SeitenHilfen.php:96
+#: src/Admin/SeitenHilfen.php:105
 msgid "Zurück"
 msgstr ""
 
-#: src/Admin/SeitenHilfen.php:134
+#: src/Admin/SeitenHilfen.php:143
+#: templates/admin/ueber-seite/seite-ausgeben.php:48
 msgid "archiviert"
 msgstr ""
 
-#: src/Admin/SeitenHilfen.php:167
+#: src/Admin/SeitenHilfen.php:176
 msgid "– eigene Reise, ohne Vier-Augen-Prinzip"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:83
+msgid "Einträge pro Seite (alle Reisekosten-Tabellen)"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:109
+msgid "Seiten der Tabelle"
+msgstr ""
+
+#. translators: Marker werden per JavaScript ersetzt.
+#: src/Admin/Seitenweise.php:111
+msgid "{anzahl} Einträge"
+msgstr ""
+
+#. translators: Marker werden per JavaScript ersetzt.
+#: src/Admin/Seitenweise.php:113
+msgid "Seite {seite} von {seiten}"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:114
+msgid "Erste Seite"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:115
+msgid "Vorherige Seite"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:116
+msgid "Nächste Seite"
+msgstr ""
+
+#: src/Admin/Seitenweise.php:117
+msgid "Letzte Seite"
 msgstr ""
 
 #: src/Admin/TabellenFilter.php:36
@@ -749,48 +794,301 @@ msgstr ""
 msgid "Status: alle"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:145
+#: src/Admin/UeberSeite.php:61
+msgid "Über die Reisekostenabrechnung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:63
+msgid "Version"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:64
+msgid "Schema-Version"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:65
+msgid "WordPress"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:66
+msgid "PHP"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:86
+msgid "Reisen erfassen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:88
+msgid "Zweck, Ziel, Mitreisende, Beginn und Ende; die Dauer wird berechnet"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:89
+msgid "Fahrten mit km-Geld für Privat-Pkw und -Motorrad"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:90
+msgid "Übernachtungen und Spesen, auch vordefinierte Spesenarten mit Einzelpreis"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:91
+msgid "Belege als PDF, JPG oder PNG bis 10 MB"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:96
+msgid "Verpflegung nach deutschem Recht"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:98
+msgid "Verpflegungstage entstehen automatisch aus dem Reisezeitraum"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:99
+msgid "Kleine und große Pauschale je nach Tag"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:100
+msgid "Kürzung für gestellte Mahlzeiten in Prozent oder als fester Betrag"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:105
+msgid "Genehmigen und Erstatten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:107
+msgid "Arbeitslisten mit Zähler im Menü"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:108
+msgid "Vier-Augen-Prinzip, Ablehnen nur mit Begründung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:109
+msgid "Erstatten mit Zahlungsweg"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:110
+msgid "E-Mail an die nächste Stufe, auf Wunsch mit dem PDF der Abrechnung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:115
+msgid "Auswerten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:117
+msgid "Dashboard mit Kennzahlen, Erstattungen je Monat und Kostenarten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:118
+msgid "Übersicht mit Filtern nach Status, Jahr und Antragsteller"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:119
+msgid "CSV-Export für Excel"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:120
+msgid "PDF der Abrechnung mit allen Belegen als Anlage"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:125
+msgid "Archiv und Papierkorb"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:127
+msgid "Jahresabschluss, archivierte Reisen sind schreibgeschützt"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:128
+msgid "Gelöschte Reisen bleiben 30 Tage im Papierkorb und lassen sich wiederherstellen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:135
+msgid "Mehrere Vereine, Abteilungen oder Firmen sauber getrennt"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:136
+msgid "Eigene Einstellungen, Rollen, Belege, Backups und Protokoll je Mandant"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:137
+msgid "Übernahme aus Azure-Gruppen, WordPress-Rollen, Taxonomien oder einer Liste"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:138
+msgid "Rollen-Mapping: Gruppenmitglieder bekommen ihre Rolle automatisch"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:143
+msgid "Im Frontend"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:145
+msgid "Sieben Blöcke: Erfassung, Meine Reisen, Genehmigung, Abrechnung, Übersicht, Archiv und Dashboard"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:146
+msgid "Dieselben Rechte und Ansichten wie im Backend"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:151
+msgid "Bedienung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:153
+msgid "Detailseite ohne Neuladen: Positionen in der Karte bearbeiten, Belege per Drag & Drop"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:154
+msgid "Filter über allen Listen, Tabellen auf dem Handy als Karten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:159
+msgid "Sicherheit und Nachvollziehbarkeit"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:161
+msgid "Belege außerhalb des Webroots, Download nur mit Rechteprüfung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:162
+msgid "Protokoll aller Aktivitäten mit alten und neuen Werten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:163
+msgid "Backup vor der Deinstallation, Wiederherstellung bei der Aktivierung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:176
+#: src/Rechte/Rollen.php:116
+msgid "Nutzer"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:176
+msgid "eigene Reisen erfassen, einreichen und zurückziehen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:177
+#: src/Rechte/Rollen.php:117
+msgid "Genehmiger"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:177
+msgid "zusätzlich fremde Reisen genehmigen oder ablehnen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:178
+#: src/Rechte/Rollen.php:118
+msgid "Abrechnung"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:178
+msgid "zusätzlich genehmigte Reisen erstatten, Jahresabschluss"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:179
+#: src/Rechte/Rollen.php:119
+msgid "Admin"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:179
+msgid "erfassen sowie Einstellungen, Papierkorb und Protokoll des Mandanten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:180
+#: src/Rechte/Rollen.php:120
+msgid "Supervisor"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:180
+msgid "erfassen, genehmigen und erstatten, auch die eigenen Reisen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:181
+msgid "Admin (alle Mandanten)"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:181
+msgid "Admin-Rechte in allen Mandanten, Mandanten anlegen und Benutzer zuordnen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:194
+msgid "Reisen erfassen und einreichen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:195
+msgid "Reisen genehmigen oder ablehnen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:197
+msgid "Einstellungen, Papierkorb und Protokoll verwalten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:198
+msgid "Eigene Reisen genehmigen und erstatten (Supervisor)"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:199
+msgid "Mandanten verwalten"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:268
+msgid "README mit allen Funktionen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:269
+msgid "Architektur und Datenbank"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:270
+msgid "Schnittstellen"
+msgstr ""
+
+#: src/Admin/UeberSeite.php:271
+msgid "Roadmap"
+msgstr ""
+
+#: src/Admin/Uebersicht.php:144
 msgid "Alle Reisen, die du einsehen darfst. Archivierte Reisen findest du im Archiv."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:177
+#: src/Admin/Uebersicht.php:176
 msgid "Archivierte Reisen"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:189
+#: src/Admin/Uebersicht.php:188
 msgid "Jahresabschluss"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:190
+#: src/Admin/Uebersicht.php:189
 msgid "Archiviert werden alle erstatteten und abgelehnten Reisen mit Reisebeginn im gewählten Jahr. Sie verschwinden aus der Übersicht und den Arbeitslisten und sind danach schreibgeschützt. Noch offene Reisen bleiben und können später mit einem weiteren Abschluss nachgeholt werden."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:193
+#: src/Admin/Uebersicht.php:192
 msgid "Zurzeit gibt es keine abgeschlossenen Reisen, die archiviert werden können."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:209
+#: src/Admin/Uebersicht.php:208
 msgid "Archivierte Jahre"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:211
+#: src/Admin/Uebersicht.php:210
 msgid "Noch kein Jahr archiviert."
 msgstr ""
 
 #. translators: 1: Anzahl Reisen, 2: Gesamtsumme.
-#: src/Admin/Uebersicht.php:252
+#: src/Admin/Uebersicht.php:251
 #, php-format
 msgid "%1$s Reise, Summe %2$s"
 msgid_plural "%1$s Reisen, Summe %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Uebersicht.php:268
+#: src/Admin/Uebersicht.php:267
 msgid "CSV exportieren"
 msgstr ""
 
 #. translators: 1: Anzahl, 2: Jahr.
-#: src/Admin/Uebersicht.php:286
+#: src/Admin/Uebersicht.php:285
 #, php-format
 msgid "%1$d Reise des Jahres %2$d archiviert."
 msgid_plural "%1$d Reisen des Jahres %2$d archiviert."
@@ -798,12 +1096,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: Jahr, 2: Anzahl.
-#: src/Admin/Uebersicht.php:302
+#: src/Admin/Uebersicht.php:301
 #, php-format
 msgid "Archivjahr %1$d wieder geöffnet (%2$d Reisen)."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:383
+#: src/Admin/Uebersicht.php:382
 #: templates/admin/mandanten-seite/liste.php:39
 #: templates/admin/mandanten-seite/liste.php:51
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:40
@@ -812,14 +1110,14 @@ msgstr ""
 msgid "Nr."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:384
+#: src/Admin/Uebersicht.php:383
 #: src/Reisen/Benachrichtigungen.php:380
 #: templates/admin/reisen-seite/detail.php:32
 #: blocks/editor.js:37
 msgid "Mandant"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:385
+#: src/Admin/Uebersicht.php:384
 #: src/Reisen/Benachrichtigungen.php:382
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:41
 #: templates/admin/reisen-seite/pruef-tabelle.php:26
@@ -830,7 +1128,7 @@ msgstr ""
 msgid "Antragsteller"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:386
+#: src/Admin/Uebersicht.php:385
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:42
 #: templates/admin/reisen-seite/formular.php:29
 #: templates/admin/reisen-seite/liste.php:30
@@ -842,7 +1140,7 @@ msgstr ""
 msgid "Reisezweck"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:387
+#: src/Admin/Uebersicht.php:386
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:43
 #: templates/admin/reisen-seite/detail.php:33
 #: templates/admin/reisen-seite/formular.php:33
@@ -855,27 +1153,27 @@ msgstr ""
 msgid "Reiseziel"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:388
+#: src/Admin/Uebersicht.php:387
 #: templates/admin/reisen-seite/detail.php:35
 #: templates/admin/reisen-seite/formular.php:37
 msgid "Mitreisende"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:389
+#: src/Admin/Uebersicht.php:388
 #: templates/admin/reisen-seite/formular.php:42
 msgid "Beginn"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:390
+#: src/Admin/Uebersicht.php:389
 #: templates/admin/reisen-seite/formular.php:47
 msgid "Ende"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:391
+#: src/Admin/Uebersicht.php:390
 msgid "Dauer (Std.)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:392
+#: src/Admin/Uebersicht.php:391
 #: templates/admin/reisen-seite/liste.php:33
 #: templates/admin/reisen-seite/liste.php:46
 #: templates/admin/reisen-seite/pruef-tabelle.php:32
@@ -886,15 +1184,15 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:395
+#: src/Admin/Uebersicht.php:394
 msgid "Entschieden von"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:397
+#: src/Admin/Uebersicht.php:396
 msgid "Erstattet von"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:398
+#: src/Admin/Uebersicht.php:397
 #: templates/admin/reisen-seite/detail.php:53
 #: templates/admin/reisen-seite/detail.php:122
 #: templates/admin/reisen-seite/pruef-tabelle.php:35
@@ -902,31 +1200,31 @@ msgstr ""
 msgid "Erstattet auf"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:399
+#: src/Admin/Uebersicht.php:398
 msgid "Erstattung Bemerkung"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:400
+#: src/Admin/Uebersicht.php:399
 msgid "Archiviert am"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:401
+#: src/Admin/Uebersicht.php:400
 msgid "Fahrtkosten (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:402
+#: src/Admin/Uebersicht.php:401
 msgid "Verpflegung (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:403
+#: src/Admin/Uebersicht.php:402
 msgid "Übernachtung (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:404
+#: src/Admin/Uebersicht.php:403
 msgid "Spesen (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:405
+#: src/Admin/Uebersicht.php:404
 msgid "Summe (EUR)"
 msgstr ""
 
@@ -979,52 +1277,52 @@ msgstr ""
 msgid "Der Upload ist fehlgeschlagen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:173
+#: src/Frontend/Bloecke.php:175
 msgid "Bitte melde dich an, um Reisen zu genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:174
+#: src/Frontend/Bloecke.php:176
 msgid "Keine Berechtigung: Du darfst keine Reisen genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:177
+#: src/Frontend/Bloecke.php:179
 msgid "Bitte melde dich an, um Reisen zu erstatten."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:178
+#: src/Frontend/Bloecke.php:180
 msgid "Keine Berechtigung: Du darfst keine Reisen erstatten."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:181
+#: src/Frontend/Bloecke.php:183
 msgid "Bitte melde dich an, um die Übersicht der Reisen zu sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:182
+#: src/Frontend/Bloecke.php:184
 msgid "Keine Berechtigung: Du darfst die Übersicht der Reisen nicht sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:185
+#: src/Frontend/Bloecke.php:187
 msgid "Bitte melde dich an, um das Archiv der Reisen zu sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:186
+#: src/Frontend/Bloecke.php:188
 msgid "Keine Berechtigung: Du darfst das Archiv der Reisen nicht sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:189
+#: src/Frontend/Bloecke.php:191
 msgid "Bitte melde dich an, um das Reisekosten-Dashboard zu sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:190
-#: src/Frontend/Bloecke.php:194
+#: src/Frontend/Bloecke.php:192
+#: src/Frontend/Bloecke.php:196
 msgid "Keine Berechtigung: Du darfst keine Reisekosten erfassen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:193
+#: src/Frontend/Bloecke.php:195
 msgid "Bitte melde dich an, um deine Reisekosten zu erfassen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:203
+#: src/Frontend/Bloecke.php:205
 msgid "Anmelden"
 msgstr ""
 
@@ -1171,26 +1469,6 @@ msgstr ""
 
 #: src/Pdf/PdfExport.php:69
 msgid "Das PDF konnte nicht erzeugt werden. Details stehen im Protokoll."
-msgstr ""
-
-#: src/Rechte/Rollen.php:116
-msgid "Nutzer"
-msgstr ""
-
-#: src/Rechte/Rollen.php:117
-msgid "Genehmiger"
-msgstr ""
-
-#: src/Rechte/Rollen.php:118
-msgid "Abrechnung"
-msgstr ""
-
-#: src/Rechte/Rollen.php:119
-msgid "Admin"
-msgstr ""
-
-#: src/Rechte/Rollen.php:120
-msgid "Supervisor"
 msgstr ""
 
 #: src/Reisen/Archiv.php:171
@@ -2138,49 +2416,75 @@ msgstr ""
 msgid "Endgültig ab"
 msgstr ""
 
-#. translators: %d: Anzahl Einträge.
-#: templates/admin/protokoll/seite-ausgeben.php:25
-#, php-format
-msgid "Die neuesten %d Einträge."
+#: templates/admin/protokoll/seite-ausgeben.php:24
+msgid "Meldungen durchsuchen"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:34
+#: templates/admin/protokoll/seite-ausgeben.php:25
+msgid "Meldung suchen …"
+msgstr ""
+
+#: templates/admin/protokoll/seite-ausgeben.php:26
+#: templates/admin/protokoll/seite-ausgeben.php:28
 msgid "Stufe: alle"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:38
+#: templates/admin/protokoll/seite-ausgeben.php:33
+#: templates/admin/protokoll/seite-ausgeben.php:35
 msgid "Bereich: alle"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:48
+#: templates/admin/protokoll/seite-ausgeben.php:40
+#: templates/admin/uebersicht/filterformular.php:45
+msgid "Filtern"
+msgstr ""
+
+#: templates/admin/protokoll/seite-ausgeben.php:42
+#: templates/admin/uebersicht/filterformular.php:47
+msgid "Filter zurücksetzen"
+msgstr ""
+
+#. translators: %s: Anzahl Einträge.
+#: templates/admin/protokoll/seite-ausgeben.php:47
+#, php-format
+msgid "%s Eintrag"
+msgid_plural "%s Einträge"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/protokoll/seite-ausgeben.php:54
 msgid "Zeitpunkt"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:49
+#: templates/admin/protokoll/seite-ausgeben.php:55
 msgid "Stufe"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:50
+#: templates/admin/protokoll/seite-ausgeben.php:56
 msgid "Bereich"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:51
+#: templates/admin/protokoll/seite-ausgeben.php:57
 msgid "Meldung"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:52
+#: templates/admin/protokoll/seite-ausgeben.php:58
 msgid "Ausgelöst von"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:57
+#: templates/admin/protokoll/seite-ausgeben.php:63
+msgid "Keine Einträge zu diesem Filter."
+msgstr ""
+
+#: templates/admin/protokoll/seite-ausgeben.php:63
 msgid "Keine Einträge vorhanden."
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:76
+#: templates/admin/protokoll/seite-ausgeben.php:82
 msgid "Details"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:81
+#: templates/admin/protokoll/seite-ausgeben.php:87
 #: templates/admin/reisen-seite/dashboard.php:205
 msgid "System"
 msgstr ""
@@ -2724,6 +3028,76 @@ msgstr ""
 msgid "Hinzufügen"
 msgstr ""
 
+#: templates/admin/ueber-seite/seite-ausgeben.php:28
+msgid "Erfassung und Abrechnung von Reisekosten nach deutschem Reisekostenrecht: vom Antrag über Genehmigung und Erstattung bis zum Jahresabschluss, für mehrere Mandanten in einer Installation."
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:34
+msgid "So läuft eine Reise"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:36
+msgid "Reise anlegen, Fahrten, Übernachtungen, Spesen und Belege erfassen"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:37
+msgid "gesperrt, bis sie genehmigt oder zurückgezogen wird"
+msgstr ""
+
+#. translators: %s: Status „Abgelehnt“.
+#: templates/admin/ueber-seite/seite-ausgeben.php:42
+#, php-format
+msgid "von einer anderen Person geprüft, sonst %s (endgültig, mit Begründung)"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:47
+msgid "ausgezahlt, mit Zahlungsweg"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:48
+msgid "nach dem Jahresabschluss schreibgeschützt"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:54
+msgid "Eckdaten"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:62
+msgid "(öffnet in neuem Tab)"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:68
+msgid "Leistungen"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:84
+msgid "Rollen je Mandant"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:90
+msgid "Niemand genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip), außer dem Supervisor. Das wird protokolliert und im PDF vermerkt."
+msgstr ""
+
+#. translators: %s: Name des Mandanten.
+#: templates/admin/ueber-seite/seite-ausgeben.php:98
+#, php-format
+msgid "Deine Rechte in „%s“"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:107
+msgid "(ja)"
+msgstr ""
+
+#: templates/admin/ueber-seite/seite-ausgeben.php:107
+msgid "(nein)"
+msgstr ""
+
+#. translators: %s: Versionsnummer.
+#: templates/admin/ueber-seite/seite-ausgeben.php:120
+#, php-format
+msgid "Neu in Version %s"
+msgstr ""
+
 #: templates/admin/uebersicht/archivjahre.php:24
 msgid "Zuletzt archiviert"
 msgstr ""
@@ -2748,14 +3122,6 @@ msgstr ""
 
 #: templates/admin/uebersicht/filterformular.php:39
 msgid "Antragsteller: alle"
-msgstr ""
-
-#: templates/admin/uebersicht/filterformular.php:45
-msgid "Filtern"
-msgstr ""
-
-#: templates/admin/uebersicht/filterformular.php:47
-msgid "Filter zurücksetzen"
 msgstr ""
 
 #: templates/admin/uebersicht/jahresabschluss.php:22

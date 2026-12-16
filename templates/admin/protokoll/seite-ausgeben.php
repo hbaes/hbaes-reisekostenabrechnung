@@ -19,29 +19,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="wrap">
 	<h1><?php echo esc_html( $titel ); ?></h1>
-	<p>
-		<?php
-		/* translators: %d: Anzahl Einträge. */
-		echo esc_html( sprintf( __( 'Die neuesten %d Einträge.', 'hbaes-reisekostenabrechnung' ), self::ANZAHL ) );
-		?>
-	</p>
-	<?php
-	if ( ! empty( $eintraege ) ) {
-		$this->tabellen_filter(
-			'hbaes-rk-protokoll',
-			array(
-				'stufe'   => array(
-					'alle'  => __( 'Stufe: alle', 'hbaes-reisekostenabrechnung' ),
-					'werte' => $stufen,
-				),
-				'bereich' => array(
-					'alle'  => __( 'Bereich: alle', 'hbaes-reisekostenabrechnung' ),
-					'werte' => array_combine( $bereiche, $bereiche ),
-				),
-			)
-		);
-	}
-	?>
+	<form method="get" class="hbaes-rk-filter" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+		<input type="hidden" name="page" value="<?php echo esc_attr( self::SEITEN_SLUG ); ?>">
+		<label class="screen-reader-text" for="hbaes-rk-protokoll-suche"><?php esc_html_e( 'Meldungen durchsuchen', 'hbaes-reisekostenabrechnung' ); ?></label>
+		<input type="search" id="hbaes-rk-protokoll-suche" class="regular-text" name="s" value="<?php echo esc_attr( $filter['text'] ); ?>" placeholder="<?php esc_attr_e( 'Meldung suchen …', 'hbaes-reisekostenabrechnung' ); ?>">
+		<label class="screen-reader-text" for="hbaes-rk-protokoll-stufe"><?php esc_html_e( 'Stufe: alle', 'hbaes-reisekostenabrechnung' ); ?></label>
+		<select id="hbaes-rk-protokoll-stufe" name="stufe">
+			<option value=""><?php esc_html_e( 'Stufe: alle', 'hbaes-reisekostenabrechnung' ); ?></option>
+			<?php foreach ( $stufen as $wert => $text ) : ?>
+				<option value="<?php echo esc_attr( $wert ); ?>" <?php selected( $filter['stufe'], $wert ); ?>><?php echo esc_html( $text ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<label class="screen-reader-text" for="hbaes-rk-protokoll-bereich"><?php esc_html_e( 'Bereich: alle', 'hbaes-reisekostenabrechnung' ); ?></label>
+		<select id="hbaes-rk-protokoll-bereich" name="bereich">
+			<option value=""><?php esc_html_e( 'Bereich: alle', 'hbaes-reisekostenabrechnung' ); ?></option>
+			<?php foreach ( $bereiche as $bereich ) : ?>
+				<option value="<?php echo esc_attr( $bereich ); ?>" <?php selected( $filter['bereich'], $bereich ); ?>><?php echo esc_html( $bereich ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<button type="submit" class="button"><?php esc_html_e( 'Filtern', 'hbaes-reisekostenabrechnung' ); ?></button>
+		<?php if ( $gefiltert ) : ?>
+			<a class="button-link" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SEITEN_SLUG ) ); ?>"><?php esc_html_e( 'Filter zurücksetzen', 'hbaes-reisekostenabrechnung' ); ?></a>
+		<?php endif; ?>
+		<span class="description hbaes-rk-treffer">
+			<?php
+			/* translators: %s: Anzahl Einträge. */
+			echo esc_html( sprintf( _n( '%s Eintrag', '%s Einträge', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ) ) );
+			?>
+		</span>
+	</form>
 	<table class="widefat striped" id="hbaes-rk-protokoll">
 		<thead>
 			<tr>
@@ -54,7 +60,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</thead>
 		<tbody>
 		<?php if ( empty( $eintraege ) ) : ?>
-			<tr><td colspan="5"><?php esc_html_e( 'Keine Einträge vorhanden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+			<tr><td colspan="5"><?php $gefiltert ? esc_html_e( 'Keine Einträge zu diesem Filter.', 'hbaes-reisekostenabrechnung' ) : esc_html_e( 'Keine Einträge vorhanden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
 		<?php endif; ?>
 		<?php foreach ( $eintraege as $eintrag ) : ?>
 			<?php
@@ -83,4 +89,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php endforeach; ?>
 		</tbody>
 	</table>
+	<?php
+	if ( $seiten > 1 ) {
+		$links = paginate_links(
+			array(
+				'base'      => add_query_arg( 'paged', '%#%', admin_url( 'admin.php?page=' . self::SEITEN_SLUG ) ),
+				'format'    => '',
+				'current'   => $seite,
+				'total'     => $seiten,
+				'add_args'  => array_filter(
+					array(
+						's'       => $filter['text'],
+						'stufe'   => $filter['stufe'],
+						'bereich' => $filter['bereich'],
+					)
+				),
+				'prev_text' => '&laquo;',
+				'next_text' => '&raquo;',
+			)
+		);
+		echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( (string) $links ) . '</div></div>';
+	}
+	?>
 </div>

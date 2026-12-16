@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<table class="widefat striped" style="max-width:820px">
+<table class="widefat striped" style="max-width:820px" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></th>

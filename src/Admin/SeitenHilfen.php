@@ -28,6 +28,15 @@ trait SeitenHilfen {
 	protected array $alte_eingabe = array();
 
 	/**
+	 * Einträge je Seite des aktuellen Benutzers (Ansicht anpassen), für data-pro-seite und serverseitiges Blättern.
+	 *
+	 * @return int
+	 */
+	protected function pro_seite(): int {
+		return Seitenweise::pro_seite();
+	}
+
+	/**
 	 * Bricht ab, wenn der Benutzer die Capability nicht hat.
 	 *
 	 * @param string $capability Benötigtes Recht.

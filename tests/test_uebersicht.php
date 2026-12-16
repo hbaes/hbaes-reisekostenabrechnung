@@ -292,11 +292,17 @@ $t( 'Filter zurücksetzen angeboten', str_contains( $h, 'Filter zurücksetzen' )
 $h = $html( 'gen', $U . '&status=quatsch&jahr=abc' );
 $t( 'Ungültige Filterwerte werden ignoriert', $hat( $h, $r1 ) && $hat( $h, $r4 ) );
 
-// Seitennavigation.
+// Seitennavigation: Standard 20 Einträge je Seite, dann eigene Einstellung (Ansicht anpassen) 50.
 $h = $html( 'gen', $U . '&jahr=2023' );
-$t( 'Seite 1: 50 Zeilen, Seitennavigation', 50 === substr_count( $h, 'RKTEST Masse' ) - substr_count( $h, '<option' ) * 0 && str_contains( $h, 'page-numbers' ) && str_contains( $h, '52 Reisen' ), substr_count( $h, 'RKTEST Masse' ) . ' Treffer' );
+$t( 'Standard: Seite 1 mit 20 Zeilen, Seitennavigation', 20 === substr_count( $h, 'RKTEST Masse' ) && str_contains( $h, 'page-numbers' ) && str_contains( $h, '52 Reisen' ), substr_count( $h, 'RKTEST Masse' ) . ' Treffer' );
+$h = $html( 'gen', $U . '&jahr=2023&paged=3' );
+$t( 'Standard: Seite 3 mit 12 Zeilen', 12 === substr_count( $h, 'RKTEST Masse' ), substr_count( $h, 'RKTEST Masse' ) . ' Treffer' );
+update_user_meta( $benutzer['gen']['id'], \Hbaes\Reisekosten\Admin\Seitenweise::OPTION, 50 );
+$h = $html( 'gen', $U . '&jahr=2023' );
+$t( 'Einstellung 50: Seite 1 mit 50 Zeilen', 50 === substr_count( $h, 'RKTEST Masse' ), substr_count( $h, 'RKTEST Masse' ) . ' Treffer' );
 $h = $html( 'gen', $U . '&jahr=2023&paged=2' );
-$t( 'Seite 2: 2 Zeilen', 2 === substr_count( $h, 'RKTEST Masse' ) );
+$t( 'Einstellung 50: Seite 2 mit 2 Zeilen', 2 === substr_count( $h, 'RKTEST Masse' ) );
+$t( 'Feld „Einträge pro Seite“ unter „Ansicht anpassen“', str_contains( $h, \Hbaes\Reisekosten\Admin\Seitenweise::OPTION ) );
 
 // Zurück-Link behält Filter.
 $d = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r2 . '&von=uebersicht&jahr=2025&status=abgelehnt' );

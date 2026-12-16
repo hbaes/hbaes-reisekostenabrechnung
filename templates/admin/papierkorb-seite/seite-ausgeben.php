@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p><em><?php esc_html_e( 'Der Papierkorb ist leer.', 'hbaes-reisekostenabrechnung' ); ?></em></p>
 	<?php else : ?>
 		<?php $this->tabellen_filter( 'hbaes-rk-papierkorb' ); ?>
-		<table class="widefat striped" id="hbaes-rk-papierkorb">
+		<table class="widefat striped" id="hbaes-rk-papierkorb" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?></th>

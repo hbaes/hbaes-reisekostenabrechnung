@@ -366,6 +366,9 @@
 			} );
 		} );
 
+		if ( window.hbaesRkTabellen ) {
+			window.hbaesRkTabellen( wurzel );
+		}
 		if ( window.hbaesRkFormulare ) {
 			window.hbaesRkFormulare( wurzel );
 		}

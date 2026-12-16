@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.8.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.9.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -68,12 +68,15 @@ Basis-URL: `admin_url( 'admin.php' )`. Seiten ohne passende Capability sind nich
 | `hbaes-reisekosten-uebersicht` | `[status][&jahr][&antragsteller][&paged]` | Übersicht | genehmigen, erstatten oder verwalten |
 | `hbaes-reisekosten-archiv` | wie Übersicht | Archiv, Jahresabschluss | wie Übersicht |
 | `hbaes-reisekosten-papierkorb` | – | Papierkorb | `hbaes_rk_verwalten` |
-| `hbaes-reisekosten-protokoll` | – | Protokoll (aktiver Mandant, übergreifende Einträge nur mit `hbaes_rk_mandanten_verwalten`) | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-protokoll` | `[s][&stufe][&bereich][&paged]` | Protokoll, seitenweise, Suche in der Meldung, Filter nach Stufe/Bereich (aktiver Mandant, übergreifende Einträge nur mit `hbaes_rk_mandanten_verwalten`) | `hbaes_rk_verwalten` |
+| `hbaes-reisekosten-ueber` | – | Über: Version, Leistungen, Ablauf, Rollen, eigene Rechte im aktiven Mandanten, Neuerungen (ab 2.9.0) | `hbaes_rk_erfassen` |
 | `hbaes-reisekosten-mandanten` | `[mandant=<id>]` | Mandanten: Liste bzw. Bearbeiten (Name, Rollen der Benutzer, Backups, Löschen) | `hbaes_rk_mandanten_verwalten` |
 | `hbaes-reisekosten-einstellungen` | – | Einstellungen des aktiven Mandanten (Settings API, speichert über `options.php`) | `hbaes_rk_verwalten` |
 
 Filter der Übersicht/des Archivs: `status` (Wert aus [Wertelisten](architecture.md#wertelisten), sonst ignoriert),
-`jahr` (Jahr des Reisebeginns), `antragsteller` (Benutzer-ID), `paged` (ab 1, 50 je Seite).
+`jahr` (Jahr des Reisebeginns), `antragsteller` (Benutzer-ID), `paged` (ab 1). Einträge je Seite: Einstellung des
+Benutzers unter *Ansicht anpassen* (User-Meta `hbaes_reisekosten_pro_seite`, Standard 20, 5 bis 500), gilt auch für das
+Protokoll und das Blättern im Browser.
 
 Der **Deep Link** in den E-Mails ist die Detailseite:
 `admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=<id>&von=genehmigen|erstatten`.

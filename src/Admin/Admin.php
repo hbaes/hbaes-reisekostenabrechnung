@@ -53,6 +53,7 @@ final class Admin {
 	 * @param MandantenSeite  $mandanten     Mandanten verwalten (nur globaler Admin).
 	 * @param Kontext         $kontext       Aktiver Mandant (Zähler im Menü).
 	 * @param Anzeige         $anzeige       Umschalter des aktiven Mandanten.
+	 * @param UeberSeite      $ueber         Seite „Über“.
 	 */
 	public function __construct(
 		private readonly ReisenSeite $reisen_seite,
@@ -66,6 +67,7 @@ final class Admin {
 		private readonly MandantenSeite $mandanten,
 		private readonly Kontext $kontext,
 		private readonly Anzeige $anzeige,
+		private readonly UeberSeite $ueber,
 	) {}
 
 	/**
@@ -74,6 +76,7 @@ final class Admin {
 	public function registrieren(): void {
 		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'stile_laden' ) );
+		Seitenweise::registrieren();
 		$this->reisen_seite->registrieren();
 		$this->aktionen->registrieren();
 		$this->uebersicht->registrieren();
@@ -97,7 +100,7 @@ final class Admin {
 
 		wp_enqueue_style( self::STIL, HBAES_REISEKOSTEN_URL . 'admin/css/reisekosten.css', array(), HBAES_REISEKOSTEN_VERSION );
 
-		// Filter über Listen-Tabellen; ohne Filterleiste tut das Skript nichts.
+		// Blättern und Filter über Listen-Tabellen; ohne data-pro-seite bzw. Filterleiste tut das Skript nichts.
 		wp_enqueue_script(
 			'hbaes-rk-tabellenfilter',
 			HBAES_REISEKOSTEN_URL . 'admin/js/tabellenfilter.js',
@@ -108,12 +111,13 @@ final class Admin {
 				'strategy'  => 'defer',
 			)
 		);
+		Seitenweise::texte_einbinden( 'hbaes-rk-tabellenfilter' );
 
 		// Filter der Rollentabelle (Mandanten); ohne die Tabelle tut das Skript nichts.
 		wp_enqueue_script(
 			'hbaes-rk-rollenfilter',
 			HBAES_REISEKOSTEN_URL . 'admin/js/rollenfilter.js',
-			array(),
+			array( 'hbaes-rk-tabellenfilter' ),
 			HBAES_REISEKOSTEN_VERSION,
 			array(
 				'in_footer' => true,
@@ -257,6 +261,15 @@ final class Admin {
 			Rollen::CAP_VERWALTEN,
 			Protokoll::SEITEN_SLUG,
 			array( $this->protokoll, 'seite_ausgeben' )
+		);
+
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Über', 'hbaes-reisekostenabrechnung' ),
+			__( 'Über', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			UeberSeite::SEITEN_SLUG,
+			array( $this->ueber, 'seite_ausgeben' )
 		);
 	}
 

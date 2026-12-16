@@ -199,4 +199,77 @@ final class Log {
 		);
 		// phpcs:enable
 	}
+
+	/**
+	 * Seite des Protokolls mit Filtern (Protokollseite).
+	 *
+	 * @param int[]                $mandanten Mandanten (0 = übergreifende Einträge).
+	 * @param array<string, string> $filter    `stufe`, `bereich`, `text` (Suche in der Meldung), leer = alle.
+	 * @param int                  $seite     Seite ab 1.
+	 * @param int                  $pro_seite Einträge je Seite.
+	 * @return array{eintraege: object[], anzahl: int}
+	 */
+	public function suchen( array $mandanten, array $filter, int $seite, int $pro_seite ): array {
+		$wpdb      = $this->db->wpdb;
+		$mandanten = empty( $mandanten ) ? array( -1 ) : array_map( 'intval', $mandanten );
+		$bedingung = array( 'mandant_id IN ( ' . implode( ', ', array_fill( 0, count( $mandanten ), '%d' ) ) . ' )' );
+		$werte     = $mandanten;
+
+		if ( '' !== (string) ( $filter['stufe'] ?? '' ) ) {
+			$bedingung[] = 'stufe = %s';
+			$werte[]     = (string) $filter['stufe'];
+		}
+		if ( '' !== (string) ( $filter['bereich'] ?? '' ) ) {
+			$bedingung[] = 'bereich = %s';
+			$werte[]     = (string) $filter['bereich'];
+		}
+		if ( '' !== (string) ( $filter['text'] ?? '' ) ) {
+			$bedingung[] = 'nachricht LIKE %s';
+			$werte[]     = '%' . $wpdb->esc_like( (string) $filter['text'] ) . '%';
+		}
+
+		$where     = implode( ' AND ', $bedingung );
+		$tabelle   = $this->db->tabelle( Datenbank::TABELLE_LOG );
+		$pro_seite = max( 1, $pro_seite );
+		$versatz   = ( max( 1, $seite ) - 1 ) * $pro_seite;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingungen bestehen nur aus festen Teilen mit Platzhaltern.
+		$anzahl    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE $where", array_merge( array( $tabelle ), $werte ) ) );
+		$eintraege = $wpdb->get_results(
+			$wpdb->prepare(
+				// Nach Zeitpunkt, da wiederhergestellte Einträge ihre alten IDs behalten.
+				"SELECT * FROM %i WHERE $where ORDER BY zeitpunkt DESC, id DESC LIMIT %d OFFSET %d",
+				array_merge( array( $tabelle ), $werte, array( $pro_seite, $versatz ) )
+			)
+		);
+		// phpcs:enable
+
+		return array(
+			'eintraege' => $eintraege,
+			'anzahl'    => $anzahl,
+		);
+	}
+
+	/**
+	 * Alle Bereiche mit Einträgen in den Mandanten (Auswahl im Filter).
+	 *
+	 * @param int[] $mandanten Mandanten (0 = übergreifende Einträge).
+	 * @return string[]
+	 */
+	public function bereiche( array $mandanten ): array {
+		$wpdb      = $this->db->wpdb;
+		$mandanten = empty( $mandanten ) ? array( -1 ) : array_map( 'intval', $mandanten );
+		$liste     = implode( ', ', array_fill( 0, count( $mandanten ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterliste ist fest.
+		$bereiche = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT bereich FROM %i WHERE mandant_id IN ( $liste ) ORDER BY bereich",
+				array_merge( array( $this->db->tabelle( Datenbank::TABELLE_LOG ) ), $mandanten )
+			)
+		);
+		// phpcs:enable
+
+		return array_map( 'strval', $bereiche );
+	}
 }

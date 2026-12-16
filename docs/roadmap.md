@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.8.0.
+Stand: Version 2.9.0.
 
 ## Erledigt
 
@@ -205,6 +205,12 @@ Stand: Version 2.8.0.
 - [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
 - [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
 
+### 2.9.0 – Seite „Über“ und Blättern
+
+- [x] Seite *Reisekosten → Über*: Leistungsübersicht aus der README zusammengefasst, Ablauf, Rollen, eigene Rechte, Neuerungen aus dem Changelog
+- [x] Blättern in allen Tabellen mit einstellbarer Anzahl je Seite (*Ansicht anpassen*), Protokoll seitenweise über alle Einträge mit Filtern
+- [x] Test `tests/test_blaettern.php`, Browsertest in Edge (Detailseite, Meine Reisen, Benutzer & Rollen, Block)
+
 ### 2.8.0 – Modernes Backend, Etappe 3: Bedienung ohne Neuladen
 
 - [x] REST-API `hbaes-reisekosten/v1` für Positionen, Mahlzeiten, Belege und Statuswechsel (dieselben Dienste, Rechte und Protokolleinträge)
@@ -257,7 +263,6 @@ Stand: Version 2.8.0.
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
 - [ ] Modernes Backend: Etappe 4 React-App (offen; die REST-API müsste dafür um Listen und Lesen erweitert werden)
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
-- [ ] Füge eine Seite Über in Backend hinzu, daten aus ReadMe.md zusammengefasste Leistungsübersicht
   
 
   

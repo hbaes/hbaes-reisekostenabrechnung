@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<h2 id="rk-belege"><?php esc_html_e( 'Belege', 'hbaes-reisekostenabrechnung' ); ?></h2>
 	<span class="hbaes-rk-karte-betrag"><?php echo esc_html( number_format_i18n( count( $belege ) ) ); ?></span>
 </div>
-<table class="widefat striped hbaes-rk-tabelle">
+<table class="widefat striped hbaes-rk-tabelle" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 	<thead>
 		<tr>
 			<th><?php esc_html_e( 'Datei', 'hbaes-reisekostenabrechnung' ); ?></th>

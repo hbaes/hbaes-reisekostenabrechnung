@@ -701,3 +701,129 @@ form[aria-busy="true"] {
 .hbaes-rk-inline-bearbeiten .button + .button {
 	margin-left: 8px;
 }
+
+/* Seite „Über“ */
+.hbaes-rk-ueber-einleitung {
+	font-size: 1.1em;
+	max-width: 60em;
+}
+
+.hbaes-rk-ueber-zwischentitel {
+	font-size: 1.3em;
+	margin: 8px 0 12px;
+}
+
+.hbaes-rk-leistungen {
+	display: grid;
+	gap: 0 20px;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.hbaes-rk-leistung h3 {
+	align-items: center;
+	display: flex;
+	font-size: 1.05em;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+
+.hbaes-rk-leistung h3 .dashicons {
+	color: var(--hbaes-rk-akzent, #2271b1);
+}
+
+.hbaes-rk-leistung ul,
+.hbaes-rk-neu {
+	list-style: disc;
+	margin: 0 0 0 1.3em;
+}
+
+.hbaes-rk-leistung li,
+.hbaes-rk-neu li {
+	margin-bottom: 4px;
+}
+
+.hbaes-rk-ablauf {
+	list-style: none;
+	margin: 0;
+}
+
+.hbaes-rk-ablauf li {
+	align-items: baseline;
+	display: grid;
+	gap: 12px;
+	grid-template-columns: 8.5em minmax(0, 1fr);
+	margin-bottom: 10px;
+}
+
+.hbaes-rk-ablauf li > .hbaes-rk-status:first-child {
+	justify-self: start;
+}
+
+.hbaes-rk-eckdaten {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.hbaes-rk-eckdaten th,
+.hbaes-rk-eckdaten td {
+	border-bottom: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	padding: 6px 8px 6px 0;
+	text-align: left;
+	vertical-align: top;
+}
+
+.hbaes-rk-eckdaten th {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.hbaes-rk-ueber-links {
+	margin: 12px 0 0;
+}
+
+.hbaes-rk-rechte {
+	margin: 0;
+}
+
+.hbaes-rk-rechte li {
+	align-items: center;
+	display: flex;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.hbaes-rk-rechte .ist-erlaubt .dashicons {
+	color: #008a20;
+}
+
+.hbaes-rk-rechte .ist-verboten {
+	color: #646970;
+}
+
+/* Blättern in Tabellen (tabellenfilter.js) */
+.hbaes-rk-blaettern {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+	margin: 8px 0 4px;
+}
+
+.hbaes-rk-blaettern[hidden] {
+	display: none;
+}
+
+.hbaes-rk-blaettern .button {
+	min-width: 32px;
+	text-align: center;
+}
+
+.hbaes-rk-blaettern .displaying-num {
+	color: #646970;
+	margin-right: 8px;
+}
+
+.hbaes-rk-blaettern-stand {
+	margin: 0 6px;
+}

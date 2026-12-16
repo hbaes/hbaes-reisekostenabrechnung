@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise->id ); ?>">
 	<?php wp_nonce_field( 'hbaes_rk_mahlzeiten_' . $reise->id ); ?>
 	<?php $this->ziel_feld(); ?>
-	<table class="widefat striped hbaes-rk-tabelle">
+	<table class="widefat striped hbaes-rk-tabelle" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 		<thead>
 			<tr>
 				<th><?php esc_html_e( 'Datum', 'hbaes-reisekostenabrechnung' ); ?></th>

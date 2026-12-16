@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.8.0 |
+| Version | 2.9.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -84,8 +84,16 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   (mit Begründung) und Erstattung (mit Zahlungsweg). Empfänger sind alle Benutzer mit dem jeweiligen Recht
   (WordPress-Administratoren nur mit zusätzlicher Reisekosten-Rolle), nie der Handelnde selbst. Hauptschalter und je
   Ereignis ein Schalter in den Einstellungen; Versand und Fehler stehen im Protokoll
-- **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst. Einträge älter als 90 Tage werden
+- **Über:** *Reisekosten → Über* fasst Version, Leistungen, Workflow und Rollen zusammen, zeigt die eigenen Rechte im
+  aktiven Mandanten und die Neuerungen der aktuellen Version (oberster Eintrag dieses Changelogs) mit Links zur Doku
+- **Protokoll:** Alle Aktivitäten werden unter *Reisekosten → Protokoll* erfasst, seitenweise mit Suche in der Meldung
+  und Filtern nach Stufe und Bereich (über alle Einträge, nicht nur die neuesten). Einträge älter als 90 Tage werden
   automatisch gelöscht
+- **Blättern:** Alle Tabellen mit mehr Einträgen als eingestellt blättern seitenweise (Protokoll, Listen, Positionen
+  der Reise, Mandanten, Benutzer & Rollen, Backups, auch in den Blöcken). Die Anzahl je Seite (Standard 20, 5 bis 500)
+  stellt jeder Benutzer unter *Ansicht anpassen* oben rechts ein, sie gilt für alle Reisekosten-Tabellen. Protokoll,
+  Übersicht und Archiv laden nur die aktuelle Seite vom Server; die übrigen Listen blättern im Browser, Filter und
+  Summen gelten dort für alle Treffer
 - **Blöcke für das Frontend:** „Reisekosten: Erfassung“ (startet mit dem Formular „Neue Reise“) und „Reisekosten: Meine
   Reisen“ (startet mit der Liste der eigenen Reisen). Beide zeigen auf derselben Seite auch Detailansicht, Kopfdaten,
   Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege, PDF sowie Einreichen, Zurückziehen und Löschen – mit denselben
@@ -204,6 +212,17 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.9.0
+- Blättern in allen Tabellen: Anzahl je Seite pro Benutzer unter *Ansicht anpassen* (Standard 20). Protokoll seitenweise
+  vom Server mit Suche und Filtern nach Stufe und Bereich über **alle** Einträge (bisher nur die neuesten 200),
+  Übersicht und Archiv mit der eingestellten Anzahl (bisher fest 50); Listen, Positionen der Reise, Mandanten, Benutzer
+  & Rollen und Backups blättern im Browser, Filter und Summen über alle Treffer, die Seite bleibt beim Speichern ohne
+  Neuladen erhalten
+- Neue Seite *Reisekosten → Über* für alle Benutzer mit Reisekosten-Zugang: Version und Eckdaten, Leistungsübersicht nach
+  Themen, Ablauf einer Reise, Rollen je Mandant, eigene Rechte im aktiven Mandanten und **Neu in dieser Version** (liest
+  den obersten Changelog-Eintrag dieser README)
+- Links zu README, Architektur, Schnittstellen und Roadmap auf GitHub
 
 ### 2.8.0
 - Modernes Backend, Etappe 3: Detailseite ohne Neuladen (Backend und Blöcke). Positionen anlegen, in der Karte bearbeiten

@@ -20,7 +20,7 @@ if ( ! empty( $reisen ) ) {
 	$this->tabellen_filter( 'hbaes-rk-pruefliste', $spalten['status'] ? array( 'status' => $this->status_auswahl() ) : array() );
 }
 ?>
-<table class="widefat striped hbaes-rk-tabelle" id="hbaes-rk-pruefliste">
+<table class="widefat striped hbaes-rk-tabelle" id="hbaes-rk-pruefliste" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></th>

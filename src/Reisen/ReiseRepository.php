@@ -176,7 +176,7 @@ final class ReiseRepository {
 		list( $bedingung, $werte ) = $this->such_bedingung( $filter, $benutzer_id, $archiv );
 		$reisen_tabelle            = $this->db->tabelle( 'reisen' );
 		$positionen                = array_map( array( $this->db, 'tabelle' ), self::KOSTENARTEN );
-		$pro_seite                 = max( 1, min( 200, $pro_seite ) );
+		$pro_seite                 = max( 1, min( 500, $pro_seite ) );
 		$versatz                   = ( max( 1, $seite ) - 1 ) * $pro_seite;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.

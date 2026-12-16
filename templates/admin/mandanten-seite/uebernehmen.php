@@ -47,7 +47,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<input type="hidden" name="quelle" value="<?php echo esc_attr( $kennung ); ?>">
 			<input type="hidden" name="liste" value="<?php echo esc_attr( $text ); ?>">
 			<?php wp_nonce_field( 'hbaes_rk_mandanten_uebernehmen' ); ?>
-			<table class="widefat striped" style="max-width:1100px">
+			<table class="widefat striped" style="max-width:1100px" data-pro-seite="<?php echo (int) $this->pro_seite(); ?>">
 				<thead>
 					<tr>
 						<th><?php esc_html_e( 'Eintrag', 'hbaes-reisekostenabrechnung' ); ?></th>

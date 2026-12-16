@@ -63,13 +63,18 @@
 
 	function filtern() {
 		var sichtbar = 0;
-		zeilen.forEach( function ( zeile ) {
-			var zeigen = passt( zeile );
-			zeile.hidden = ! zeigen;
-			if ( zeigen ) {
-				sichtbar++;
-			}
-		} );
+		if ( window.hbaesRkTabelle ) {
+			// Blättern (tabellenfilter.js): Bedingung setzen, die Tabelle zeigt die erste Seite der Treffer.
+			sichtbar = window.hbaesRkTabelle( tabelle ).filtern( 'rollen', passt ).length;
+		} else {
+			zeilen.forEach( function ( zeile ) {
+				var zeigen = passt( zeile );
+				zeile.hidden = ! zeigen;
+				if ( zeigen ) {
+					sichtbar++;
+				}
+			} );
+		}
 		if ( treffer ) {
 			treffer.textContent = ( treffer.getAttribute( 'data-vorlage' ) || '{sichtbar} / {gesamt}' )
 				.replace( '{sichtbar}', String( sichtbar ) )
