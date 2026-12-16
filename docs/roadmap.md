@@ -213,6 +213,8 @@ Stand: Version 2.4.1.
 - [x] Testerwartung für Seiten ohne Berechtigung korrigiert (WordPress liefert 404 statt 403, weil der Menüpunkt fehlt)
 - [x] PHPCS mit den WordPress Coding Standards eingerichtet (`composer lint`), Code ohne Befunde
 - [x] Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` (WP-CLI `i18n make-pot`, ohne Warnungen)
+- [x] `tests/test_uebersicht.php` auf einen eigenen Test-Mandanten umgestellt (Jahresabschluss und Wieder öffnen erfassten den Standard-Mandanten und damit echte Reisen)
+- [ ] 12 fehlschlagende Prüfungen in `test_kuerzung`, `test_spesen` und `test_spesenarten` klären (alle beim Speichern der Einstellungen über `options.php`; bei `test_spesenarten` auch schon vor 2.1.0)
 
 ### Ideen (noch nicht entschieden)
 

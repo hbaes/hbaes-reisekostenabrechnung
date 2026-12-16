@@ -34,6 +34,10 @@ Jede Prüfung gibt eine Zeile `OK …` oder `FEHLER …` aus.
   `option_hbaes_reisekosten_saetze`-Filter ein (siehe `test_benachrichtigungen.php`).
 - Schalter für Kostenarten (`verpflegung_abrechnen`, `uebernachtungen_abrechnen`) nie speichern: Das gleicht alle Entwürfe an,
   auch die echter Benutzer. Per Filter umlegen und `entwuerfe_angleichen()` mit den eigenen Reise-IDs aufrufen.
+- Aktionen, die **alle** Reisen eines Mandanten erfassen (Jahresabschluss, Archivjahr öffnen, Angleichen nach
+  Einstellungsänderungen), nur in einem eigenen Test-Mandanten „RKTEST…“ ausführen, nie im Standard-Mandanten oder einem
+  echten (siehe `test_uebersicht.php`, `test_bloecke.php`). Aufgeräumt wird der Mandant nur, wenn seine ID über dem
+  Höchstwert vom Teststart liegt **und** sein Name mit „RKTEST“ beginnt, als Shutdown-Funktion nach dem Löschen der Reisen.
 - Dienste über `rk( Klasse::class )` holen (Container des Plugins).
 - Dateien nur in `rk_testordner()` schreiben (temporär, wird gelöscht). Testbelege liefert `rk_testdateien()`
   (JPG, PNG, mehrseitiges PDF, PDF mit Querverweis-Stream, verschlüsseltes PDF), sie werden bei jedem Lauf erzeugt.

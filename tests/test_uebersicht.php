@@ -1,4 +1,21 @@
 <?php
+/**
+ * Test der Seiten „Übersicht“ und „Archiv“: Sichtbarkeit, Filter, Seitennavigation, Jahresabschluss und Wieder öffnen.
+ *
+ * Läuft in einem eigenen Test-Mandanten „RKTEST…“: Ein Jahresabschluss erfasst alle abgeschlossenen Reisen eines Jahres
+ * im Mandanten, „Wieder öffnen“ alle archivierten. Im Standard-Mandanten würde das echte Reisen verändern.
+ *
+ * @package HbaesReisekosten
+ */
+
+use Hbaes\Reisekosten\Infrastruktur\Datenbank;
+use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Mandanten\MandantService;
+use Hbaes\Reisekosten\Rechte\Rollen;
+use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
+
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
@@ -17,6 +34,11 @@ $ablauf   = time() + HOUR_IN_SECONDS;
 $benutzer = array();
 $reisen   = array();
 
+// Höchste Mandanten-ID vor dem Test: Aufgeräumt wird nur ein Mandant mit höherer ID UND Name „RKTEST…“.
+$tab_m       = rk( Datenbank::class )->tabelle( Datenbank::TABELLE_MANDANTEN );
+$mandant_max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $tab_m ) );
+$mid         = 0;
+
 // Aufräumen auch nach einem Abbruch.
 register_shutdown_function(
 	function () use ( &$reisen, &$benutzer, $log_tab, $log_max, $tab ) {
@@ -33,16 +55,44 @@ register_shutdown_function(
 			wp_delete_user( $bb['id'] );
 		}
 		$geloescht = rk_protokoll_aufraeumen();
-		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test. Übrige Reisen: " . $wpdb->get_var( $wpdb->prepare( 'SELECT GROUP_CONCAT(id) FROM %i', $tab ) ) . PHP_EOL;
+		echo 'Aufgeräumt: ' . count( $reisen ) . ' Reisen, ' . count( $benutzer ) . " Benutzer, $geloescht Protokolleinträge aus dem Test." . PHP_EOL;
 	}
 );
 
+// Danach (Shutdown-Funktionen laufen in der Reihenfolge der Registrierung) den Test-Mandanten samt Rollen und Optionen.
+register_shutdown_function(
+	function () use ( &$mid, $wpdb, $tab_m, $mandant_max ) {
+		if ( $mid <= 0 ) {
+			return;
+		}
+		$name = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT name FROM %i WHERE id = %d', $tab_m, $mid ) );
+		if ( $mid <= max( MandantRepository::STANDARD, $mandant_max ) || ! str_starts_with( $name, 'RKTEST' ) ) {
+			echo "[Sicherung] Mandant #$mid wird NICHT entfernt (kein Testmandant)." . PHP_EOL;
+			return;
+		}
+		$rest = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE mandant_id = %d', rk( Datenbank::class )->tabelle( 'reisen' ), $mid ) );
+		if ( $rest > 0 ) {
+			echo "[Sicherung] Mandant #$mid hat noch $rest Reise(n) und bleibt bestehen." . PHP_EOL;
+			return;
+		}
+		foreach ( Rollen::ARTEN as $art ) {
+			remove_role( Rollen::rolle( $art, $mid ) );
+		}
+		delete_option( Saetze::option( $mid ) );
+		delete_option( Spesenarten::option( $mid ) );
+		$wpdb->delete( $tab_m, array( 'id' => $mid ) );
+		rk( MandantRepository::class )->cache_leeren();
+		echo "Test-Mandant #$mid entfernt." . PHP_EOL;
+	}
+);
+
+// Rollenart im Test-Mandanten; „adm“ ist der Reisekosten-Admin aller Mandanten (legt den Test-Mandanten an).
 foreach ( array(
-	'anna' => 'hbaes_rk_nutzer',
-	'bert' => 'hbaes_rk_nutzer',
-	'gen'  => 'hbaes_rk_genehmiger',
-	'abr'  => 'hbaes_rk_abrechnung',
 	'adm'  => 'hbaes_rk_admin',
+	'anna' => 'nutzer',
+	'bert' => 'nutzer',
+	'gen'  => 'genehmiger',
+	'abr'  => 'abrechnung',
 ) as $k => $rolle ) {
 	$alt = get_user_by( 'login', 'rktest_' . $k );
 	if ( $alt ) {
@@ -53,9 +103,21 @@ foreach ( array(
 			'user_login'   => 'rktest_' . $k,
 			'display_name' => 'RKTEST ' . ucfirst( $k ),
 			'user_pass'    => wp_generate_password(),
-			'role'         => $rolle,
+			'role'         => 'adm' === $k ? $rolle : 'subscriber',
 		)
 	);
+	if ( 'adm' === $k ) {
+		$mid = rk( MandantService::class )->anlegen( 'RKTEST Übersicht ' . wp_generate_password( 6, false ), $uid );
+		if ( ! is_int( $mid ) || $mid <= $mandant_max ) {
+			echo 'ABBRUCH: Test-Mandant nicht angelegt' . ( is_wp_error( $mid ) ? ': ' . $mid->get_error_message() : '' ) . PHP_EOL;
+			$mid = is_int( $mid ) ? $mid : 0;
+			return;
+		}
+		// Der Admin aller Mandanten sieht auf den Seiten den aktiven Mandanten: den Test-Mandanten.
+		update_user_meta( $uid, Kontext::META, $mid );
+	} else {
+		( new WP_User( $uid ) )->set_role( Rollen::rolle( $rolle, $mid ) );
+	}
 	$token          = WP_Session_Tokens::get_instance( $uid )->create( $ablauf );
 	$benutzer[ $k ] = array(
 		'id'      => $uid,
@@ -166,6 +228,7 @@ $r6 = $neu( 'Bert 2024 erstattet', $be, '2024-09-09 08:00', '2024-09-09 18:00' )
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'eingereicht', $be );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'genehmigt', $ge );
 rk( \Hbaes\Reisekosten\Reisen\ReiseService::class )->status_wechseln( $r6, 'erstattet', $ab, '', array( 'erstattet_auf' => 'bar' ) );
+$t( 'Testreisen im Test-Mandanten', $mid > $mandant_max && 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE id IN (' . implode( ',', array_map( 'intval', array( $r1, $r2, $r3, $r4, $r5, $r6 ) ) ) . ') AND mandant_id <> %d', $tab, $mid ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nur Ganzzahlen.
 $t( 'Testreisen im richtigen Status', 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->status && 'abgelehnt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->status && 'genehmigt' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 )->status && 'eingereicht' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r4 )->status && 'erstattet' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r6 )->status );
 
 // 52 eingereichte Reisen 2023 für die Seitennavigation (direkt, ohne Positionen).
@@ -173,6 +236,7 @@ for ( $i = 1; $i <= 52; $i++ ) {
 	$wpdb->insert(
 		$tab,
 		array(
+			'mandant_id'     => $mid,
 			'benutzer_id'    => $be,
 			'zweck'          => 'RKTEST Masse ' . $i,
 			'reiseziel'      => 'Steyr',
@@ -186,6 +250,10 @@ for ( $i = 1; $i <= 52; $i++ ) {
 	);
 	$reisen[] = (int) $wpdb->insert_id;
 }
+
+// Archivierte Reisen anderer Mandanten: dürfen sich durch den Test nicht ändern.
+$fremd_archiv  = fn() => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE mandant_id <> %d AND archiviert_am IS NOT NULL', $tab, $mid ) );
+$fremd_vorher  = $fremd_archiv();
 
 $sum = fn( array $ids ) => array_sum( array_map( fn( $id ) => rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->summen( $id )['gesamt'], $ids ) );
 
@@ -313,8 +381,9 @@ $post(
 	)
 );
 $t( 'Admin öffnet 2025 wieder: r1, r2 nicht mehr archiviert', null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r1 )->archiviert_am && null === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->archiviert_am && str_contains( $html( 'adm', $A ), 'Archivjahr 2025 wieder geöffnet (2 Reisen)' ) );
-$r = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archivieren( (int) wp_date( 'Y' ) + 1, $ab );
+$r = rk( \Hbaes\Reisekosten\Reisen\Archiv::class )->archivieren( (int) wp_date( 'Y' ) + 1, $ab, $mid );
 $t( 'Zukünftiges Jahr wird abgelehnt', is_wp_error( $r ) );
+$t( 'Archivierte Reisen anderer Mandanten unverändert', $fremd_archiv() === $fremd_vorher );
 
 // Protokoll.
 $eintraege = $wpdb->get_results( $wpdb->prepare( 'SELECT stufe, bereich, nachricht FROM %i WHERE id > %d ORDER BY id', $log_tab, $log_max ) );
