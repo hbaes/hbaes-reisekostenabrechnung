@@ -47,6 +47,7 @@ final class Quellen {
 		 *
 		 * @param array<string, Quelle> $quellen Kennung => Quelle.
 		 */
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- self::FILTER ist „hbaes_reisekosten_mandanten_quellen“.
 		$gefiltert = apply_filters( self::FILTER, $quellen );
 
 		$quellen = array();

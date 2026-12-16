@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 3.0.0 |
+| Version | 3.0.1 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -219,6 +219,12 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 3.0.1
+- Vorbereitung für wordpress.org: englische `readme.txt` (Pflichtfelder, Stable tag = Version), Belege werden über
+  `wp_handle_upload()` statt `move_uploaded_file()` abgelegt (Ordner und Zufallsname unverändert)
+- `composer.json` ist wieder im Plugin-Paket (Plugin Check erwartet sie neben `vendor/`)
+- Plugin Check: Hinweise an Fehlalarmen (SQL-Teile mit Platzhaltern, Variablen in Vorlagen, Hook-Name, Textdomain)
 
 ### 3.0.0
 - **Neue Oberfläche** (Modernes Backend, Etappe 4): Dashboard, Meine Reisen, Neue Reise, Detailseite, Zu genehmigen, Zu

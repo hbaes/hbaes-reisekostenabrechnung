@@ -188,6 +188,7 @@ final class Plugin {
 	 * Lädt die Übersetzungen aus /languages.
 	 */
 	public function textdomain_laden(): void {
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Das Plugin läuft auch außerhalb von wordpress.org mit Übersetzungen im eigenen Ordner languages/.
 		load_plugin_textdomain(
 			'hbaes-reisekostenabrechnung',
 			false,

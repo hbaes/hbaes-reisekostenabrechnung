@@ -15,11 +15,11 @@
 /tools export-ignore
 /.claude export-ignore
 /phpcs.xml.dist export-ignore
-# Entwicklungsdateien: Notizen, Prompts, Doku, Composer-Konfiguration (vendor/ ist eingecheckt)
+# Entwicklungsdateien: Notizen, Prompts, Doku, Composer-Lockdatei (vendor/ ist eingecheckt; composer.json bleibt im Paket,
+# Plugin Check erwartet sie neben vendor/)
 /CLAUDE.md export-ignore
 /PROMPTS.md export-ignore
 /docs export-ignore
-/composer.json export-ignore
 /composer.lock export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore

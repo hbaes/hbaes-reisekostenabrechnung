@@ -261,7 +261,7 @@ final class Zuordnungen {
 		if ( $ganz ) {
 			foreach ( get_users(
 				array(
-					'meta_key' => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- Nur Benutzer mit vergebenen Rollen.
+					'meta_key' => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Nur Benutzer mit vergebenen Rollen.
 					'fields'   => 'all',
 				)
 			) as $benutzer ) {

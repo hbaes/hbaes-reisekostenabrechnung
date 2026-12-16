@@ -112,7 +112,7 @@ final class Kennzahlen {
 		$wpdb                  = $this->db->wpdb;
 		list( $sicht, $werte ) = $this->rechte->sichtbarkeit_sql( $uid, $mandant );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$erstes = (string) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT MIN(r.erstattet_am) FROM %i r WHERE $sicht AND r.status = %s AND r.erstattet_am IS NOT NULL AND r.geloescht_am IS NULL",
@@ -219,7 +219,7 @@ final class Kennzahlen {
 		$where  = "$bedingung AND r.mandant_id = %d AND r.status = %s AND r.archiviert_am IS NULL AND r.geloescht_am IS NULL";
 		$werte  = array_merge( $werte, array( $mandant, $status ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$anzahl = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i r WHERE $where", array_merge( array( $reisen ), $werte ) ) );
 		$summe  = 0.0;
 		if ( $anzahl > 0 ) {
@@ -253,7 +253,7 @@ final class Kennzahlen {
 		list( $sicht, $werte ) = $this->rechte->sichtbarkeit_sql( $uid, $mandant );
 		$p                     = array_map( array( $this->db, 'tabelle' ), ReiseRepository::KOSTENARTEN );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT r.id, r.erstattet_am,

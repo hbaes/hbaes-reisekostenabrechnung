@@ -91,7 +91,7 @@ final class BelegService {
 	 * @param string $originalname Ursprünglicher Dateiname.
 	 * @param string $beschreibung Beschreibung.
 	 * @param int    $benutzer_id  Handelnder Benutzer.
-	 * @param bool   $ist_upload   True: move_uploaded_file(), sonst copy().
+	 * @param bool   $ist_upload   True: hochgeladene Datei über wp_handle_upload() verschieben, sonst copy().
 	 * @return int|WP_Error Beleg-ID.
 	 */
 	public function ablegen( int $reise_id, string $quelle, string $originalname, string $beschreibung, int $benutzer_id, bool $ist_upload = false ) {
@@ -132,8 +132,12 @@ final class BelegService {
 
 		$dateiname = wp_generate_password( 32, false, false ) . '.' . $typ['ext'];
 		$ziel      = $verzeichnis . $dateiname;
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_copy -- Geschützter Ordner außerhalb der Mediathek.
-		$ok = $ist_upload ? move_uploaded_file( $quelle, $ziel ) : copy( $quelle, $ziel );
+		if ( $ist_upload ) {
+			$ok = $this->upload_ablegen( $quelle, $verzeichnis, $dateiname, $typ['type'], $groesse );
+		} else {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_copy -- Vorhandene Datei (Import, Restore) bleibt an der Quelle erhalten; Ziel ist der geschützte Belegordner außerhalb der Mediathek.
+			$ok = copy( $quelle, $ziel );
+		}
 		if ( ! $ok ) {
 			return new WP_Error( 'rk_upload', __( 'Die Datei konnte nicht gespeichert werden.', 'hbaes-reisekostenabrechnung' ) );
 		}
@@ -166,6 +170,73 @@ final class BelegService {
 		);
 
 		return $id;
+	}
+
+	/**
+	 * Verschiebt eine hochgeladene Datei über wp_handle_upload() in den Belegordner (statt move_uploaded_file()).
+	 *
+	 * Der Zielordner kommt über einen kurzzeitigen Filter auf `upload_dir`, der Dateiname bleibt der Zufallsname. Typ
+	 * und Größe sind zu diesem Zeitpunkt schon geprüft, WordPress prüft beides noch einmal mit derselben Liste.
+	 *
+	 * @param string $quelle      Temporäre Datei des Uploads.
+	 * @param string $verzeichnis Zielordner mit abschließendem Schrägstrich.
+	 * @param string $dateiname   Zufallsname mit Endung.
+	 * @param string $mime        Geprüfter MIME-Typ.
+	 * @param int    $groesse     Größe in Bytes.
+	 * @return bool True, wenn die Datei unter $verzeichnis . $dateiname liegt.
+	 */
+	private function upload_ablegen( string $quelle, string $verzeichnis, string $dateiname, string $mime, int $groesse ): bool {
+		if ( ! function_exists( 'wp_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$ordner = untrailingslashit( $verzeichnis );
+		$ziel   = static function ( array $uploads ) use ( $ordner ): array {
+			return array_merge(
+				$uploads,
+				array(
+					'path'   => $ordner,
+					'url'    => '', // Belege haben keine öffentliche Adresse.
+					'subdir' => '',
+					'error'  => false,
+				)
+			);
+		};
+
+		// wp_handle_upload() erwartet die Datei als Referenz, deshalb eine Variable.
+		$datei = array(
+			'name'     => $dateiname,
+			'type'     => $mime,
+			'tmp_name' => $quelle,
+			'error'    => UPLOAD_ERR_OK,
+			'size'     => $groesse,
+		);
+		add_filter( 'upload_dir', $ziel, PHP_INT_MAX );
+		$ergebnis = wp_handle_upload(
+			$datei,
+			array(
+				'test_form'                => false,
+				'mimes'                    => self::MIME_TYPEN,
+				'unique_filename_callback' => static fn() => $dateiname,
+			)
+		);
+		remove_filter( 'upload_dir', $ziel, PHP_INT_MAX );
+
+		if ( ! is_array( $ergebnis ) || isset( $ergebnis['error'] ) || empty( $ergebnis['file'] ) ) {
+			$this->log->fehler( 'beleg', 'Upload konnte nicht abgelegt werden.', array( 'fehler' => is_array( $ergebnis ) ? ( $ergebnis['error'] ?? '' ) : '' ) );
+			return false;
+		}
+
+		// Ein fremder Filter (wp_handle_upload) könnte die Datei umbenannt oder verschoben haben: nur den erwarteten Ort akzeptieren.
+		$erwartet = realpath( $verzeichnis . $dateiname );
+		if ( false === $erwartet || realpath( (string) $ergebnis['file'] ) !== $erwartet ) {
+			if ( is_file( (string) $ergebnis['file'] ) ) {
+				wp_delete_file( (string) $ergebnis['file'] );
+			}
+			$this->log->fehler( 'beleg', 'Upload liegt nicht am erwarteten Ort.', array( 'datei' => wp_basename( (string) $ergebnis['file'] ) ) );
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -248,7 +319,7 @@ final class BelegService {
 		$wpdb = $this->db->wpdb;
 
 		$tabelle = $this->db->tabelle( 'belege' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bedingung ist fest im Code.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung ist fest im Code.
 		$belege = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
 		$anzahl = 0;
 

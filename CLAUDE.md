@@ -313,6 +313,19 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   sonst löscht WP-CLI den Plugin-Ordner samt `.git`
 - Methoden- und Klassennamen auf Deutsch (`aktivieren`, `schema_pruefen`, `menue_anlegen`, `ReiseRepository` …)
 
+## Release und wordpress.org
+
+- Zwei Readmes: `README.md` (deutsch, Entwicklung, Changelog für die Seite „Über“) und `readme.txt` (englisch, Format von
+  wordpress.org). Bei jeder Version **beide** anpassen: `Stable tag` in `readme.txt` = `Version` im Plugin-Kopf, Changelog in
+  beiden. `Tested up to` auf die aktuelle WordPress-Version halten
+- Paket = `git archive --prefix=hbaes-reisekostenabrechnung/` (Ausschlüsse über `export-ignore` in `.gitattributes`: Tests,
+  Tools, Doku, CLAUDE.md …). Vor jedem Release Plugin Check auf das entpackte Paket: `studio wp plugin check <Ordner>`. Echte
+  Fehlalarme mit `phpcs:ignore … -- Grund` und dem Code von Plugin Check markieren (z. B.
+  `PluginCheck.Security.DirectDB.UnescapedDBParameter`), Vorlagen tragen oben ein `phpcs:disable` für
+  `PrefixAllGlobals.NonPrefixedVariableFound`
+- Hochgeladene Dateien nur über `wp_handle_upload()` (`BelegService::upload_ablegen()` mit Filter auf `upload_dir`), nie
+  `move_uploaded_file()`
+
 ## Versionierung
 
 Dieses Plugin hat ein **eigenes Git-Repository** (dieses Verzeichnis, Branch `main`).

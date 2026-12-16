@@ -125,7 +125,7 @@ final class ReiseRepository {
 		$richtung    = $absteigend ? 'DESC' : 'ASC';
 		$platzhalter = implode( ', ', array_fill( 0, count( $status ), '%s' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalter und Richtung sind fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Platzhalter und Richtung sind fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i WHERE mandant_id = %d AND status IN ( $platzhalter ) AND benutzer_id <> %d AND archiviert_am IS NULL AND geloescht_am IS NULL ORDER BY %i $richtung, id $richtung LIMIT %d",
@@ -179,7 +179,7 @@ final class ReiseRepository {
 		$pro_seite                 = max( 1, min( 500, $pro_seite ) );
 		$versatz                   = ( max( 1, $seite ) - 1 ) * $pro_seite;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$anzahl = (int) $wpdb->get_var(
 			$wpdb->prepare( "SELECT COUNT(*) FROM %i r WHERE $bedingung", array_merge( array( $reisen_tabelle ), $werte ) )
 		);
@@ -238,7 +238,7 @@ final class ReiseRepository {
 		$versatz                   = 0;
 
 		do {
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 			$reisen = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT r.*,
@@ -274,7 +274,7 @@ final class ReiseRepository {
 		list( $bedingung, $werte ) = $this->such_bedingung( array(), $benutzer_id, $archiv );
 		$tabelle                   = $this->db->tabelle( 'reisen' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingung besteht nur aus festen Teilen mit Platzhaltern.
 		$jahre = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT SUBSTR(r.beginn, 1, 4) AS jahr FROM %i r WHERE $bedingung ORDER BY jahr DESC", array_merge( array( $tabelle ), $werte ) ) );
 		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT r.benutzer_id FROM %i r WHERE $bedingung", array_merge( array( $tabelle ), $werte ) ) );
 		// phpcs:enable

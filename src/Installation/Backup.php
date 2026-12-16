@@ -201,7 +201,7 @@ final class Backup {
 			'rollen'         => array(),
 		);
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterlisten werden fest gebaut.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Platzhalterlisten werden fest gebaut.
 		$daten['tabellen']['reisen'] = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE mandant_id = %d ORDER BY id', $this->db->tabelle( 'reisen' ), $mandant ), ARRAY_A );
 		$ids                         = array_map( 'intval', wp_list_pluck( $daten['tabellen']['reisen'], 'id' ) );
 

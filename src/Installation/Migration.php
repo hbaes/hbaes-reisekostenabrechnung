@@ -132,7 +132,7 @@ final class Migration {
 
 		$ok = true;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterlisten werden aus festen Spaltennamen gebaut.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Platzhalterlisten werden aus festen Spaltennamen gebaut.
 		foreach ( array_merge( array( Datenbank::TABELLE_LOG ), Datenbank::TABELLEN ) as $kurzname ) {
 			$alt = $this->db->alte_tabelle( $kurzname );
 			$neu = $this->db->tabelle( $kurzname );

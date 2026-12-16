@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T21:50:48+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 3.0.0\n"
+"POT-Creation-Date: 2026-12-16T22:26:20+00:00\n"
+"Project-Id-Version: Reisekostenabrechnung 3.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -17,7 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: hbaes-reisekostenabrechnung.php:3
 #: src/Admin/Admin.php:146
-#: templates/mail/status.php:32
+#: templates/mail/status.php:34
 msgid "Reisekostenabrechnung"
 msgstr ""
 
@@ -68,7 +68,7 @@ msgstr ""
 #: src/Admin/Admin.php:178
 #: src/Admin/ReisenSeite.php:666
 #: src/Rest/AppApi.php:208
-#: templates/admin/reisen-seite/liste.php:19
+#: templates/admin/reisen-seite/liste.php:21
 #: admin/js/app/app.js:658
 msgid "Neue Reise"
 msgstr ""
@@ -80,7 +80,7 @@ msgid "Reisen genehmigen"
 msgstr ""
 
 #: src/Admin/Admin.php:191
-#: templates/admin/reisen-seite/dashboard.php:24
+#: templates/admin/reisen-seite/dashboard.php:26
 #: admin/js/app/app.js:506
 msgid "Zu genehmigen"
 msgstr ""
@@ -93,7 +93,7 @@ msgid "Reisen erstatten"
 msgstr ""
 
 #: src/Admin/Admin.php:202
-#: templates/admin/reisen-seite/dashboard.php:25
+#: templates/admin/reisen-seite/dashboard.php:27
 #: admin/js/app/app.js:507
 msgid "Zu erstatten"
 msgstr ""
@@ -142,8 +142,8 @@ msgstr ""
 
 #: src/Admin/Admin.php:251
 #: src/Admin/UeberSeite.php:133
-#: templates/admin/mandanten-seite/liste.php:21
-#: templates/admin/mandanten-seite/liste.php:27
+#: templates/admin/mandanten-seite/liste.php:23
+#: templates/admin/mandanten-seite/liste.php:29
 msgid "Mandanten"
 msgstr ""
 
@@ -215,8 +215,8 @@ msgstr ""
 #: src/Admin/Einstellungen.php:116
 #: src/Admin/Einstellungen.php:140
 #: src/Reisen/ReiseRepository.php:397
-#: templates/admin/reisen-seite/abschnitt-spesen.php:22
-#: templates/admin/reisen-seite/detail.php:75
+#: templates/admin/reisen-seite/abschnitt-spesen.php:24
+#: templates/admin/reisen-seite/detail.php:77
 #: admin/js/app/app.js:1808
 #: admin/js/app/app.js:1874
 msgid "Spesen"
@@ -227,7 +227,7 @@ msgid "E-Mail-Benachrichtigungen"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:130
-#: templates/admin/mandanten-seite/bearbeiten.php:32
+#: templates/admin/mandanten-seite/bearbeiten.php:34
 msgid "Allgemein"
 msgstr ""
 
@@ -256,8 +256,8 @@ msgid "Wer bei einem Statuswechsel per E-Mail informiert wird."
 msgstr ""
 
 #: src/Admin/Einstellungen.php:162
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:20
-#: templates/admin/reisen-seite/detail.php:70
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:22
+#: templates/admin/reisen-seite/detail.php:72
 #: admin/js/app/app.js:1365
 msgid "Verpflegungsmehraufwand"
 msgstr ""
@@ -292,7 +292,7 @@ msgstr ""
 
 #: src/Admin/Einstellungen.php:192
 #: src/Admin/ReisenSeite.php:781
-#: templates/admin/reisen-seite/positions-formular.php:126
+#: templates/admin/reisen-seite/positions-formular.php:128
 #: admin/js/app/app.js:1337
 msgid "Frühstück"
 msgstr ""
@@ -487,7 +487,7 @@ msgid "Backup-Ordner"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:679
-#: templates/admin/reisen-seite/abschnitt-belege.php:20
+#: templates/admin/reisen-seite/abschnitt-belege.php:22
 #: admin/js/app/app.js:1473
 msgid "Belege"
 msgstr ""
@@ -497,10 +497,10 @@ msgid "Belegdateien der Reisen, darunter je Jahr ein Ordner."
 msgstr ""
 
 #: src/Admin/Einstellungen.php:684
-#: templates/admin/mandanten-seite/bearbeiten.php:35
-#: templates/admin/mandanten-seite/bearbeiten.php:264
-#: templates/admin/mandanten-seite/liste.php:44
-#: templates/admin/mandanten-seite/liste.php:56
+#: templates/admin/mandanten-seite/bearbeiten.php:37
+#: templates/admin/mandanten-seite/bearbeiten.php:266
+#: templates/admin/mandanten-seite/liste.php:46
+#: templates/admin/mandanten-seite/liste.php:58
 msgid "Backups"
 msgstr ""
 
@@ -583,7 +583,7 @@ msgid "Backup wirklich wiederherstellen?"
 msgstr ""
 
 #: src/Admin/MandantenSeite.php:458
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:74
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:76
 msgid "Wiederherstellen"
 msgstr ""
 
@@ -688,7 +688,7 @@ msgstr ""
 
 #: src/Admin/ReisenSeite.php:453
 #: src/Admin/Uebersicht.php:400
-#: templates/admin/reisen-seite/detail.php:43
+#: templates/admin/reisen-seite/detail.php:45
 #: admin/js/app/app.js:694
 #: admin/js/app/app.js:1709
 msgid "Eingereicht am"
@@ -701,8 +701,8 @@ msgstr ""
 
 #: src/Admin/ReisenSeite.php:494
 #: src/Reisen/Status.php:69
-#: templates/admin/reisen-seite/dashboard.php:149
-#: templates/admin/reisen-seite/detail.php:52
+#: templates/admin/reisen-seite/dashboard.php:151
+#: templates/admin/reisen-seite/detail.php:54
 #: admin/js/app/app.js:575
 #: admin/js/app/app.js:722
 #: admin/js/app/app.js:1712
@@ -788,13 +788,13 @@ msgid "Du hast keine Berechtigung, diese Reise anzusehen."
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:1076
-#: templates/admin/mandanten-seite/liste.php:57
+#: templates/admin/mandanten-seite/liste.php:59
 #: admin/js/app/app.js:1297
 msgid "Bearbeiten"
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:1086
-#: templates/admin/reisen-seite/abschnitt-belege.php:55
+#: templates/admin/reisen-seite/abschnitt-belege.php:57
 #: admin/js/app/app.js:1299
 #: admin/js/app/app.js:1315
 #: admin/js/app/app.js:1504
@@ -814,7 +814,7 @@ msgid "Zurück"
 msgstr ""
 
 #: src/Admin/SeitenHilfen.php:143
-#: templates/admin/ueber-seite/seite-ausgeben.php:48
+#: templates/admin/ueber-seite/seite-ausgeben.php:50
 #: admin/js/app/app.js:229
 msgid "archiviert"
 msgstr ""
@@ -876,7 +876,7 @@ msgid "{sichtbar} von {gesamt} Einträgen"
 msgstr ""
 
 #: src/Admin/TabellenFilter.php:59
-#: templates/admin/uebersicht/filterformular.php:23
+#: templates/admin/uebersicht/filterformular.php:25
 #: admin/js/app/app.js:379
 #: admin/js/app/app.js:780
 msgid "Status: alle"
@@ -1208,17 +1208,17 @@ msgid "Archivjahr %1$d wieder geöffnet (%2$d Reisen)."
 msgstr ""
 
 #: src/Admin/Uebersicht.php:390
-#: templates/admin/mandanten-seite/liste.php:39
-#: templates/admin/mandanten-seite/liste.php:51
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:40
-#: templates/admin/uebersicht/ergebnis.php:21
-#: templates/admin/uebersicht/ergebnis.php:37
+#: templates/admin/mandanten-seite/liste.php:41
+#: templates/admin/mandanten-seite/liste.php:53
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:42
+#: templates/admin/uebersicht/ergebnis.php:23
+#: templates/admin/uebersicht/ergebnis.php:39
 msgid "Nr."
 msgstr ""
 
 #: src/Admin/Uebersicht.php:391
 #: src/Reisen/Benachrichtigungen.php:380
-#: templates/admin/reisen-seite/detail.php:32
+#: templates/admin/reisen-seite/detail.php:34
 #: admin/js/app/app.js:1703
 #: blocks/editor.js:37
 msgid "Mandant"
@@ -1226,41 +1226,41 @@ msgstr ""
 
 #: src/Admin/Uebersicht.php:392
 #: src/Reisen/Benachrichtigungen.php:382
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:41
-#: templates/admin/reisen-seite/pruef-tabelle.php:26
-#: templates/admin/reisen-seite/pruef-tabelle.php:51
-#: templates/admin/uebersicht/ergebnis.php:22
-#: templates/admin/uebersicht/ergebnis.php:38
-#: templates/admin/uebersicht/filterformular.php:37
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:43
+#: templates/admin/reisen-seite/pruef-tabelle.php:28
+#: templates/admin/reisen-seite/pruef-tabelle.php:53
+#: templates/admin/uebersicht/ergebnis.php:24
+#: templates/admin/uebersicht/ergebnis.php:40
+#: templates/admin/uebersicht/filterformular.php:39
 #: admin/js/app/app.js:324
 #: admin/js/app/app.js:791
 msgid "Antragsteller"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:393
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:42
-#: templates/admin/reisen-seite/formular.php:29
-#: templates/admin/reisen-seite/liste.php:30
-#: templates/admin/reisen-seite/liste.php:43
-#: templates/admin/reisen-seite/pruef-tabelle.php:27
-#: templates/admin/reisen-seite/pruef-tabelle.php:52
-#: templates/admin/uebersicht/ergebnis.php:23
-#: templates/admin/uebersicht/ergebnis.php:39
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:44
+#: templates/admin/reisen-seite/formular.php:31
+#: templates/admin/reisen-seite/liste.php:32
+#: templates/admin/reisen-seite/liste.php:45
+#: templates/admin/reisen-seite/pruef-tabelle.php:29
+#: templates/admin/reisen-seite/pruef-tabelle.php:54
+#: templates/admin/uebersicht/ergebnis.php:25
+#: templates/admin/uebersicht/ergebnis.php:41
 #: admin/js/app/app.js:325
 #: admin/js/app/app.js:1056
 msgid "Reisezweck"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:394
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:43
-#: templates/admin/reisen-seite/detail.php:33
-#: templates/admin/reisen-seite/formular.php:33
-#: templates/admin/reisen-seite/liste.php:31
-#: templates/admin/reisen-seite/liste.php:44
-#: templates/admin/reisen-seite/pruef-tabelle.php:28
-#: templates/admin/reisen-seite/pruef-tabelle.php:53
-#: templates/admin/uebersicht/ergebnis.php:24
-#: templates/admin/uebersicht/ergebnis.php:40
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:45
+#: templates/admin/reisen-seite/detail.php:35
+#: templates/admin/reisen-seite/formular.php:35
+#: templates/admin/reisen-seite/liste.php:33
+#: templates/admin/reisen-seite/liste.php:46
+#: templates/admin/reisen-seite/pruef-tabelle.php:30
+#: templates/admin/reisen-seite/pruef-tabelle.php:55
+#: templates/admin/uebersicht/ergebnis.php:26
+#: templates/admin/uebersicht/ergebnis.php:42
 #: admin/js/app/app.js:326
 #: admin/js/app/app.js:1057
 #: admin/js/app/app.js:1704
@@ -1268,20 +1268,20 @@ msgid "Reiseziel"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:395
-#: templates/admin/reisen-seite/detail.php:35
-#: templates/admin/reisen-seite/formular.php:37
+#: templates/admin/reisen-seite/detail.php:37
+#: templates/admin/reisen-seite/formular.php:39
 #: admin/js/app/app.js:1058
 #: admin/js/app/app.js:1705
 msgid "Mitreisende"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:396
-#: templates/admin/reisen-seite/formular.php:42
+#: templates/admin/reisen-seite/formular.php:44
 msgid "Beginn"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:397
-#: templates/admin/reisen-seite/formular.php:47
+#: templates/admin/reisen-seite/formular.php:49
 msgid "Ende"
 msgstr ""
 
@@ -1290,13 +1290,13 @@ msgid "Dauer (Std.)"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:399
-#: templates/admin/reisen-seite/liste.php:33
-#: templates/admin/reisen-seite/liste.php:46
-#: templates/admin/reisen-seite/pruef-tabelle.php:32
-#: templates/admin/reisen-seite/pruef-tabelle.php:57
-#: templates/admin/uebersicht/ergebnis.php:26
-#: templates/admin/uebersicht/ergebnis.php:42
-#: templates/admin/uebersicht/filterformular.php:21
+#: templates/admin/reisen-seite/liste.php:35
+#: templates/admin/reisen-seite/liste.php:48
+#: templates/admin/reisen-seite/pruef-tabelle.php:34
+#: templates/admin/reisen-seite/pruef-tabelle.php:59
+#: templates/admin/uebersicht/ergebnis.php:28
+#: templates/admin/uebersicht/ergebnis.php:44
+#: templates/admin/uebersicht/filterformular.php:23
 #: admin/js/app/app.js:329
 #: admin/js/app/app.js:373
 #: admin/js/app/app.js:779
@@ -1312,10 +1312,10 @@ msgid "Erstattet von"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:405
-#: templates/admin/reisen-seite/detail.php:53
-#: templates/admin/reisen-seite/detail.php:122
-#: templates/admin/reisen-seite/pruef-tabelle.php:35
-#: templates/admin/reisen-seite/pruef-tabelle.php:60
+#: templates/admin/reisen-seite/detail.php:55
+#: templates/admin/reisen-seite/detail.php:124
+#: templates/admin/reisen-seite/pruef-tabelle.php:37
+#: templates/admin/reisen-seite/pruef-tabelle.php:62
 #: admin/js/app/app.js:330
 #: admin/js/app/app.js:1653
 #: admin/js/app/app.js:1713
@@ -1351,7 +1351,7 @@ msgid "Summe (EUR)"
 msgstr ""
 
 #: src/Belege/BelegDownload.php:55
-#: src/Belege/BelegService.php:202
+#: src/Belege/BelegService.php:271
 msgid "Beleg nicht gefunden."
 msgstr ""
 
@@ -1375,27 +1375,27 @@ msgstr ""
 msgid "Der Belegordner konnte nicht angelegt werden."
 msgstr ""
 
-#: src/Belege/BelegService.php:138
+#: src/Belege/BelegService.php:142
 msgid "Die Datei konnte nicht gespeichert werden."
 msgstr ""
 
-#: src/Belege/BelegService.php:156
+#: src/Belege/BelegService.php:160
 msgid "Der Beleg konnte nicht gespeichert werden."
 msgstr ""
 
-#: src/Belege/BelegService.php:275
+#: src/Belege/BelegService.php:344
 msgid "Die Datei ist zu groß."
 msgstr ""
 
-#: src/Belege/BelegService.php:276
+#: src/Belege/BelegService.php:345
 msgid "Die Datei wurde nur teilweise hochgeladen."
 msgstr ""
 
-#: src/Belege/BelegService.php:277
+#: src/Belege/BelegService.php:346
 msgid "Bitte eine Datei auswählen."
 msgstr ""
 
-#: src/Belege/BelegService.php:278
+#: src/Belege/BelegService.php:347
 msgid "Der Upload ist fehlgeschlagen."
 msgstr ""
 
@@ -1549,7 +1549,7 @@ msgid "Diesen Benutzer gibt es nicht."
 msgstr ""
 
 #: src/Mandanten/MandantService.php:262
-#: templates/admin/mandanten-seite/uebernehmen.php:24
+#: templates/admin/mandanten-seite/uebernehmen.php:26
 msgid "Diese Quelle gibt es nicht."
 msgstr ""
 
@@ -1730,30 +1730,30 @@ msgid "Reise"
 msgstr ""
 
 #: src/Reisen/Benachrichtigungen.php:383
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:44
-#: templates/admin/reisen-seite/detail.php:37
-#: templates/admin/reisen-seite/liste.php:32
-#: templates/admin/reisen-seite/liste.php:45
-#: templates/admin/reisen-seite/pruef-tabelle.php:29
-#: templates/admin/reisen-seite/pruef-tabelle.php:54
-#: templates/admin/uebersicht/ergebnis.php:25
-#: templates/admin/uebersicht/ergebnis.php:41
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:46
+#: templates/admin/reisen-seite/detail.php:39
+#: templates/admin/reisen-seite/liste.php:34
+#: templates/admin/reisen-seite/liste.php:47
+#: templates/admin/reisen-seite/pruef-tabelle.php:31
+#: templates/admin/reisen-seite/pruef-tabelle.php:56
+#: templates/admin/uebersicht/ergebnis.php:27
+#: templates/admin/uebersicht/ergebnis.php:43
 #: admin/js/app/app.js:327
 #: admin/js/app/app.js:1706
 msgid "Zeitraum"
 msgstr ""
 
 #: src/Reisen/Benachrichtigungen.php:384
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:45
-#: templates/admin/reisen-seite/detail.php:65
-#: templates/admin/reisen-seite/liste.php:34
-#: templates/admin/reisen-seite/liste.php:47
-#: templates/admin/reisen-seite/pruef-tabelle.php:37
-#: templates/admin/reisen-seite/pruef-tabelle.php:62
-#: templates/admin/uebersicht/archivjahre.php:23
-#: templates/admin/uebersicht/ergebnis.php:27
-#: templates/admin/uebersicht/ergebnis.php:43
-#: templates/admin/uebersicht/jahresabschluss.php:23
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:47
+#: templates/admin/reisen-seite/detail.php:67
+#: templates/admin/reisen-seite/liste.php:36
+#: templates/admin/reisen-seite/liste.php:49
+#: templates/admin/reisen-seite/pruef-tabelle.php:39
+#: templates/admin/reisen-seite/pruef-tabelle.php:64
+#: templates/admin/uebersicht/archivjahre.php:25
+#: templates/admin/uebersicht/ergebnis.php:29
+#: templates/admin/uebersicht/ergebnis.php:45
+#: templates/admin/uebersicht/jahresabschluss.php:25
 #: admin/js/app/app.js:331
 #: admin/js/app/app.js:417
 #: admin/js/app/app.js:869
@@ -1842,8 +1842,8 @@ msgid "Verpflegungsmehraufwand wird nicht abgerechnet (Einstellung)."
 msgstr ""
 
 #: src/Reisen/ReiseRepository.php:394
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:20
-#: templates/admin/reisen-seite/detail.php:68
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:22
+#: templates/admin/reisen-seite/detail.php:70
 #: admin/js/app/app.js:1765
 #: admin/js/app/app.js:1871
 msgid "Fahrtkosten"
@@ -2041,17 +2041,17 @@ msgid "Reise nicht gefunden."
 msgstr ""
 
 #: src/Rest/AppApi.php:381
-#: templates/admin/reisen-seite/detail.php:167
+#: templates/admin/reisen-seite/detail.php:169
 msgid "Das ist deine eigene Reise. Genehmigen bzw. Erstatten muss jemand anderes (Vier-Augen-Prinzip)."
 msgstr ""
 
 #: src/Rest/AppApi.php:384
-#: templates/admin/reisen-seite/detail.php:171
+#: templates/admin/reisen-seite/detail.php:173
 msgid "Diese Reise ist archiviert (Jahresabschluss) und kann nicht mehr geändert werden."
 msgstr ""
 
 #: src/Rest/AppApi.php:387
-#: templates/admin/reisen-seite/detail.php:175
+#: templates/admin/reisen-seite/detail.php:177
 msgid "Die Reise ist eingereicht und gesperrt. Zum Ändern zuerst zurückziehen."
 msgstr ""
 
@@ -2109,534 +2109,534 @@ msgid "Meldung schließen"
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: templates/admin/einstellungen/seite-ausgeben.php:28
+#: templates/admin/einstellungen/seite-ausgeben.php:30
 #, php-format
 msgid "Einstellungen des Mandanten „%s“."
 msgstr ""
 
-#: templates/admin/einstellungen/seite-ausgeben.php:32
+#: templates/admin/einstellungen/seite-ausgeben.php:34
 msgid "Bereiche der Einstellungen"
 msgstr ""
 
-#: templates/admin/einstellungen/seite-ausgeben.php:36
+#: templates/admin/einstellungen/seite-ausgeben.php:38
 msgid "Speicherorte"
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:23
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:25
 #, php-format
 msgid "Ordner des Mandanten „%s“"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:27
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:29
 msgid "Jeder Mandant hat unterhalb der Grundordner einen eigenen Ordner. Er wird beim ersten Beleg bzw. Backup angelegt."
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:36
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:38
 msgid "✓ vorhanden"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:38
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:40
 msgid "noch nicht angelegt"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:47
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:49
 msgid "Backups von vor Version 2.0.0 liegen direkt im Backup-Grundordner und gehören zu diesem Mandanten."
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:52
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:54
 msgid "Grundordner (alle Mandanten)"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:53
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:55
 msgid "Gelten für alle Mandanten und werden nicht hier, sondern in der wp-config.php festgelegt. Bei einer Änderung werden vorhandene Dateien beim nächsten Aufruf des Backends automatisch verschoben."
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:68
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:70
 msgid "✗ innerhalb des Webroots"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:68
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:70
 msgid "✓ außerhalb des Webroots"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:72
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:74
 msgid "✓ beschreibbar"
 msgstr ""
 
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:72
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:74
 msgid "✗ nicht beschreibbar"
 msgstr ""
 
 #. translators: %s: Name der Konstante.
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:79
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:81
 #, php-format
 msgid "Festgelegt über die Konstante %s."
 msgstr ""
 
 #. translators: %s: Name der Konstante.
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:82
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:84
 #, php-format
 msgid "Konstante %s nicht gesetzt: Standard im Uploads-Ordner (nur durch .htaccess geschützt, nicht unter nginx)."
 msgstr ""
 
 #. translators: %s: Name der Konstante.
-#: templates/admin/einstellungen/speicherorte-ausgeben.php:85
+#: templates/admin/einstellungen/speicherorte-ausgeben.php:87
 #, php-format
 msgid "Konstante %s nicht gesetzt: Standard neben dem Belegordner."
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:24
-#: templates/admin/einstellungen/spesenarten.php:35
-#: templates/admin/reisen-seite/abschnitt-spesen.php:29
-#: templates/admin/reisen-seite/abschnitt-spesen.php:44
-#: templates/admin/reisen-seite/positions-formular.php:39
+#: templates/admin/einstellungen/spesenarten.php:26
+#: templates/admin/einstellungen/spesenarten.php:37
+#: templates/admin/reisen-seite/abschnitt-spesen.php:31
+#: templates/admin/reisen-seite/abschnitt-spesen.php:46
+#: templates/admin/reisen-seite/positions-formular.php:41
 #: admin/js/app/app.js:1148
 #: admin/js/app/app.js:1819
 msgid "Spesenart"
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:25
-#: templates/admin/einstellungen/spesenarten.php:36
+#: templates/admin/einstellungen/spesenarten.php:27
+#: templates/admin/einstellungen/spesenarten.php:38
 msgid "Einzelpreis (€)"
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:30
+#: templates/admin/einstellungen/spesenarten.php:32
 #: admin/js/app/app.js:1153
 msgid "Sonstige"
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:31
+#: templates/admin/einstellungen/spesenarten.php:33
 msgid "ohne Einzelpreis: Bezeichnung und Betrag werden frei eingegeben (Faktor 1)"
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:35
+#: templates/admin/einstellungen/spesenarten.php:37
 msgid "neue Spesenart, z. B. Druckkosten"
 msgstr ""
 
-#: templates/admin/einstellungen/spesenarten.php:42
+#: templates/admin/einstellungen/spesenarten.php:44
 msgid "Bei den Spesen wählbar. Der Betrag ist Menge × Einzelpreis (z. B. 120 Seiten × 0,10 €). Zum Entfernen den Namen leeren. Für weitere Einträge speichern, danach erscheinen neue leere Zeilen. Preisänderungen wirken nicht auf bereits gespeicherte Spesen."
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: templates/admin/mandanten-seite/bearbeiten.php:24
+#: templates/admin/mandanten-seite/bearbeiten.php:26
 #, php-format
 msgid "Mandant „%s“"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:31
+#: templates/admin/mandanten-seite/bearbeiten.php:33
 msgid "Bereiche des Mandanten"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:33
+#: templates/admin/mandanten-seite/bearbeiten.php:35
 msgid "Benutzer & Rollen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:34
-#: templates/admin/mandanten-seite/bearbeiten.php:181
+#: templates/admin/mandanten-seite/bearbeiten.php:36
+#: templates/admin/mandanten-seite/bearbeiten.php:183
 msgid "Rollen-Mapping"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:40
-#: templates/admin/mandanten-seite/bearbeiten.php:46
-#: templates/admin/mandanten-seite/liste.php:40
-#: templates/admin/mandanten-seite/liste.php:52
-#: templates/admin/mandanten-seite/liste.php:71
+#: templates/admin/mandanten-seite/bearbeiten.php:42
+#: templates/admin/mandanten-seite/bearbeiten.php:48
+#: templates/admin/mandanten-seite/liste.php:42
+#: templates/admin/mandanten-seite/liste.php:54
+#: templates/admin/mandanten-seite/liste.php:73
 msgid "Name"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:47
+#: templates/admin/mandanten-seite/bearbeiten.php:49
 msgid "Umbenennen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:49
+#: templates/admin/mandanten-seite/bearbeiten.php:51
 msgid "Der Name erscheint in den Rollen, Rechten, Überschriften, E-Mails und im PDF. Die Kennungen der Rechte (z. B. hbaes_rk_m2_erfassen) bleiben gleich."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:52
+#: templates/admin/mandanten-seite/bearbeiten.php:54
 msgid "Herkunft:"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:53
+#: templates/admin/mandanten-seite/bearbeiten.php:55
 msgid "von Hand angelegt"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:58
-#: templates/admin/mandanten-seite/bearbeiten.php:65
+#: templates/admin/mandanten-seite/bearbeiten.php:60
+#: templates/admin/mandanten-seite/bearbeiten.php:67
 msgid "Mandant löschen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:64
+#: templates/admin/mandanten-seite/bearbeiten.php:66
 msgid "Entfernt den Mandanten, seine Rollen und Einstellungen. Backups bleiben erhalten."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:65
+#: templates/admin/mandanten-seite/bearbeiten.php:67
 msgid "Mandant wirklich löschen?"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:68
+#: templates/admin/mandanten-seite/bearbeiten.php:70
 msgid "Ein Mandant mit Reisen (auch im Papierkorb) kann nicht gelöscht werden."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:76
+#: templates/admin/mandanten-seite/bearbeiten.php:78
 msgid "Benutzer und Rollen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:77
+#: templates/admin/mandanten-seite/bearbeiten.php:79
 msgid "Rollen gelten nur in diesem Mandanten. WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“ haben ihre Rechte in allen Mandanten. „über …“ = die Rolle folgt aus einer Regel des Rollen-Mappings („von Hand, auch über …“: zusätzlich von Hand vergeben, bleibt auch ohne Regel). Entfernst du ein solches Häkchen, vergibt der nächste Abgleich die Rolle wieder, solange die Regel gilt."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:83
+#: templates/admin/mandanten-seite/bearbeiten.php:85
 msgid "Benutzer suchen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:84
+#: templates/admin/mandanten-seite/bearbeiten.php:86
 msgid "Name oder Login suchen …"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:85
+#: templates/admin/mandanten-seite/bearbeiten.php:87
 msgid "Nach Rolle filtern"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:87
+#: templates/admin/mandanten-seite/bearbeiten.php:89
 msgid "Rolle: alle"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:88
+#: templates/admin/mandanten-seite/bearbeiten.php:90
 msgid "mit Rolle in diesem Mandanten"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:89
+#: templates/admin/mandanten-seite/bearbeiten.php:91
 msgid "ohne Rolle in diesem Mandanten"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:90
+#: templates/admin/mandanten-seite/bearbeiten.php:92
 msgid "Rolle vom Mapping vergeben"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:91
+#: templates/admin/mandanten-seite/bearbeiten.php:93
 msgid "mit der Rolle"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:98
+#: templates/admin/mandanten-seite/bearbeiten.php:100
 msgid "Nach Gruppe filtern"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:100
+#: templates/admin/mandanten-seite/bearbeiten.php:102
 msgid "Gruppe: alle"
 msgstr ""
 
 #. translators: 1: sichtbare Benutzer, 2: alle Benutzer. Marker werden per JavaScript ersetzt.
-#: templates/admin/mandanten-seite/bearbeiten.php:106
+#: templates/admin/mandanten-seite/bearbeiten.php:108
 msgid "{sichtbar} von {gesamt} Benutzern"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:111
+#: templates/admin/mandanten-seite/bearbeiten.php:113
 msgid "Benutzer"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:116
+#: templates/admin/mandanten-seite/bearbeiten.php:118
 msgid "Gruppen im Mapping"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:139
+#: templates/admin/mandanten-seite/bearbeiten.php:141
 msgid "Rolle aus dem Rollen-Mapping"
 msgstr ""
 
 #. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
-#: templates/admin/mandanten-seite/bearbeiten.php:143
+#: templates/admin/mandanten-seite/bearbeiten.php:145
 #, php-format
 msgid "folgt aus %s (beim nächsten Abgleich)"
 msgstr ""
 
 #. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
-#: templates/admin/mandanten-seite/bearbeiten.php:146
+#: templates/admin/mandanten-seite/bearbeiten.php:148
 #, php-format
 msgid "über %s"
 msgstr ""
 
 #. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
-#: templates/admin/mandanten-seite/bearbeiten.php:149
+#: templates/admin/mandanten-seite/bearbeiten.php:151
 #, php-format
 msgid "von Hand, auch über %s"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:155
+#: templates/admin/mandanten-seite/bearbeiten.php:157
 msgid "vom Mapping, wird beim nächsten Abgleich entzogen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:174
+#: templates/admin/mandanten-seite/bearbeiten.php:176
 msgid "Rollen speichern"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:182
+#: templates/admin/mandanten-seite/bearbeiten.php:184
 msgid "Mitglieder einer Gruppe oder Rolle bekommen automatisch die gewählte Rolle in diesem Mandanten (nach jedem Azure-Sync, täglich und mit „Jetzt abgleichen“). Fällt jemand aus der Gruppe, wird nur die vom Mapping vergebene Rolle entzogen, von Hand vergebene Rollen bleiben."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:184
+#: templates/admin/mandanten-seite/bearbeiten.php:186
 msgid "Es gibt keine Quelle mit Mitgliedern."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:193
-#: templates/admin/mandanten-seite/bearbeiten.php:203
+#: templates/admin/mandanten-seite/bearbeiten.php:195
+#: templates/admin/mandanten-seite/bearbeiten.php:205
 msgid "Mitglieder von"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:194
-#: templates/admin/mandanten-seite/bearbeiten.php:218
+#: templates/admin/mandanten-seite/bearbeiten.php:196
+#: templates/admin/mandanten-seite/bearbeiten.php:220
 msgid "bekommen die Rolle"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:195
-#: templates/admin/mandanten-seite/bearbeiten.php:226
+#: templates/admin/mandanten-seite/bearbeiten.php:197
+#: templates/admin/mandanten-seite/bearbeiten.php:228
 msgid "Entfernen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:204
+#: templates/admin/mandanten-seite/bearbeiten.php:206
 msgid "– auswählen –"
 msgstr ""
 
 #. translators: %s: Schlüssel des Eintrags.
-#: templates/admin/mandanten-seite/bearbeiten.php:214
+#: templates/admin/mandanten-seite/bearbeiten.php:216
 #, php-format
 msgid "Eintrag „%s“ gibt es nicht mehr."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:233
+#: templates/admin/mandanten-seite/bearbeiten.php:235
 msgid "Mapping speichern und abgleichen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:240
+#: templates/admin/mandanten-seite/bearbeiten.php:242
 msgid "Jetzt abgleichen"
 msgstr ""
 
 #. translators: 1: Zeitpunkt, 2: vergebene Rollen, 3: entzogene Rollen.
-#: templates/admin/mandanten-seite/bearbeiten.php:247
+#: templates/admin/mandanten-seite/bearbeiten.php:249
 #, php-format
 msgid "Letzter Abgleich: %1$s, %2$d vergeben, %3$d entzogen."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:265
+#: templates/admin/mandanten-seite/bearbeiten.php:267
 msgid "Ein Backup enthält Reisen, Positionen, Belege, Protokoll, Einstellungen und Rollen dieses Mandanten. Wiederherstellen geht nur, solange der Mandant keine Reisen hat."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:270
+#: templates/admin/mandanten-seite/bearbeiten.php:272
 msgid "Backup erstellen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:273
+#: templates/admin/mandanten-seite/bearbeiten.php:275
 msgid "Backup-Ordner des Mandanten:"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:276
+#: templates/admin/mandanten-seite/bearbeiten.php:278
 msgid "(wird beim ersten Backup angelegt)"
 msgstr ""
 
 #. translators: %s: Backup-Ordner.
-#: templates/admin/mandanten-seite/bearbeiten.php:283
+#: templates/admin/mandanten-seite/bearbeiten.php:285
 #, php-format
 msgid "Backups von vor Version 2.0.0 liegen direkt in %s und zählen zu diesem Mandanten."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:288
+#: templates/admin/mandanten-seite/bearbeiten.php:290
 msgid "Noch keine Backups."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:299
-#: templates/admin/mandanten-seite/liste.php:137
+#: templates/admin/mandanten-seite/bearbeiten.php:301
+#: templates/admin/mandanten-seite/liste.php:139
 msgid "wiederhergestellt"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:24
+#: templates/admin/mandanten-seite/liste.php:26
 msgid "Jeder Mandant hat eigene Reisen, Einstellungen, Rollen, Belege und Backups. Benutzer können mehreren Mandanten angehören und wählen oben auf den Reisekosten-Seiten, in welchem sie arbeiten."
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:26
+#: templates/admin/mandanten-seite/liste.php:28
 msgid "Bereiche der Mandanten"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:28
-#: templates/admin/mandanten-seite/uebernehmen.php:94
+#: templates/admin/mandanten-seite/liste.php:30
+#: templates/admin/mandanten-seite/uebernehmen.php:96
 msgid "Übernehmen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:30
-#: templates/admin/mandanten-seite/liste.php:124
+#: templates/admin/mandanten-seite/liste.php:32
+#: templates/admin/mandanten-seite/liste.php:126
 msgid "Backups gelöschter Mandanten"
-msgstr ""
-
-#: templates/admin/mandanten-seite/liste.php:41
-#: templates/admin/mandanten-seite/liste.php:53
-msgid "Herkunft"
-msgstr ""
-
-#: templates/admin/mandanten-seite/liste.php:42
-#: templates/admin/mandanten-seite/liste.php:54
-msgid "Mapping-Regeln"
 msgstr ""
 
 #: templates/admin/mandanten-seite/liste.php:43
 #: templates/admin/mandanten-seite/liste.php:55
-#: templates/admin/uebersicht/archivjahre.php:22
+msgid "Herkunft"
+msgstr ""
+
+#: templates/admin/mandanten-seite/liste.php:44
+#: templates/admin/mandanten-seite/liste.php:56
+msgid "Mapping-Regeln"
+msgstr ""
+
+#: templates/admin/mandanten-seite/liste.php:45
+#: templates/admin/mandanten-seite/liste.php:57
+#: templates/admin/uebersicht/archivjahre.php:24
 #: admin/js/app/app.js:908
 #: admin/js/app/app.js:922
 msgid "Reisen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:53
+#: templates/admin/mandanten-seite/liste.php:55
 msgid "von Hand"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:65
+#: templates/admin/mandanten-seite/liste.php:67
 msgid "Neuer Mandant"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:73
+#: templates/admin/mandanten-seite/liste.php:75
 msgid "Mandant anlegen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:81
-#: templates/admin/mandanten-seite/uebernehmen.php:19
+#: templates/admin/mandanten-seite/liste.php:83
+#: templates/admin/mandanten-seite/uebernehmen.php:21
 msgid "Mandanten übernehmen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:82
+#: templates/admin/mandanten-seite/liste.php:84
 msgid "Mandanten aus Azure-Gruppen, WordPress-Rollen, einer Taxonomie oder einer Liste anlegen bzw. bestehenden Mandanten zuordnen. Im nächsten Schritt wählst du je Eintrag, was passieren soll."
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:87
+#: templates/admin/mandanten-seite/liste.php:89
 msgid "Quelle"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:98
+#: templates/admin/mandanten-seite/liste.php:100
 msgid "Vorauswahl für neue Einträge"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:100
-#: templates/admin/mandanten-seite/uebernehmen.php:73
+#: templates/admin/mandanten-seite/liste.php:102
+#: templates/admin/mandanten-seite/uebernehmen.php:75
 msgid "ignorieren"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:101
-#: templates/admin/mandanten-seite/uebernehmen.php:74
+#: templates/admin/mandanten-seite/liste.php:103
+#: templates/admin/mandanten-seite/uebernehmen.php:76
 msgid "neuer Mandant"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:103
+#: templates/admin/mandanten-seite/liste.php:105
 msgid "Einträge anzeigen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:109
+#: templates/admin/mandanten-seite/liste.php:111
 msgid "Aus einer Liste"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:113
+#: templates/admin/mandanten-seite/liste.php:115
 msgid "Liste einfügen (ein Name je Zeile, aus einer CSV-Datei zählt die erste Spalte):"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:116
+#: templates/admin/mandanten-seite/liste.php:118
 msgid "Liste prüfen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/liste.php:125
+#: templates/admin/mandanten-seite/liste.php:127
 msgid "Beim Wiederherstellen wird der Mandant neu angelegt."
 msgstr ""
 
 #. translators: %s: Name der Quelle.
-#: templates/admin/mandanten-seite/uebernehmen.php:29
+#: templates/admin/mandanten-seite/uebernehmen.php:31
 #, php-format
 msgid "„%s“ hat keine Einträge."
 msgstr ""
 
 #. translators: 1: Name der Quelle, 2: Anzahl Einträge.
-#: templates/admin/mandanten-seite/uebernehmen.php:36
+#: templates/admin/mandanten-seite/uebernehmen.php:38
 #, php-format
 msgid "Quelle „%1$s“ mit %2$d Einträgen."
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:40
+#: templates/admin/mandanten-seite/uebernehmen.php:42
 msgid "Je Eintrag: neuer Mandant (Name änderbar), einem bestehenden Mandanten zuordnen oder ignorieren. Bereits übernommene Einträge und gleichnamige Mandanten sind vorausgewählt."
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:42
+#: templates/admin/mandanten-seite/uebernehmen.php:44
 msgid "Mit „Mitglieder als Nutzer“ bekommt der Mandant die Regel, dass alle Mitglieder des Eintrags die Rolle Nutzer erhalten. Weitere Regeln (z. B. Genehmiger) legst du danach beim Mandanten fest."
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:53
+#: templates/admin/mandanten-seite/uebernehmen.php:55
 msgid "Eintrag"
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:54
-#: templates/admin/mandanten-seite/uebernehmen.php:72
+#: templates/admin/mandanten-seite/uebernehmen.php:56
+#: templates/admin/mandanten-seite/uebernehmen.php:74
 msgid "Aktion"
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:55
-#: templates/admin/mandanten-seite/uebernehmen.php:83
+#: templates/admin/mandanten-seite/uebernehmen.php:57
+#: templates/admin/mandanten-seite/uebernehmen.php:85
 msgid "Name des neuen Mandanten"
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:57
-#: templates/admin/mandanten-seite/uebernehmen.php:87
+#: templates/admin/mandanten-seite/uebernehmen.php:59
+#: templates/admin/mandanten-seite/uebernehmen.php:89
 msgid "Mitglieder als Nutzer"
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:68
+#: templates/admin/mandanten-seite/uebernehmen.php:70
 msgid "bereits übernommen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/uebernehmen.php:75
+#: templates/admin/mandanten-seite/uebernehmen.php:77
 msgid "Bestehender Mandant"
 msgstr ""
 
 #. translators: %d: Anzahl Tage.
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:27
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:29
 #, php-format
 msgid "Gelöschte Reisen bleiben %d Tage im Papierkorb und werden danach samt Positionen und Belegdateien endgültig gelöscht."
 msgstr ""
 
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:34
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:36
 msgid "Der Papierkorb ist leer."
 msgstr ""
 
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:46
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:48
 msgid "Gelöscht"
 msgstr ""
 
-#: templates/admin/papierkorb-seite/seite-ausgeben.php:47
+#: templates/admin/papierkorb-seite/seite-ausgeben.php:49
 msgid "Endgültig ab"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:24
+#: templates/admin/protokoll/seite-ausgeben.php:26
 msgid "Meldungen durchsuchen"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:25
+#: templates/admin/protokoll/seite-ausgeben.php:27
 msgid "Meldung suchen …"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:26
 #: templates/admin/protokoll/seite-ausgeben.php:28
+#: templates/admin/protokoll/seite-ausgeben.php:30
 msgid "Stufe: alle"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:33
 #: templates/admin/protokoll/seite-ausgeben.php:35
+#: templates/admin/protokoll/seite-ausgeben.php:37
 msgid "Bereich: alle"
-msgstr ""
-
-#: templates/admin/protokoll/seite-ausgeben.php:40
-#: templates/admin/uebersicht/filterformular.php:45
-msgid "Filtern"
 msgstr ""
 
 #: templates/admin/protokoll/seite-ausgeben.php:42
 #: templates/admin/uebersicht/filterformular.php:47
+msgid "Filtern"
+msgstr ""
+
+#: templates/admin/protokoll/seite-ausgeben.php:44
+#: templates/admin/uebersicht/filterformular.php:49
 msgid "Filter zurücksetzen"
 msgstr ""
 
 #. translators: %s: Anzahl Einträge.
-#: templates/admin/protokoll/seite-ausgeben.php:47
+#: templates/admin/protokoll/seite-ausgeben.php:49
 #: admin/js/app/app.js:291
 #, js-format,php-format
 msgid "%s Eintrag"
@@ -2644,106 +2644,106 @@ msgid_plural "%s Einträge"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:54
+#: templates/admin/protokoll/seite-ausgeben.php:56
 msgid "Zeitpunkt"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:55
+#: templates/admin/protokoll/seite-ausgeben.php:57
 msgid "Stufe"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:56
+#: templates/admin/protokoll/seite-ausgeben.php:58
 msgid "Bereich"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:57
+#: templates/admin/protokoll/seite-ausgeben.php:59
 msgid "Meldung"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:58
+#: templates/admin/protokoll/seite-ausgeben.php:60
 msgid "Ausgelöst von"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:63
+#: templates/admin/protokoll/seite-ausgeben.php:65
 msgid "Keine Einträge zu diesem Filter."
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:63
+#: templates/admin/protokoll/seite-ausgeben.php:65
 msgid "Keine Einträge vorhanden."
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:82
+#: templates/admin/protokoll/seite-ausgeben.php:84
 msgid "Details"
 msgstr ""
 
-#: templates/admin/protokoll/seite-ausgeben.php:87
-#: templates/admin/reisen-seite/dashboard.php:205
+#: templates/admin/protokoll/seite-ausgeben.php:89
+#: templates/admin/reisen-seite/dashboard.php:207
 msgid "System"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:26
-#: templates/admin/reisen-seite/abschnitt-belege.php:41
-#: templates/admin/reisen-seite/abschnitt-belege.php:75
+#: templates/admin/reisen-seite/abschnitt-belege.php:28
+#: templates/admin/reisen-seite/abschnitt-belege.php:43
+#: templates/admin/reisen-seite/abschnitt-belege.php:77
 #: admin/js/app/app.js:1483
 #: admin/js/app/app.js:1499
 msgid "Datei"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:27
-#: templates/admin/reisen-seite/abschnitt-belege.php:42
-#: templates/admin/reisen-seite/abschnitt-belege.php:80
+#: templates/admin/reisen-seite/abschnitt-belege.php:29
+#: templates/admin/reisen-seite/abschnitt-belege.php:44
+#: templates/admin/reisen-seite/abschnitt-belege.php:82
 #: admin/js/app/app.js:1484
 #: admin/js/app/app.js:1500
 #: admin/js/app/app.js:1530
 msgid "Beschreibung"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:28
-#: templates/admin/reisen-seite/abschnitt-belege.php:43
+#: templates/admin/reisen-seite/abschnitt-belege.php:30
+#: templates/admin/reisen-seite/abschnitt-belege.php:45
 #: admin/js/app/app.js:1485
 #: admin/js/app/app.js:1501
 msgid "Größe"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:29
-#: templates/admin/reisen-seite/abschnitt-belege.php:44
+#: templates/admin/reisen-seite/abschnitt-belege.php:31
+#: templates/admin/reisen-seite/abschnitt-belege.php:46
 #: admin/js/app/app.js:1486
 #: admin/js/app/app.js:1502
 msgid "Hochgeladen"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:37
+#: templates/admin/reisen-seite/abschnitt-belege.php:39
 #: admin/js/app/app.js:1494
 msgid "Keine Belege hochgeladen."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:56
+#: templates/admin/reisen-seite/abschnitt-belege.php:58
 msgid "Beleg löschen? Verweise in Positionen werden entfernt."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:67
+#: templates/admin/reisen-seite/abschnitt-belege.php:69
 msgid "Beleg hochladen"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:77
+#: templates/admin/reisen-seite/abschnitt-belege.php:79
 msgid "PDF, JPG oder PNG, höchstens 10 MB."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:81
+#: templates/admin/reisen-seite/abschnitt-belege.php:83
 msgid "z. B. Hotelrechnung, Bahnticket"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-belege.php:84
+#: templates/admin/reisen-seite/abschnitt-belege.php:86
 msgid "Hochladen"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:26
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:44
-#: templates/admin/reisen-seite/abschnitt-spesen.php:28
-#: templates/admin/reisen-seite/abschnitt-spesen.php:43
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:32
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:45
-#: templates/admin/reisen-seite/positions-formular.php:30
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:28
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:46
+#: templates/admin/reisen-seite/abschnitt-spesen.php:30
+#: templates/admin/reisen-seite/abschnitt-spesen.php:45
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:34
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:47
+#: templates/admin/reisen-seite/positions-formular.php:32
 #: admin/js/app/app.js:1114
 #: admin/js/app/app.js:1376
 #: admin/js/app/app.js:1393
@@ -2752,42 +2752,42 @@ msgstr ""
 msgid "Datum"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:27
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:45
-#: templates/admin/reisen-seite/positions-formular.php:74
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:29
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:47
+#: templates/admin/reisen-seite/positions-formular.php:76
 #: admin/js/app/app.js:1119
 #: admin/js/app/app.js:1776
 msgid "Verkehrsmittel"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:28
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:46
-#: templates/admin/reisen-seite/positions-formular.php:85
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:30
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:48
+#: templates/admin/reisen-seite/positions-formular.php:87
 #: admin/js/app/app.js:1122
 #: admin/js/app/app.js:1777
 msgid "Strecke"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:29
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:47
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:31
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:49
 #: admin/js/app/app.js:1778
 msgid "km"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:30
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:48
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:32
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:50
 #: admin/js/app/app.js:1779
 msgid "Satz"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:31
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:49
-#: templates/admin/reisen-seite/abschnitt-spesen.php:30
-#: templates/admin/reisen-seite/abschnitt-spesen.php:45
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:30
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:47
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:39
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:63
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:33
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:51
+#: templates/admin/reisen-seite/abschnitt-spesen.php:32
+#: templates/admin/reisen-seite/abschnitt-spesen.php:47
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:32
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:49
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:41
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:65
 #: admin/js/app/app.js:1381
 #: admin/js/app/app.js:1413
 #: admin/js/app/app.js:1780
@@ -2796,13 +2796,13 @@ msgstr ""
 msgid "Betrag"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:32
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:50
-#: templates/admin/reisen-seite/abschnitt-spesen.php:31
-#: templates/admin/reisen-seite/abschnitt-spesen.php:46
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:31
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:48
-#: templates/admin/reisen-seite/positions-formular.php:133
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:34
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:52
+#: templates/admin/reisen-seite/abschnitt-spesen.php:33
+#: templates/admin/reisen-seite/abschnitt-spesen.php:48
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:33
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:50
+#: templates/admin/reisen-seite/positions-formular.php:135
 #: admin/js/app/app.js:1175
 #: admin/js/app/app.js:1781
 #: admin/js/app/app.js:1802
@@ -2810,146 +2810,146 @@ msgstr ""
 msgid "Beleg"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:40
+#: templates/admin/reisen-seite/abschnitt-fahrtkosten.php:42
 #: admin/js/app/app.js:1767
 msgid "Keine Fahrten erfasst."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-spesen.php:39
+#: templates/admin/reisen-seite/abschnitt-spesen.php:41
 #: admin/js/app/app.js:1810
 msgid "Keine Spesen erfasst."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:20
-#: templates/admin/reisen-seite/detail.php:73
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:22
+#: templates/admin/reisen-seite/detail.php:75
 #: admin/js/app/app.js:1788
 #: admin/js/app/app.js:1873
 msgid "Übernachtungen"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:26
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:43
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:28
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:45
 #: admin/js/app/app.js:1798
 msgid "Anreise"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:27
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:44
-#: templates/admin/reisen-seite/positions-formular.php:114
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:29
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:46
+#: templates/admin/reisen-seite/positions-formular.php:116
 #: admin/js/app/app.js:1135
 #: admin/js/app/app.js:1799
 msgid "Nächte"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:28
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:45
-#: templates/admin/reisen-seite/positions-formular.php:118
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:30
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:47
+#: templates/admin/reisen-seite/positions-formular.php:120
 #: admin/js/app/app.js:1136
 #: admin/js/app/app.js:1800
 msgid "Unterkunft"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:29
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:46
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:31
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:48
 msgid "Frühstück inkl."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:39
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:41
 #: admin/js/app/app.js:1790
 msgid "Keine Übernachtungen erfasst."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:46
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:48
 msgid "ja"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:46
+#: templates/admin/reisen-seite/abschnitt-uebernachtungen.php:48
 msgid "nein"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:23
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:25
 msgid "Die Tage ergeben sich aus dem Reisezeitraum. Bitte markieren, welche Mahlzeiten gestellt wurden (z. B. Frühstück im Hotelpreis, Essen beim Kunden)."
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:33
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:46
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:35
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:48
 msgid "Tagesart"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:34
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:52
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:36
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:54
 #: admin/js/app/app.js:1378
 #: admin/js/app/app.js:1395
 msgid "Pauschale"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:38
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:62
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:40
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:64
 #: admin/js/app/app.js:1380
 #: admin/js/app/app.js:1412
 msgid "Kürzung"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:49
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:51
 msgid "nicht mehr als 8 Stunden – keine Pauschale"
 msgstr ""
 
-#: templates/admin/reisen-seite/abschnitt-verpflegung.php:69
+#: templates/admin/reisen-seite/abschnitt-verpflegung.php:71
 #: admin/js/app/app.js:1422
 msgid "Mahlzeiten speichern"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:22
+#: templates/admin/reisen-seite/dashboard.php:24
 #: admin/js/app/app.js:504
 msgid "Meine Entwürfe"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:22
+#: templates/admin/reisen-seite/dashboard.php:24
 #: admin/js/app/app.js:504
 msgid "noch nicht eingereicht"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:23
+#: templates/admin/reisen-seite/dashboard.php:25
 #: admin/js/app/app.js:505
 msgid "Meine eingereichten Reisen"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:23
+#: templates/admin/reisen-seite/dashboard.php:25
 #: admin/js/app/app.js:505
 msgid "warten auf Genehmigung"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:24
+#: templates/admin/reisen-seite/dashboard.php:26
 #: admin/js/app/app.js:506
 msgid "offene Anträge"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:25
+#: templates/admin/reisen-seite/dashboard.php:27
 #: admin/js/app/app.js:507
 msgid "genehmigt, noch nicht ausgezahlt"
 msgstr ""
 
 #. translators: %d: Jahr.
-#: templates/admin/reisen-seite/dashboard.php:27
+#: templates/admin/reisen-seite/dashboard.php:29
 #: admin/js/app/app.js:502
 #, js-format,php-format
 msgid "Erstattet %d"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:27
+#: templates/admin/reisen-seite/dashboard.php:29
 #: admin/js/app/app.js:508
 msgid "alle sichtbaren Reisen"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:27
+#: templates/admin/reisen-seite/dashboard.php:29
 #: admin/js/app/app.js:508
 msgid "deine Reisen"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:63
-#: templates/admin/uebersicht/archivjahre.php:21
-#: templates/admin/uebersicht/filterformular.php:29
-#: templates/admin/uebersicht/jahresabschluss.php:21
+#: templates/admin/reisen-seite/dashboard.php:65
+#: templates/admin/uebersicht/archivjahre.php:23
+#: templates/admin/uebersicht/filterformular.php:31
+#: templates/admin/uebersicht/jahresabschluss.php:23
 #: admin/js/app/app.js:522
 #: admin/js/app/app.js:785
 #: admin/js/app/app.js:866
@@ -2959,12 +2959,12 @@ msgstr ""
 msgid "Jahr"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:69
+#: templates/admin/reisen-seite/dashboard.php:71
 msgid "Anzeigen"
 msgstr ""
 
 #. translators: 1: Anzahl Reisen, 2: Kreis der Reisen.
-#: templates/admin/reisen-seite/dashboard.php:86
+#: templates/admin/reisen-seite/dashboard.php:88
 #: admin/js/app/app.js:546
 #, js-format,php-format
 msgid "%1$s Reise, %2$s"
@@ -2972,491 +2972,491 @@ msgid_plural "%1$s Reisen, %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/reisen-seite/dashboard.php:93
+#: templates/admin/reisen-seite/dashboard.php:95
 #: admin/js/app/app.js:549
 msgid "Zur Liste"
 msgstr ""
 
 #. translators: %d: Jahr.
-#: templates/admin/reisen-seite/dashboard.php:105
+#: templates/admin/reisen-seite/dashboard.php:107
 #: admin/js/app/app.js:511
 #, js-format,php-format
 msgid "Erstattet je Monat %d"
 msgstr ""
 
 #. translators: %d: Jahr.
-#: templates/admin/reisen-seite/dashboard.php:114
+#: templates/admin/reisen-seite/dashboard.php:116
 #: admin/js/app/app.js:562
 #, js-format,php-format
 msgid "Im Jahr %d wurde noch keine Reise erstattet."
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:118
+#: templates/admin/reisen-seite/dashboard.php:120
 #: admin/js/app/app.js:566
 msgid "Nach Datum der Erstattung, archivierte Reisen eingeschlossen."
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:147
+#: templates/admin/reisen-seite/dashboard.php:149
 #: admin/js/app/app.js:571
 msgid "Als Tabelle anzeigen"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:149
+#: templates/admin/reisen-seite/dashboard.php:151
 #: admin/js/app/app.js:575
 msgid "Monat"
 msgstr ""
 
 #. translators: %d: Jahr.
-#: templates/admin/reisen-seite/dashboard.php:165
+#: templates/admin/reisen-seite/dashboard.php:167
 #: admin/js/app/app.js:585
 #, js-format,php-format
 msgid "Nach Kostenart %d"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:170
+#: templates/admin/reisen-seite/dashboard.php:172
 #: admin/js/app/app.js:587
 msgid "Keine Beträge."
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:196
+#: templates/admin/reisen-seite/dashboard.php:198
 #: admin/js/app/app.js:625
 msgid "Letzte Aktivitäten"
 msgstr ""
 
-#: templates/admin/reisen-seite/dashboard.php:198
+#: templates/admin/reisen-seite/dashboard.php:200
 #: admin/js/app/app.js:627
 msgid "Noch keine Statuswechsel."
 msgstr ""
 
 #. translators: 1: Benutzer, 2: Zeitspanne (z. B. „3 Stunden“).
-#: templates/admin/reisen-seite/dashboard.php:219
+#: templates/admin/reisen-seite/dashboard.php:221
 #, php-format
 msgid "%1$s · vor %2$s"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:30
+#: templates/admin/reisen-seite/detail.php:32
 #: admin/js/app/app.js:1733
 msgid "Reisedaten"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:38
+#: templates/admin/reisen-seite/detail.php:40
 #: admin/js/app/app.js:1707
 msgid "Dauer"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:40
+#: templates/admin/reisen-seite/detail.php:42
 #: admin/js/app/app.js:1708
 msgid "Erfasst von"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:46
+#: templates/admin/reisen-seite/detail.php:48
 msgid "Entschieden"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:49
+#: templates/admin/reisen-seite/detail.php:51
 #: admin/js/app/app.js:1711
 msgid "Ablehnungsgrund"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:56
+#: templates/admin/reisen-seite/detail.php:58
 #: admin/js/app/app.js:1714
 msgid "Archiviert"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:59
-#: templates/admin/reisen-seite/detail.php:133
-#: templates/admin/reisen-seite/formular.php:52
+#: templates/admin/reisen-seite/detail.php:61
+#: templates/admin/reisen-seite/detail.php:135
+#: templates/admin/reisen-seite/formular.php:54
 #: admin/js/app/app.js:1070
 #: admin/js/app/app.js:1661
 #: admin/js/app/app.js:1715
 msgid "Bemerkung"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:76
-#: templates/admin/reisen-seite/pruef-tabelle.php:69
+#: templates/admin/reisen-seite/detail.php:78
+#: templates/admin/reisen-seite/pruef-tabelle.php:71
 #: admin/js/app/app.js:1757
 msgid "Gesamt"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:83
+#: templates/admin/reisen-seite/detail.php:85
 #: admin/js/app/app.js:1614
 msgid "PDF herunterladen"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:85
+#: templates/admin/reisen-seite/detail.php:87
 #: admin/js/app/app.js:1615
 msgid "Kopfdaten bearbeiten"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:89
+#: templates/admin/reisen-seite/detail.php:91
 #: admin/js/app/app.js:1598
 #: admin/js/app/app.js:1616
 msgid "Einreichen"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:89
+#: templates/admin/reisen-seite/detail.php:91
 msgid "Reise jetzt einreichen? Danach ist keine Bearbeitung mehr möglich, bis du sie zurückziehst."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:92
+#: templates/admin/reisen-seite/detail.php:94
 #: admin/js/app/app.js:1599
 #: admin/js/app/app.js:1617
 msgid "Zurückziehen"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:92
+#: templates/admin/reisen-seite/detail.php:94
 msgid "Reise zurückziehen und wieder als Entwurf bearbeiten?"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:95
+#: templates/admin/reisen-seite/detail.php:97
 #: admin/js/app/app.js:1601
 msgid "Reise löschen"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:95
+#: templates/admin/reisen-seite/detail.php:97
 msgid "Reise samt allen Positionen und Belegen löschen? Ein Reisekosten-Admin kann sie 30 Tage lang aus dem Papierkorb wiederherstellen."
 msgstr ""
 
 #. translators: %s: Gesamtbetrag.
-#: templates/admin/reisen-seite/detail.php:102
+#: templates/admin/reisen-seite/detail.php:104
 #, php-format
 msgid "Genehmigen (%s)"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:104
+#: templates/admin/reisen-seite/detail.php:106
 msgid "Reise genehmigen? Danach kann sie nicht mehr geändert werden."
 msgstr ""
 
 #. translators: %s: Gesamtbetrag.
-#: templates/admin/reisen-seite/detail.php:113
+#: templates/admin/reisen-seite/detail.php:115
 #, php-format
 msgid "Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:119
+#: templates/admin/reisen-seite/detail.php:121
 #: admin/js/app/app.js:1649
 msgid "Erstatten"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:125
+#: templates/admin/reisen-seite/detail.php:127
 #: admin/js/app/app.js:1657
 msgid "– bitte wählen –"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:136
+#: templates/admin/reisen-seite/detail.php:138
 msgid "Optional, z. B. Buchungsreferenz oder Quittungsnummer. Bei „Sonstiges“ Pflicht."
 msgstr ""
 
 #. translators: %s: Gesamtbetrag.
-#: templates/admin/reisen-seite/detail.php:143
+#: templates/admin/reisen-seite/detail.php:145
 #, php-format
 msgid "Als erstattet markieren (%s)"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:151
+#: templates/admin/reisen-seite/detail.php:153
 #: admin/js/app/app.js:1619
 msgid "Ablehnen …"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:158
+#: templates/admin/reisen-seite/detail.php:160
 msgid "Begründung (wird dem Antragsteller angezeigt)"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:160
+#: templates/admin/reisen-seite/detail.php:162
 msgid "Eine Ablehnung ist endgültig. Soll nur etwas korrigiert werden, besser mit dem Antragsteller sprechen – er kann die Reise zurückziehen und neu einreichen."
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:161
+#: templates/admin/reisen-seite/detail.php:163
 msgid "Reise endgültig ablehnen?"
 msgstr ""
 
-#: templates/admin/reisen-seite/detail.php:161
+#: templates/admin/reisen-seite/detail.php:163
 msgid "Endgültig ablehnen"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:30
+#: templates/admin/reisen-seite/formular.php:32
 #: admin/js/app/app.js:1056
 msgid "z. B. Wettkampf, Lehrgang, Tagung"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:39
+#: templates/admin/reisen-seite/formular.php:41
 msgid "Optional. Mehrere Namen durch Komma trennen."
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:44
+#: templates/admin/reisen-seite/formular.php:46
 msgid "Abfahrt von Wohnung oder erster Tätigkeitsstätte."
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:56
+#: templates/admin/reisen-seite/formular.php:58
 msgid "Änderungen speichern"
 msgstr ""
 
-#: templates/admin/reisen-seite/formular.php:56
+#: templates/admin/reisen-seite/formular.php:58
 #: admin/js/app/app.js:1076
 msgid "Reise anlegen"
 msgstr ""
 
-#: templates/admin/reisen-seite/liste.php:39
+#: templates/admin/reisen-seite/liste.php:41
 #: admin/js/app/app.js:665
 msgid "Noch keine Reisen erfasst."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:30
+#: templates/admin/reisen-seite/positions-formular.php:32
 msgid "Anreisedatum"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:33
+#: templates/admin/reisen-seite/positions-formular.php:35
 msgid "Darf auch vor Reisebeginn oder nach Reiseende liegen (z. B. vorab bezahltes Startgeld)."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:42
+#: templates/admin/reisen-seite/positions-formular.php:44
 msgid "Sonstige (Bezeichnung und Betrag frei)"
 msgstr ""
 
 #. translators: 1: Name der Spesenart, 2: Einzelpreis.
-#: templates/admin/reisen-seite/positions-formular.php:47
+#: templates/admin/reisen-seite/positions-formular.php:49
 #, php-format
 msgid "%1$s (%2$s € je Einheit)"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:53
+#: templates/admin/reisen-seite/positions-formular.php:55
 msgid "Vordefinierte Spesenarten mit Einzelpreis lassen sich unter Reisekosten → Einstellungen anlegen."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:58
+#: templates/admin/reisen-seite/positions-formular.php:60
 #: admin/js/app/app.js:1167
 msgid "Bezeichnung"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:59
+#: templates/admin/reisen-seite/positions-formular.php:61
 #: admin/js/app/app.js:1167
 msgid "z. B. Startgeld"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:62
+#: templates/admin/reisen-seite/positions-formular.php:64
 #: admin/js/app/app.js:1159
 msgid "Menge"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:65
+#: templates/admin/reisen-seite/positions-formular.php:67
 msgid "Der Betrag ist Menge × Einzelpreis und wird beim Speichern berechnet."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:68
-#: templates/admin/reisen-seite/positions-formular.php:108
-#: templates/admin/reisen-seite/positions-formular.php:122
+#: templates/admin/reisen-seite/positions-formular.php:70
+#: templates/admin/reisen-seite/positions-formular.php:110
+#: templates/admin/reisen-seite/positions-formular.php:124
 #: admin/js/app/app.js:1131
 #: admin/js/app/app.js:1137
 #: admin/js/app/app.js:1168
 msgid "Betrag (€)"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:86
+#: templates/admin/reisen-seite/positions-formular.php:88
 #: admin/js/app/app.js:1122
 msgid "z. B. Linz – München"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:89
+#: templates/admin/reisen-seite/positions-formular.php:91
 #: admin/js/app/app.js:1126
 msgid "Kilometer"
 msgstr ""
 
 #. translators: Marker {km}, {satz}, {betrag} werden von reisen.js ersetzt – bitte unverändert lassen.
-#: templates/admin/reisen-seite/positions-formular.php:92
+#: templates/admin/reisen-seite/positions-formular.php:94
 msgid "{km} km × {satz} €/km = {betrag} €"
 msgstr ""
 
 #. translators: Marker {km}, {satz}, {betrag} werden von reisen.js ersetzt – bitte unverändert lassen.
-#: templates/admin/reisen-seite/positions-formular.php:92
+#: templates/admin/reisen-seite/positions-formular.php:94
 msgid "Betrag berechnen"
 msgstr ""
 
 #. translators: 1: Satz Pkw, 2: Satz Motorrad.
-#: templates/admin/reisen-seite/positions-formular.php:99
+#: templates/admin/reisen-seite/positions-formular.php:101
 #, php-format
 msgid "Nur bei Privatfahrzeug: Betrag = Kilometer × Satz (Pkw %1$s €/km, Motorrad %2$s €/km)."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:110
+#: templates/admin/reisen-seite/positions-formular.php:112
 msgid "Bei Bahn, Flug, Taxi usw.: Betrag laut Beleg. Bei Privatfahrzeug wird der Betrag beim Speichern immer aus Kilometern × Satz berechnet."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:127
+#: templates/admin/reisen-seite/positions-formular.php:129
 msgid "im Preis enthalten"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:128
+#: templates/admin/reisen-seite/positions-formular.php:130
 msgid "Dann bitte das Frühstück zusätzlich im Abschnitt Verpflegung als gestellt markieren."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:136
+#: templates/admin/reisen-seite/positions-formular.php:138
 #: admin/js/app/app.js:1179
 msgid "– kein Beleg –"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:144
+#: templates/admin/reisen-seite/positions-formular.php:146
 msgid "Optional – Spesen brauchen keinen Beleg."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:147
+#: templates/admin/reisen-seite/positions-formular.php:149
 msgid "Belege zuerst unten im Abschnitt „Belege“ hochladen."
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:152
+#: templates/admin/reisen-seite/positions-formular.php:154
 msgid "Position speichern"
 msgstr ""
 
-#: templates/admin/reisen-seite/positions-formular.php:152
+#: templates/admin/reisen-seite/positions-formular.php:154
 msgid "Hinzufügen"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:28
+#: templates/admin/ueber-seite/seite-ausgeben.php:30
 msgid "Erfassung und Abrechnung von Reisekosten nach deutschem Reisekostenrecht: vom Antrag über Genehmigung und Erstattung bis zum Jahresabschluss, für mehrere Mandanten in einer Installation."
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:34
+#: templates/admin/ueber-seite/seite-ausgeben.php:36
 msgid "So läuft eine Reise"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:36
+#: templates/admin/ueber-seite/seite-ausgeben.php:38
 msgid "Reise anlegen, Fahrten, Übernachtungen, Spesen und Belege erfassen"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:37
+#: templates/admin/ueber-seite/seite-ausgeben.php:39
 msgid "gesperrt, bis sie genehmigt oder zurückgezogen wird"
 msgstr ""
 
 #. translators: %s: Status „Abgelehnt“.
-#: templates/admin/ueber-seite/seite-ausgeben.php:42
+#: templates/admin/ueber-seite/seite-ausgeben.php:44
 #, php-format
 msgid "von einer anderen Person geprüft, sonst %s (endgültig, mit Begründung)"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:47
+#: templates/admin/ueber-seite/seite-ausgeben.php:49
 msgid "ausgezahlt, mit Zahlungsweg"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:48
+#: templates/admin/ueber-seite/seite-ausgeben.php:50
 msgid "nach dem Jahresabschluss schreibgeschützt"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:54
+#: templates/admin/ueber-seite/seite-ausgeben.php:56
 msgid "Eckdaten"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:62
+#: templates/admin/ueber-seite/seite-ausgeben.php:64
 msgid "(öffnet in neuem Tab)"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:68
+#: templates/admin/ueber-seite/seite-ausgeben.php:70
 msgid "Leistungen"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:84
+#: templates/admin/ueber-seite/seite-ausgeben.php:86
 msgid "Rollen je Mandant"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:90
+#: templates/admin/ueber-seite/seite-ausgeben.php:92
 msgid "Niemand genehmigt oder erstattet die eigene Reise (Vier-Augen-Prinzip), außer dem Supervisor. Das wird protokolliert und im PDF vermerkt."
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: templates/admin/ueber-seite/seite-ausgeben.php:98
+#: templates/admin/ueber-seite/seite-ausgeben.php:100
 #, php-format
 msgid "Deine Rechte in „%s“"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:107
+#: templates/admin/ueber-seite/seite-ausgeben.php:109
 msgid "(ja)"
 msgstr ""
 
-#: templates/admin/ueber-seite/seite-ausgeben.php:107
+#: templates/admin/ueber-seite/seite-ausgeben.php:109
 msgid "(nein)"
 msgstr ""
 
 #. translators: %s: Versionsnummer.
-#: templates/admin/ueber-seite/seite-ausgeben.php:120
+#: templates/admin/ueber-seite/seite-ausgeben.php:122
 #, php-format
 msgid "Neu in Version %s"
 msgstr ""
 
-#: templates/admin/uebersicht/archivjahre.php:24
+#: templates/admin/uebersicht/archivjahre.php:26
 #: admin/js/app/app.js:910
 #: admin/js/app/app.js:924
 msgid "Zuletzt archiviert"
 msgstr ""
 
 #. translators: 1: Jahr, 2: Anzahl Reisen.
-#: templates/admin/uebersicht/archivjahre.php:39
+#: templates/admin/uebersicht/archivjahre.php:41
 #: admin/js/app/app.js:829
 #, js-format,php-format
 msgid "Archivjahr %1$d wieder öffnen? %2$d Reise(n) erscheinen dann wieder in der Übersicht und den Arbeitslisten."
 msgstr ""
 
-#: templates/admin/uebersicht/archivjahre.php:46
+#: templates/admin/uebersicht/archivjahre.php:48
 #: admin/js/app/app.js:832
 #: admin/js/app/app.js:929
 msgid "Wieder öffnen"
 msgstr ""
 
-#: templates/admin/uebersicht/ergebnis.php:32
+#: templates/admin/uebersicht/ergebnis.php:34
 #: admin/js/app/app.js:812
 msgid "Keine Reisen gefunden."
 msgstr ""
 
-#: templates/admin/uebersicht/filterformular.php:31
+#: templates/admin/uebersicht/filterformular.php:33
 #: admin/js/app/app.js:786
 msgid "Jahr: alle"
 msgstr ""
 
-#: templates/admin/uebersicht/filterformular.php:39
+#: templates/admin/uebersicht/filterformular.php:41
 #: admin/js/app/app.js:792
 msgid "Antragsteller: alle"
 msgstr ""
 
-#: templates/admin/uebersicht/jahresabschluss.php:22
+#: templates/admin/uebersicht/jahresabschluss.php:24
 msgid "Abgeschlossen"
 msgstr ""
 
-#: templates/admin/uebersicht/jahresabschluss.php:24
+#: templates/admin/uebersicht/jahresabschluss.php:26
 #: admin/js/app/app.js:868
 #: admin/js/app/app.js:882
 msgid "Noch offen"
 msgstr ""
 
 #. translators: 1: Anzahl Reisen, 2: Jahr.
-#: templates/admin/uebersicht/jahresabschluss.php:32
+#: templates/admin/uebersicht/jahresabschluss.php:34
 #, php-format
 msgid "%1$d abgeschlossene Reise(n) des Jahres %2$d archivieren? Sie sind danach schreibgeschützt und erscheinen nur noch im Archiv."
 msgstr ""
 
 #. translators: %d: Anzahl offener Reisen.
-#: templates/admin/uebersicht/jahresabschluss.php:35
+#: templates/admin/uebersicht/jahresabschluss.php:37
 #, php-format
 msgid "%d Reise(n) dieses Jahres sind noch offen und werden nicht archiviert."
 msgstr ""
 
-#: templates/admin/uebersicht/jahresabschluss.php:38
+#: templates/admin/uebersicht/jahresabschluss.php:40
 msgid "Achtung: Das Jahr ist noch nicht zu Ende."
 msgstr ""
 
 #. translators: %d: Jahr.
-#: templates/admin/uebersicht/jahresabschluss.php:53
+#: templates/admin/uebersicht/jahresabschluss.php:55
 #, php-format
 msgid "Jahr %d archivieren"
 msgstr ""
 
 #. translators: %s: Anzeigename des Empfängers.
-#: templates/mail/status.php:37
+#: templates/mail/status.php:39
 #, php-format
 msgid "Hallo %s,"
 msgstr ""
 
-#: templates/mail/status.php:60
+#: templates/mail/status.php:62
 msgid "Funktioniert der Button nicht, kopiere diesen Link in den Browser:"
 msgstr ""
 
-#: templates/mail/status.php:66
+#: templates/mail/status.php:68
 msgid "Diese E-Mail wurde automatisch versendet."
 msgstr ""
 

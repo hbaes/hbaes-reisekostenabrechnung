@@ -190,7 +190,7 @@ final class Log {
 		$mandanten = empty( $mandanten ) ? array( -1 ) : array_map( 'intval', $mandanten );
 		$liste     = implode( ', ', array_fill( 0, count( $mandanten ), '%d' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterliste ist fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Platzhalterliste ist fest.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i WHERE mandant_id IN ( $liste ) ORDER BY zeitpunkt DESC, id DESC LIMIT %d",
@@ -233,7 +233,7 @@ final class Log {
 		$pro_seite = max( 1, $pro_seite );
 		$versatz   = ( max( 1, $seite ) - 1 ) * $pro_seite;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Bedingungen bestehen nur aus festen Teilen mit Platzhaltern.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Bedingungen bestehen nur aus festen Teilen mit Platzhaltern.
 		$anzahl    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE $where", array_merge( array( $tabelle ), $werte ) ) );
 		$eintraege = $wpdb->get_results(
 			$wpdb->prepare(
@@ -261,7 +261,7 @@ final class Log {
 		$mandanten = empty( $mandanten ) ? array( -1 ) : array_map( 'intval', $mandanten );
 		$liste     = implode( ', ', array_fill( 0, count( $mandanten ), '%d' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Platzhalterliste ist fest.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Platzhalterliste ist fest.
 		$bereiche = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT DISTINCT bereich FROM %i WHERE mandant_id IN ( $liste ) ORDER BY bereich",

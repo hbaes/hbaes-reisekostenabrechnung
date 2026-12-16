@@ -163,8 +163,8 @@ final class MandantService {
 		delete_option( Zuordnungen::option( $id ) );
 		foreach ( get_users(
 			array(
-				'meta_key'   => Kontext::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- Nur beim Löschen eines Mandanten.
-				'meta_value' => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value
+				'meta_key'   => Kontext::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Nur beim Löschen eines Mandanten.
+				'meta_value' => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 				'fields'     => 'ID',
 			)
 		) as $uid ) {

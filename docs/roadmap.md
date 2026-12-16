@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 3.0.0.
+Stand: Version 3.0.1.
 
 ## Erledigt
 
@@ -204,6 +204,12 @@ Stand: Version 3.0.0.
 - [x] Filter in „Benutzer und Rollen“, absoluter Backup-Pfad je Mandant
 - [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
 - [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
+
+### 3.0.1 – Plugin Check und wordpress.org
+
+- [x] Englische `readme.txt` mit den Pflichtfeldern von wordpress.org
+- [x] Belege über `wp_handle_upload()` statt `move_uploaded_file()`
+- [x] `composer.json` im Paket, Hinweise an den Fehlalarmen von Plugin Check
 
 ### 3.0.0 – Modernes Backend, Etappe 4: neue Oberfläche
 

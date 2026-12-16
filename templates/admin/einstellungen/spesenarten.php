@@ -10,6 +10,8 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Vorlage wird in einer Methode eingebunden, die Variablen sind lokal.
+
 use Hbaes\Reisekosten\Reisen\Spesenarten;
 
 // Direkten Aufruf der Datei verhindern.
