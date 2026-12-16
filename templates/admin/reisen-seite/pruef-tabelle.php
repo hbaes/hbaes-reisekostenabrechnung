@@ -46,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		?>
 		<tr>
 			<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
-			<td><strong><a href="<?php echo esc_url( $this->url( array( 'aktion' => 'ansehen', 'reise' => $reise->id, 'von' => $von ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+			<td><strong><a href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'ansehen', 'reise' => $reise->id, 'von' => $von ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
 			<td><?php echo esc_html( $reise->reiseziel ); ?></td>
 			<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
 			<td><?php echo esc_html( empty( $reise->$feld ) ? '–' : mysql2date( 'd.m.Y H:i', $reise->$feld ) ); ?></td>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“ und „Reisekosten: Meine Reisen“: Registrierung, Rechteprüfung,
+ * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“ und „Genehmigung“: Registrierung, Rechteprüfung,
  * Umleitung der Formulare zurück ins Frontend und kompletter Ablauf über HTTP.
  *
  * @package HbaesReisekosten
@@ -260,5 +260,115 @@ foreach ( array( 'https://example.com/boese/', admin_url( 'users.php' ) ) as $bo
 	);
 	$t( 'Fremdes Rücksprungziel ignoriert (' . $boese . ')', str_starts_with( $ziel( $r ), admin_url( 'admin.php' ) ) && ! str_contains( $ziel( $r ), 'example.com' ), $ziel( $r ) );
 }
+
+// 9. Block „Genehmigung“.
+$genehmigung = $registry->get_registered( 'hbaes-reisekosten/genehmigung' );
+$t( 'Genehmigung: registriert, dynamisch, mit Mandant-Attribut', null !== $genehmigung && $genehmigung->is_dynamic() && isset( $genehmigung->attributes['mandant'] ) );
+
+$genehmiger = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_genehmiger',
+		'user_pass'  => wp_generate_password(),
+		'role'       => 'hbaes_rk_genehmiger',
+	)
+);
+
+wp_set_current_user( 0 );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/genehmigung /-->' );
+$t( 'Genehmigung ohne Anmeldung: Anmelde-Link, keine Liste', str_contains( $html, 'wp-login.php' ) && str_contains( $html, 'Reisen zu genehmigen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $nutzer );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/genehmigung /-->' );
+$t( 'Genehmigung als Nutzer: „Keine Berechtigung“, keine Liste', str_contains( $html, 'keine Reisen genehmigen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $genehmiger );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/genehmigung {"mandant":999999} /-->' );
+$t( 'Genehmigung mit unbekanntem Mandanten: „Keine Berechtigung“', str_contains( $html, 'Keine Berechtigung' ) && ! str_contains( $html, '<table' ) );
+
+// Eigene eingereichte Reise des Genehmigers (darf er nicht genehmigen, also auch nicht im Block sehen).
+$eigene = rk( ReiseService::class )->anlegen(
+	array(
+		'zweck'     => 'RKTEST Block eigene',
+		'reiseziel' => 'Salzburg',
+		'beginn'    => '2026-10-20T08:00',
+		'ende'      => '2026-10-20T18:00',
+	),
+	$genehmiger
+);
+rk( ReiseService::class )->status_wechseln( $eigene, 'eingereicht', $genehmiger );
+
+// Die Reise des Nutzers muss eingereicht sein (Abschnitt 8 schaltet den Status hin und her).
+if ( 'eingereicht' !== $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $wpdb->prefix . 'hbaes_rk_reisen', $id ) ) ) {
+	rk( ReiseService::class )->status_wechseln( $id, 'eingereicht', $nutzer );
+}
+wp_set_current_user( 0 );
+
+$seite_genehmigung = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Genehmigung',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:hbaes-reisekosten/genehmigung /-->',
+	)
+);
+$url_genehmigung   = get_permalink( $seite_genehmigung );
+$keks_g            = $cookies( $genehmiger );
+$post_g            = fn( array $felder ) => wp_remote_post(
+	admin_url( 'admin-post.php' ),
+	array(
+		'cookies'     => $keks_g,
+		'redirection' => 0,
+		'timeout'     => 30,
+		'body'        => $felder,
+	)
+);
+$status_von        = fn( int $reise ) => $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $wpdb->prefix . 'hbaes_rk_reisen', $reise ) );
+$detail_g          = ReisenSeite::frontend_url( $url_genehmigung, array( 'aktion' => 'ansehen', 'reise' => $id ) );
+
+$r = $get( $url_genehmigung, $keks );
+$t( 'Seite „Genehmigung“ als Nutzer: „Keine Berechtigung“', str_contains( $body( $r ), 'keine Reisen genehmigen' ) && ! str_contains( $body( $r ), 'RKTEST Block' ) );
+
+$html = $body( $get( $url_genehmigung, $keks_g ) );
+$t( 'Liste: eingereichte Reise mit Link auf die Detailansicht der Seite', str_contains( $html, 'Reisen genehmigen' ) && str_contains( $html, esc_url( $detail_g ) ) && ! str_contains( $html, 'page=hbaes-reisekosten&amp;aktion' ) );
+$t( 'Liste: keine eigene, keine fremde Entwurfsreise', ! str_contains( $html, 'RKTEST Block eigene' ) && ! str_contains( $html, 'RKTEST Block fremd' ) );
+$t( 'Liste: Reiter „Erledigt“ im Frontend', str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_genehmigung, array( 'reiter' => 'erledigt' ) ) ) ) );
+
+$html = $body( $get( $detail_g, $keks_g ) );
+$t( 'Detail: Genehmigen und Ablehnen mit Rücksprungfeld', str_contains( $html, 'value="genehmigt"' ) && str_contains( $html, 'value="abgelehnt"' ) && str_contains( $html, 'name="rk_ziel" value="' . esc_url( $url_genehmigung ) . '"' ) );
+$t( 'Detail: keine Bearbeitung, Zurück-Link auf die Liste', ! str_contains( $html, 'value="hbaes_rk_position_speichern"' ) && ! str_contains( $html, 'rk_aktion=bearbeiten' ) && str_contains( $html, 'Linz – Wien' ) );
+
+foreach ( array( 'eigene' => $eigene, 'fremder Entwurf' => $fremd ) as $art => $reise_id ) {
+	$html = $body( $get( ReisenSeite::frontend_url( $url_genehmigung, array( 'aktion' => 'ansehen', 'reise' => $reise_id ) ), $keks_g ) );
+	$t( 'Detail im Block nicht sichtbar: ' . $art, str_contains( $html, 'keine Berechtigung' ) && ! str_contains( $html, 'value="genehmigt"' ) );
+}
+$html = $body( $get( ReisenSeite::frontend_url( $url_genehmigung, array( 'aktion' => 'bearbeiten', 'reise' => $id ) ), $keks_g ) );
+$t( 'Andere Aktion im Block → Liste', str_contains( $html, 'Reisen genehmigen' ) && ! str_contains( $html, 'value="hbaes_rk_reise_speichern"' ) );
+
+$html = $body( $get( $detail_g, $keks_g ) );
+$r    = $post_g(
+	array(
+		'action'   => 'hbaes_rk_status',
+		'_wpnonce' => $nonce( $html, 'hbaes_rk_status', 'value="abgelehnt"' ),
+		'rk_ziel'  => $url_genehmigung,
+		'reise_id' => $id,
+		'neu'      => 'abgelehnt',
+		'grund'    => '',
+	)
+);
+$t( 'Ablehnen ohne Grund → zurück auf die Detailansicht im Block', 'eingereicht' === $status_von( $id ) && str_starts_with( $ziel( $r ), $url_genehmigung ) && str_contains( $ziel( $r ), 'rk_aktion=ansehen' ), $ziel( $r ) );
+
+$html = $body( $get( $ziel( $r ), $keks_g ) );
+$r    = $post_g(
+	array(
+		'action'   => 'hbaes_rk_status',
+		'_wpnonce' => $nonce( $html, 'hbaes_rk_status', 'value="genehmigt"' ),
+		'rk_ziel'  => $url_genehmigung,
+		'reise_id' => $id,
+		'neu'      => 'genehmigt',
+	)
+);
+$t( 'Genehmigen im Block → genehmigt, zurück auf die Liste', 'genehmigt' === $status_von( $id ) && strtok( $ziel( $r ), '#' ) === $url_genehmigung, $ziel( $r ) );
+$html = $body( $get( $url_genehmigung, $keks_g ) );
+$t( 'Liste: Erfolgsmeldung, Reise nicht mehr offen', str_contains( $html, 'genehmigt.' ) && ! str_contains( $html, esc_url( $detail_g ) ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_genehmigung, array( 'reiter' => 'erledigt' ) ), $keks_g ) );
+$t( 'Reiter „Erledigt“: genehmigte Reise mit Status', str_contains( $html, esc_url( $detail_g ) ) && str_contains( $html, 'Genehmigt' ) );
 
 echo PHP_EOL . ( 0 === $fehler ? 'Alle Prüfungen bestanden' : $fehler . ' FEHLER' ) . PHP_EOL;

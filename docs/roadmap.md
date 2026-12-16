@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.0.0.
+Stand: Version 2.1.0.
 
 ## Erledigt
 
@@ -156,6 +156,13 @@ Stand: Version 2.0.0.
 - [x] Aktiver Mandant je Benutzer mit Umschalter; Mandantenauswahl in den Blöcken „Erfassung“ und „Meine Reisen“
 - [x] Test `tests/test_mandanten.php`
 
+### 2.1.0 – Block „Genehmigung“
+
+- [x] Gutenberg-Block „Reisekosten: Genehmigung“ mit Rechteprüfung (`hbaes_rk_genehmigen` im Mandanten des Blocks) und Mandantenauswahl
+- [x] Liste „Reisen genehmigen“ mit Reitern Offen/Erledigt, Detailansicht mit Genehmigen und Ablehnen im Frontend
+- [x] Nur Reisen des Block-Mandanten ab „eingereicht“, nicht archiviert; eigene nur für Supervisoren
+- [x] Test `tests/test_bloecke.php` erweitert
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -165,6 +172,11 @@ Stand: Version 2.0.0.
 - [x] `.gitignore` für lokale Claude-Code-Einstellungen
 
 ## Offen
+
+- [ ] Mandanten können aus allen Taxometrien kommen (manuelles Mapping, ..), oder manuell angelegt sein.
+- [ ] Modernes Backend
+- [ ] Gruppiere Gutenberg Blöcke unter "Reisekosten"
+
 
 ### Vor dem Livegang
 
@@ -185,7 +197,6 @@ Stand: Version 2.0.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Frontpage Gutenberg Block für Reisekostengenehmigung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung. Auswahl für welchen Mandant.

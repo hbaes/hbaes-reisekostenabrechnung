@@ -60,7 +60,13 @@ final class ReisenSeite {
 		'reise'  => 'rk_reise',
 		'typ'    => 'rk_typ',
 		'pos'    => 'rk_pos',
+		'reiter' => 'rk_reiter',
 	);
+
+	/**
+	 * Startansicht des Blocks „Genehmigung“ (Liste „Reisen genehmigen“ statt eigener Reisen).
+	 */
+	public const START_GENEHMIGEN = 'genehmigen';
 
 	/**
 	 * Verstecktes Formularfeld mit der Frontend-Seite, auf die ReisenAktionen nach dem POST zurückleitet.
@@ -71,6 +77,11 @@ final class ReisenSeite {
 	 * Adresse der Frontend-Seite, solange ein Block ausgegeben wird (null = Backend).
 	 */
 	private ?string $frontend = null;
+
+	/**
+	 * Im Block „Genehmigung“: Reisen anderer zum Genehmigen statt eigener Reisen.
+	 */
+	private bool $frontend_genehmigen = false;
 
 	/**
 	 * Abhängigkeiten kommen über den Container.
@@ -154,15 +165,18 @@ final class ReisenSeite {
 	}
 
 	/**
-	 * Ausgabe in einem Block (Frontend): dieselben Ansichten wie im Backend, aber nur eigene Reisen und mit Links auf die
-	 * Seite des Blocks. Rechte (angemeldet, hbaes_rk_erfassen) prüft der Aufrufer.
+	 * Ausgabe in einem Block (Frontend): dieselben Ansichten wie im Backend, mit Links auf die Seite des Blocks. Die Blöcke
+	 * „Erfassung“ und „Meine Reisen“ zeigen nur eigene Reisen, der Block „Genehmigung“ nur die Liste „Reisen genehmigen“
+	 * und deren Detailseiten. Rechte (angemeldet, hbaes_rk_erfassen bzw. hbaes_rk_genehmigen) prüft der Aufrufer.
 	 *
-	 * @param string $start   Ansicht ohne Parameter: liste (Block „Meine Reisen“) oder neu (Block „Erfassung“).
+	 * @param string $start   Ansicht ohne Parameter: liste (Block „Meine Reisen“), neu (Block „Erfassung“) oder
+	 *                        genehmigen (Block „Genehmigung“).
 	 * @param string $basis   Adresse der Seite mit dem Block (ohne rk_-Parameter).
 	 * @param int    $mandant Mandant des Blocks (0 = aktiver Mandant des Benutzers).
 	 */
 	public function frontend_ausgeben( string $start, string $basis, int $mandant = 0 ): void {
-		$this->frontend = $basis;
+		$this->frontend            = $basis;
+		$this->frontend_genehmigen = self::START_GENEHMIGEN === $start;
 		$this->kontext->vorgabe_setzen( $mandant > 0 ? $mandant : null );
 
 		try {
@@ -172,6 +186,16 @@ final class ReisenSeite {
 			$pos_id   = absint( $this->anfrage( 'pos' ) );
 
 			$this->meldungen_ausgeben();
+
+			// Block „Genehmigung“: nur Liste und Detailseite (Entscheiden), kein Erfassen oder Bearbeiten.
+			if ( $this->frontend_genehmigen ) {
+				if ( 'ansehen' === $aktion ) {
+					$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
+				} else {
+					$this->genehmigen_liste();
+				}
+				return;
+			}
 
 			if ( '' === $aktion ) {
 				$aktion = $start;
@@ -188,7 +212,8 @@ final class ReisenSeite {
 
 			$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
 		} finally {
-			$this->frontend = null;
+			$this->frontend            = null;
+			$this->frontend_genehmigen = false;
 			$this->kontext->vorgabe_setzen( null );
 		}
 	}
@@ -245,6 +270,16 @@ final class ReisenSeite {
 	public function seite_genehmigen(): void {
 		$this->darf_oder_sterben( Rollen::CAP_GENEHMIGEN );
 
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->genehmigen_liste();
+		echo '</div>';
+	}
+
+	/**
+	 * Liste „Reisen genehmigen“ mit Reitern (Backend-Seite und Block „Genehmigung“), im aktiven bzw. Block-Mandanten.
+	 */
+	private function genehmigen_liste(): void {
 		$erledigt = 'erledigt' === $this->reiter();
 		$uid      = get_current_user_id();
 		$mandant  = $this->mandant();
@@ -253,8 +288,6 @@ final class ReisenSeite {
 			? $this->reisen->nach_status( array( Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ), $ausser, 'entschieden_am', true, 200, $mandant )
 			: $this->reisen->nach_status( array( Status::EINGEREICHT ), $ausser, 'eingereicht_am', false, 200, $mandant );
 
-		echo '<div class="wrap">';
-		$this->meldungen_ausgeben();
 		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Reisen genehmigen', 'hbaes-reisekostenabrechnung' ), $mandant ) ) );
 		$this->reiter_ausgeben(
 			self::SLUG_GENEHMIGEN,
@@ -286,7 +319,6 @@ final class ReisenSeite {
 					'erstattung'  => false,
 				)
 		);
-		echo '</div>';
 	}
 
 	/**
@@ -366,15 +398,17 @@ final class ReisenSeite {
 		echo '<ul class="subsubsub">';
 		$teile = array();
 		foreach ( $reiter as $wert => $text ) {
-			$url     = add_query_arg(
-				array_filter(
-					array(
-						'page'   => $slug,
-						'reiter' => $wert,
-					)
-				),
-				admin_url( 'admin.php' )
-			);
+			$url     = null !== $this->frontend
+				? $this->seiten_url( array( 'reiter' => $wert ) )
+				: add_query_arg(
+					array_filter(
+						array(
+							'page'   => $slug,
+							'reiter' => $wert,
+						)
+					),
+					admin_url( 'admin.php' )
+				);
 			$teile[] = sprintf(
 				'<li><a href="%s"%s>%s</a>',
 				esc_url( $url ),
@@ -392,8 +426,7 @@ final class ReisenSeite {
 	 * @return string
 	 */
 	private function reiter(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
-		return isset( $_GET['reiter'] ) ? sanitize_key( wp_unslash( $_GET['reiter'] ) ) : '';
+		return sanitize_key( $this->anfrage( 'reiter' ) );
 	}
 
 	/**
@@ -688,8 +721,7 @@ final class ReisenSeite {
 			return null;
 		}
 
-		// Im Frontend nur eigene Reisen (Genehmigen und Erstatten laufen im Backend).
-		if ( ! $this->rechte->darf_ansehen( $reise, $uid ) || ( null !== $this->frontend && (int) $reise->benutzer_id !== $uid ) ) {
+		if ( ! $this->rechte->darf_ansehen( $reise, $uid ) || ! $this->im_block_sichtbar( $reise, $uid ) ) {
 			$this->fehler->zugriff_verweigert( 'Reise ansehen', $reise_id, $uid );
 			$this->hinweis( 'error', __( 'Du hast keine Berechtigung, diese Reise anzusehen.', 'hbaes-reisekostenabrechnung' ) );
 			$this->zurueck_link( $this->seiten_url() );
@@ -697,6 +729,32 @@ final class ReisenSeite {
 		}
 
 		return $reise;
+	}
+
+	/**
+	 * Zusätzliche Leseregel im Frontend (im Backend immer true). Die Blöcke „Erfassung“ und „Meine Reisen“ zeigen nur
+	 * eigene Reisen. Der Block „Genehmigung“ zeigt nur, was auch in seiner Liste stehen kann: Reisen des Block-Mandanten
+	 * ab „eingereicht“, nicht archiviert, mit Recht „genehmigen“ im Mandanten, eigene nur mit CAP_VIER_AUGEN_AUFHEBEN.
+	 *
+	 * @param object $reise Reise.
+	 * @param int    $uid   Benutzer.
+	 * @return bool
+	 */
+	private function im_block_sichtbar( object $reise, int $uid ): bool {
+		if ( null === $this->frontend ) {
+			return true;
+		}
+		if ( ! $this->frontend_genehmigen ) {
+			return (int) $reise->benutzer_id === $uid;
+		}
+
+		$mandant = Berechtigungen::mandant_von( $reise );
+
+		return $mandant === $this->mandant()
+			&& Status::ENTWURF !== $reise->status
+			&& ! Status::ist_archiviert( $reise )
+			&& $this->rechte->kann( $uid, Rollen::CAP_GENEHMIGEN, $mandant )
+			&& (int) $reise->benutzer_id !== $this->rechte->listen_ausschluss( $uid, $mandant );
 	}
 
 	/**
@@ -824,7 +882,7 @@ final class ReisenSeite {
 	/**
 	 * Wert eines Seitenparameters (im Frontend mit Präfix rk_, siehe FRONTEND_PARAMETER).
 	 *
-	 * @param string $name Backend-Name (aktion, reise, typ, pos).
+	 * @param string $name Backend-Name (aktion, reise, typ, pos, reiter).
 	 * @return string
 	 */
 	private function anfrage( string $name ): string {
@@ -837,7 +895,7 @@ final class ReisenSeite {
 	/**
 	 * URL einer Ansicht: im Backend die Hauptseite, im Frontend die Seite des Blocks.
 	 *
-	 * @param array<string, mixed> $parameter Backend-Parameter (aktion, reise, typ, pos).
+	 * @param array<string, mixed> $parameter Backend-Parameter (aktion, reise, typ, pos, reiter).
 	 * @return string
 	 */
 	public function seiten_url( array $parameter = array() ): string {

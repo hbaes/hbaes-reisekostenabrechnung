@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.0.0, Schema-Version 14.
+Stand: Version 2.1.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -105,7 +105,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
 | | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
-| Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“ und „Meine Reisen“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
+| Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“, „Meine Reisen“ und „Genehmigung“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
 
 Regeln:
 

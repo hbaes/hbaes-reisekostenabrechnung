@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/genehmigung",
+	"title": "Reisekosten: Genehmigung",
+	"category": "widgets",
+	"icon": "yes-alt",
+	"description": "Eingereichte Reisen anderer prüfen, genehmigen oder mit Begründung ablehnen (Reiter Offen/Erledigt). Nur für angemeldete Benutzer mit dem Recht „Reisen genehmigen“ im gewählten Mandanten.",
+	"keywords": [ "Reise", "Reisekosten", "Genehmigen", "Freigabe" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"attributes": {
+		"mandant": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}
