@@ -148,11 +148,10 @@ $t(
 		&& str_contains( $h, '% der Pauschale für 24 Stunden' )
 );
 
-preg_match( '#name="_wpnonce" value="([a-f0-9]+)"#', $h, $m );
 $formular = array(
 	'option_page'      => 'hbaes_reisekosten_einstellungen',
 	'action'           => 'update',
-	'_wpnonce'         => $m[1] ?? '',
+	'_wpnonce'         => rk_einstellungen_nonce( $h ),
 	'_wp_http_referer' => '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen',
 );
 foreach ( rk( Saetze::class )->alle() as $k => $v ) {

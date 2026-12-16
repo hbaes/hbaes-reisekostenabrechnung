@@ -230,6 +230,19 @@ function rk_bestehende_reise(): ?object {
 }
 
 /**
+ * Liest die Nonce des Einstellungsformulars (Settings API) aus dem HTML der Einstellungsseite.
+ *
+ * Nicht einfach das erste `_wpnonce` der Seite nehmen: Davor steht der Mandanten-Umschalter mit eigener Nonce
+ * (`hbaes_rk_mandant_wechseln`), options.php lehnt die mit 403 ab.
+ *
+ * @param string $html Seite *Reisekosten → Einstellungen*.
+ * @return string Nonce oder '' (dann schlägt der POST fehl).
+ */
+function rk_einstellungen_nonce( string $html ): string {
+	return preg_match( '#name=[\'"]option_page[\'"] value=[\'"]hbaes_reisekosten_einstellungen[\'"].*?name="_wpnonce" value="([a-f0-9]+)"#s', $html, $m ) ? $m[1] : '';
+}
+
+/**
  * Dienst aus dem Plugin-Container.
  *
  * @template T of object

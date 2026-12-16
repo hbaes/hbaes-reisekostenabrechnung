@@ -214,7 +214,7 @@ Stand: Version 2.4.1.
 - [x] PHPCS mit den WordPress Coding Standards eingerichtet (`composer lint`), Code ohne Befunde
 - [x] Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` (WP-CLI `i18n make-pot`, ohne Warnungen)
 - [x] `tests/test_uebersicht.php` auf einen eigenen Test-Mandanten umgestellt (Jahresabschluss und Wieder öffnen erfassten den Standard-Mandanten und damit echte Reisen)
-- [ ] 12 fehlschlagende Prüfungen in `test_kuerzung`, `test_spesen` und `test_spesenarten` klären (alle beim Speichern der Einstellungen über `options.php`; bei `test_spesenarten` auch schon vor 2.1.0)
+- [x] 12 fehlschlagende Prüfungen in `test_kuerzung`, `test_spesen` und `test_spesenarten` behoben: Die Tests lasen das erste `_wpnonce` der Einstellungsseite, seit 2.0.0 ist das die Nonce des Mandanten-Umschalters (`options.php` → 403). Jetzt über `rk_einstellungen_nonce()` aus dem Einstellungsformular
 
 ### Ideen (noch nicht entschieden)
 

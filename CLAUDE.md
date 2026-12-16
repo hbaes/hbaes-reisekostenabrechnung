@@ -238,7 +238,9 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Laufzeit aus (HTTP-Anfragen laufen in einem eigenen Prozess); `rk_einstellungen_zuruecksetzen()` stellt ihn als letzte
   Shutdown-Funktion wieder her. Schalter in Tests nur per `option_…`-Filter umlegen, nicht speichern, sonst gleicht
   `entwuerfe_angleichen()` echte Entwürfe an
-  Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen
+  Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen.
+  Nonces aus dem HTML nur aus dem abgeschickten Formular lesen (davor steht der Mandanten-Umschalter mit eigener Nonce),
+  für die Einstellungen `rk_einstellungen_nonce()`
 - `Infrastruktur\Log`: internes Log in `hbaes_rk_log`, Zeitpunkt in UTC. Schreiben mit `info()`, `warnung()` und `fehler()`,
   danach feuert die Action `hbaes_reisekosten_protokolliert` (ID, Stufe, Bereich).
   Das Log zählt nicht als Fachtabelle (`Datenbank::TABELLE_LOG`), wird aber gesichert. Anzeige unter *Reisekosten → Protokoll*

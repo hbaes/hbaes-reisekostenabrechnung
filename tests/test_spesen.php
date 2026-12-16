@@ -427,11 +427,10 @@ $t( 'Einstellung standardmäßig an', 1.0 === rk( \Hbaes\Reisekosten\Reisen\Saet
 
 $e = $html( 'adm', '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen' );
 $t( 'Einstellungsseite: Abschnitt Spesen mit Schalter', (bool) preg_match( '#<h2[^>]*>Spesen</h2>#', $e ) && str_contains( $e, 'name="hbaes_reisekosten_saetze[spesen_nur_im_reisezeitraum]" value="0"' ) && (bool) preg_match( '#id="hbaes-rk-spesen_nur_im_reisezeitraum" name="hbaes_reisekosten_saetze\[spesen_nur_im_reisezeitraum\]" value="1"\s+checked#', $e ) );
-preg_match( '#name="_wpnonce" value="([a-f0-9]+)"#', $e, $m );
 $formular = array(
 	'option_page'      => 'hbaes_reisekosten_einstellungen',
 	'action'           => 'update',
-	'_wpnonce'         => $m[1] ?? '',
+	'_wpnonce'         => rk_einstellungen_nonce( $e ),
 	'_wp_http_referer' => '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen',
 );
 foreach ( rk( \Hbaes\Reisekosten\Reisen\Saetze::class )->alle() as $k => $v ) {

@@ -256,11 +256,10 @@ $t( 'PDF erzeugt', str_starts_with( $pdf['pdf'], '%PDF' ) );
 $e = $html( $admin, '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen' );
 $t( 'Einstellungen: Tabelle mit Einträgen und leeren Zeilen', str_contains( $e, 'name="hbaes_reisekosten_spesenarten[zeilen][0][name]" value="Druckkosten"' ) && str_contains( $e, 'name="hbaes_reisekosten_spesenarten[zeilen][4][name]" value=""' ) && ! str_contains( $e, '[zeilen][5]' ) && str_contains( $e, 'Faktor 1' ) );
 
-preg_match( '#name="_wpnonce" value="([a-f0-9]+)"#', $e, $m );
 $formular = array(
 	'option_page'                                    => 'hbaes_reisekosten_einstellungen',
 	'action'                                         => 'update',
-	'_wpnonce'                                       => $m[1] ?? '',
+	'_wpnonce'                                       => rk_einstellungen_nonce( $e ),
 	'_wp_http_referer'                               => '/wp-admin/admin.php?page=hbaes-reisekosten-einstellungen',
 	'hbaes_reisekosten_spesenarten[gesendet]'        => '1',
 	'hbaes_reisekosten_spesenarten[zeilen][0][name]' => 'Druckkosten',

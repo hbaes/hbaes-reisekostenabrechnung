@@ -42,6 +42,9 @@ Jede Prüfung gibt eine Zeile `OK …` oder `FEHLER …` aus.
 - Dateien nur in `rk_testordner()` schreiben (temporär, wird gelöscht). Testbelege liefert `rk_testdateien()`
   (JPG, PNG, mehrseitiges PDF, PDF mit Querverweis-Stream, verschlüsseltes PDF), sie werden bei jedem Lauf erzeugt.
 - Nonces für HTTP-Tests hängen am Session-Token: vor `wp_create_nonce()` das `LOGGED_IN_COOKIE` in `$_COOKIE` setzen.
+- Nonces aus dem HTML immer aus **dem** Formular lesen, das man abschickt, nie das erste `_wpnonce` der Seite: Auf allen
+  Reisekosten-Seiten steht davor der Mandanten-Umschalter mit eigener Nonce. Für die Einstellungen gibt es
+  `rk_einstellungen_nonce( $html )`.
 - `test_aufraeumen.php` arbeitet im echten Backup-Ordner und wird übersprungen, wenn dort schon Backups liegen.
 - Den Uninstall nur mit `studio wp plugin uninstall hbaes-reisekostenabrechnung --skip-delete` testen und vorher
   `wp-content/database/.ht.sqlite` sichern (die Wiederherstellung nummeriert das Protokoll neu).
