@@ -232,6 +232,7 @@ Stand: Version 2.9.0.
 
 ### Dokumentation
 
+- [x] `docs/Reisekostenabrechnung-Ablauf.docx`: eine Reise vom Anlegen bis zum Archiv mit Screenshots (Beispiel-Mandant „Musterverein“, Stand 2.9.0)
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
 - [x] `PROMPTS.md` mit allen Prompts der Entwicklung
 - [x] `docs/architecture.md` mit detailliertem DB-Schema
@@ -262,7 +263,6 @@ Stand: Version 2.9.0.
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
 - [ ] Modernes Backend: Etappe 4 React-App (offen; die REST-API müsste dafür um Listen und Lesen erweitert werden)
-- [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
   
 
   

@@ -8,6 +8,7 @@
 *.ico binary
 *.mo  binary
 *.pdf binary
+*.docx binary
 
 # Nicht in Pakete für den Server (git archive)
 /tests export-ignore
