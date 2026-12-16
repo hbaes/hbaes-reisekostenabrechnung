@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.5.0.
+Stand: Version 2.5.1.
 
 ## Erledigt
 
@@ -194,6 +194,10 @@ Stand: Version 2.5.0.
 - [x] Eigene Quellen per Filter `hbaes_reisekosten_mandanten_quellen`
 - [x] Rollen-Mapping je Mandant (Mitglieder einer Gruppe/Rolle → Rolle im Mandanten), Abgleich nach Azure-Sync, täglich und per Button; nur vom Mapping vergebene Rollen werden entzogen
 - [x] Test `tests/test_quellen.php`
+
+### 2.5.1 – Rollen-Mapping in der Benutzertabelle
+
+- [x] Je Rolle die Gruppen anzeigen, aus denen das Mapping sie vergibt, Spalte „Gruppen im Mapping“
 
 ### Dokumentation
 

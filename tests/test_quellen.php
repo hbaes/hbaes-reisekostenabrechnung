@@ -6,8 +6,8 @@
  *
  * Arbeitet nur mit eigenen Testdaten: Rollen `azure_rktest…` und `rktest_rolle`, die Laufzeit-Taxonomie `rktest_tax`
  * mit Begriffen „RKTEST …“, Mandanten „RKTEST …“ (ID über dem Start-Höchstwert) und Benutzern „rktest_…“. Alles davon
- * wird am Ende entfernt. Der Abgleich aller Mandanten läuft nur über die Testmandanten (echte Mandanten haben beim
- * Start keine Regeln; der Test prüft das und bricht sonst ab).
+ * wird am Ende entfernt. Den Abgleich aller Mandanten testet er nur, wenn kein echter Mandant Regeln hat (sonst
+ * würde er echte Rollen ändern); alle anderen Abgleiche laufen nur im Test-Mandanten.
  *
  * @package HbaesReisekosten
  */
@@ -43,12 +43,11 @@ $quellen   = rk( Quellen::class );
 $zuordnung = rk( Zuordnungen::class );
 $tab_m     = $db->tabelle( Datenbank::TABELLE_MANDANTEN );
 
-// Echte Mandanten dürfen beim Start keine Regeln haben, sonst würde der Abgleich aller Mandanten echte Rollen ändern.
+// Haben echte Mandanten Regeln, entfällt der Abgleich aller Mandanten (er würde echte Rollen ändern). Alle anderen
+// Abgleiche laufen nur im Test-Mandanten.
+$echte_regeln = false;
 foreach ( $mandanten->ids() as $mid ) {
-	if ( ! empty( $zuordnung->daten( (int) $mid )['regeln'] ) ) {
-		echo "ABBRUCH: Mandant #$mid hat Mapping-Regeln, der Test gleicht nur ohne echte Regeln ab." . PHP_EOL;
-		return;
-	}
+	$echte_regeln = $echte_regeln || ! empty( $zuordnung->daten( (int) $mid )['regeln'] );
 }
 
 // --- Aufräumen (auch nach einem Abbruch) ---
@@ -374,8 +373,13 @@ $t( 'Nächster Abgleich vergibt die Rolle wieder', $hat( 'm1', 'nutzer', $judo )
 // Abgleich aller Mandanten (wie Cron und Azure-Sync): m2 wieder in Gruppe 1.
 get_userdata( $id_von( 'm2' ) )->add_role( 'azure_rktest1' );
 $t( 'Hook nach Azure-Sync registriert', false !== has_action( 'hbaes_azuresync_abgeschlossen' ) );
-$zuordnung->abgleichen( null, 'test' );
-$t( 'Abgleich aller Mandanten vergibt die Rolle', $hat( 'm2', 'nutzer', $judo ) );
+if ( $echte_regeln ) {
+	echo 'HINWEIS: Echte Mandanten haben Mapping-Regeln, der Abgleich aller Mandanten wird nicht getestet.' . PHP_EOL;
+	$zuordnung->abgleichen( $judo, 'test' );
+} else {
+	$zuordnung->abgleichen( null, 'test' );
+	$t( 'Abgleich aller Mandanten vergibt die Rolle', $hat( 'm2', 'nutzer', $judo ) );
+}
 
 // Nicht lesbare Quelle: Gruppe 2 verschwindet → nichts entziehen, Warnung.
 remove_role( 'azure_rktest2' );
@@ -406,8 +410,11 @@ $b = $html( 'gadm', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten' );
 $t( 'Liste: Abschnitt „Mandanten übernehmen“ und Herkunft', str_contains( $b, 'id="uebernehmen"' ) && str_contains( $b, 'value="azure"' ) && str_contains( $b, 'Azure-Gruppen: RKTEST Gruppe 1' ) );
 $b = $html( 'gadm', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten&uebernehmen=1&quelle=azure' );
 $t( 'Übernehmen-Ansicht: verknüpfter Eintrag vorausgewählt', str_contains( $b, 'RKTEST Gruppe 2' ) && (bool) preg_match( '#<option value="' . $judo . '"\s+selected#', $b ) && str_contains( $b, 'bereits übernommen' ) );
+get_userdata( $id_von( 'mh' ) )->add_role( 'azure_rktest1' ); // Nutzer von Hand und zusätzlich über die Gruppe.
 $b = $html( 'gadm', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten&mandant=' . $judo );
-$t( 'Bearbeiten: Mapping mit Regel und Markierung „M“', str_contains( $b, 'id="zuordnung"' ) && (bool) preg_match( '#value="azure\|azure_rktest1"\s+selected#', $b ) && str_contains( $b, 'vom Rollen-Mapping vergeben' ) );
+get_userdata( $id_von( 'mh' ) )->remove_role( 'azure_rktest1' );
+$t( 'Bearbeiten: Mapping mit Regel, Herkunft der Rolle je Benutzer', str_contains( $b, 'id="zuordnung"' ) && (bool) preg_match( '#value="azure\|azure_rktest1"\s+selected#', $b ) && str_contains( $b, 'über RKTEST Gruppe 1' ) && str_contains( $b, 'Gruppen im Mapping' ) );
+$t( 'Bearbeiten: Rolle von Hand und über die Gruppe', str_contains( $b, 'von Hand, auch über RKTEST Gruppe 1' ) );
 $t( 'Übernehmen-Ansicht für Nutzer gesperrt', ! str_contains( $html( 'n1', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten&uebernehmen=1&quelle=azure' ), 'RKTEST Gruppe 1' ) );
 
 // POST „Jetzt abgleichen“ (Nonce aus genau diesem Formular).

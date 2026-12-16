@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.5.0, Schema-Version 14.
+Stand: Version 2.5.1, Schema-Version 14.
 
 ## Inhalt
 

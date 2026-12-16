@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T09:32:20+00:00\n"
+"POT-Creation-Date: 2026-12-16T09:55:06+00:00\n"
 "Project-Id-Version: Reisekostenabrechnung 2.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
@@ -368,80 +368,80 @@ msgid "Backup-Ordner"
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: src/Admin/MandantenSeite.php:173
+#: src/Admin/MandantenSeite.php:175
 #, php-format
 msgid "Mandant „%s“ angelegt. Ordne jetzt die Benutzer den Rollen zu."
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: src/Admin/MandantenSeite.php:176
+#: src/Admin/MandantenSeite.php:178
 #, php-format
 msgid "Mandant in „%s“ umbenannt."
 msgstr ""
 
 #. translators: %s: Name des Mandanten.
-#: src/Admin/MandantenSeite.php:198
+#: src/Admin/MandantenSeite.php:200
 #, php-format
 msgid "Mandant „%s“ gelöscht."
 msgstr ""
 
 #. translators: %d: Anzahl Benutzer.
-#: src/Admin/MandantenSeite.php:227
+#: src/Admin/MandantenSeite.php:229
 #, php-format
 msgid "Die Rollen von %d Benutzern konnten nicht gespeichert werden."
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:229
+#: src/Admin/MandantenSeite.php:231
 msgid "Rollen gespeichert."
 msgstr ""
 
 #. translators: %s: Name des Backups.
-#: src/Admin/MandantenSeite.php:246
+#: src/Admin/MandantenSeite.php:248
 #, php-format
 msgid "Backup %s erstellt."
 msgstr ""
 
 #. translators: 1: Backup, 2: Name des Mandanten.
-#: src/Admin/MandantenSeite.php:269
+#: src/Admin/MandantenSeite.php:271
 #, php-format
 msgid "Backup %1$s in den Mandanten „%2$s“ wiederhergestellt."
 msgstr ""
 
 #. translators: 1: Anzahl neu angelegter Mandanten, 2: Anzahl verknüpfter Mandanten.
-#: src/Admin/MandantenSeite.php:349
+#: src/Admin/MandantenSeite.php:351
 #, php-format
 msgid "%1$d Mandanten angelegt, %2$d bestehende verknüpft."
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:351
+#: src/Admin/MandantenSeite.php:353
 msgid "Nicht übernommen:"
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:382
+#: src/Admin/MandantenSeite.php:384
 msgid "Rollen-Mapping gespeichert."
 msgstr ""
 
 #. translators: %d: Anzahl Zeilen.
-#: src/Admin/MandantenSeite.php:385
+#: src/Admin/MandantenSeite.php:387
 #, php-format
 msgid "%d ungültige Zeilen verworfen."
 msgstr ""
 
 #. translators: 1: Anzahl vergebener Rollen, 2: Anzahl entzogener Rollen.
-#: src/Admin/MandantenSeite.php:415
+#: src/Admin/MandantenSeite.php:417
 #, php-format
 msgid "Abgleich: %1$d Rollen vergeben, %2$d entzogen."
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:417
+#: src/Admin/MandantenSeite.php:419
 msgid "Mindestens eine Quelle war nicht lesbar, deshalb wurde nichts entzogen."
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:440
+#: src/Admin/MandantenSeite.php:442
 msgid "Backup wirklich wiederherstellen?"
 msgstr ""
 
-#: src/Admin/MandantenSeite.php:441
+#: src/Admin/MandantenSeite.php:443
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:73
 msgid "Wiederherstellen"
 msgstr ""
@@ -1616,57 +1616,83 @@ msgid "Benutzer und Rollen"
 msgstr ""
 
 #: templates/admin/mandanten-seite/bearbeiten.php:124
-msgid "Rollen gelten nur in diesem Mandanten. WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“ haben ihre Rechte in allen Mandanten. „M“ = vom Rollen-Mapping vergeben: Entfernst du das Häkchen, vergibt der nächste Abgleich die Rolle wieder, solange die Regel gilt."
+msgid "Rollen gelten nur in diesem Mandanten. WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“ haben ihre Rechte in allen Mandanten. „über …“ = die Rolle folgt aus einer Regel des Rollen-Mappings („von Hand, auch über …“: zusätzlich von Hand vergeben, bleibt auch ohne Regel). Entfernst du ein solches Häkchen, vergibt der nächste Abgleich die Rolle wieder, solange die Regel gilt."
 msgstr ""
 
 #: templates/admin/mandanten-seite/bearbeiten.php:132
 msgid "Benutzer"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:150
-msgid "vom Rollen-Mapping vergeben"
+#: templates/admin/mandanten-seite/bearbeiten.php:137
+msgid "Gruppen im Mapping"
 msgstr ""
 
+#: templates/admin/mandanten-seite/bearbeiten.php:154
+msgid "Rolle aus dem Rollen-Mapping"
+msgstr ""
+
+#. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
 #: templates/admin/mandanten-seite/bearbeiten.php:158
+#, php-format
+msgid "folgt aus %s (beim nächsten Abgleich)"
+msgstr ""
+
+#. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
+#: templates/admin/mandanten-seite/bearbeiten.php:161
+#, php-format
+msgid "über %s"
+msgstr ""
+
+#. translators: %s: Gruppen bzw. Rollen, kommagetrennt.
+#: templates/admin/mandanten-seite/bearbeiten.php:164
+#, php-format
+msgid "von Hand, auch über %s"
+msgstr ""
+
+#: templates/admin/mandanten-seite/bearbeiten.php:170
+msgid "vom Mapping, wird beim nächsten Abgleich entzogen"
+msgstr ""
+
+#: templates/admin/mandanten-seite/bearbeiten.php:189
 msgid "Rollen speichern"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:161
+#: templates/admin/mandanten-seite/bearbeiten.php:192
 #: templates/admin/mandanten-seite/liste.php:33
 msgid "Backups"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:162
+#: templates/admin/mandanten-seite/bearbeiten.php:193
 msgid "Ein Backup enthält Reisen, Positionen, Belege, Protokoll, Einstellungen und Rollen dieses Mandanten. Wiederherstellen geht nur, solange der Mandant keine Reisen hat."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:167
+#: templates/admin/mandanten-seite/bearbeiten.php:198
 msgid "Backup erstellen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:170
+#: templates/admin/mandanten-seite/bearbeiten.php:201
 msgid "Noch keine Backups."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:181
+#: templates/admin/mandanten-seite/bearbeiten.php:212
 #: templates/admin/mandanten-seite/liste.php:108
 msgid "wiederhergestellt"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:194
-#: templates/admin/mandanten-seite/bearbeiten.php:201
+#: templates/admin/mandanten-seite/bearbeiten.php:225
+#: templates/admin/mandanten-seite/bearbeiten.php:232
 msgid "Mandant löschen"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:200
+#: templates/admin/mandanten-seite/bearbeiten.php:231
 msgid "Entfernt den Mandanten, seine Rollen und Einstellungen. Backups bleiben erhalten."
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:201
+#: templates/admin/mandanten-seite/bearbeiten.php:232
 msgid "Mandant wirklich löschen?"
 msgstr ""
 
-#: templates/admin/mandanten-seite/bearbeiten.php:204
+#: templates/admin/mandanten-seite/bearbeiten.php:235
 msgid "Ein Mandant mit Reisen (auch im Papierkorb) kann nicht gelöscht werden."
 msgstr ""
 

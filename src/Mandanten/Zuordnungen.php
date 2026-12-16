@@ -152,6 +152,31 @@ final class Zuordnungen {
 	}
 
 	/**
+	 * Woher die Regeln eines Mandanten Rollen vergeben: Benutzer-ID => Rollenart => Namen der Einträge (z. B. Gruppen).
+	 * Nur zur Anzeige; nicht lesbare Quellen fehlen.
+	 *
+	 * @param int $mandant Mandanten-ID.
+	 * @return array<int, array<string, string[]>>
+	 */
+	public function herleitung( int $mandant ): array {
+		$ergebnis  = array();
+		$eintraege = array();
+		foreach ( $this->daten( $mandant )['regeln'] as $regel ) {
+			$quelle = $this->quellen->holen( $regel['quelle'] );
+			if ( null === $quelle || ! $quelle->hat_mitglieder() ) {
+				continue;
+			}
+			$eintraege[ $regel['quelle'] ] ??= $quelle->eintraege();
+			$name                            = $eintraege[ $regel['quelle'] ][ $regel['schluessel'] ] ?? $regel['schluessel'];
+			foreach ( (array) $quelle->mitglieder( $regel['schluessel'] ) as $uid ) {
+				$ergebnis[ (int) $uid ][ $regel['art'] ][] = $name;
+			}
+		}
+
+		return $ergebnis;
+	}
+
+	/**
 	 * Entfernt eine Rolle aus der Liste der vom Mapping vergebenen Rollen (z. B. nach einer Änderung von Hand).
 	 *
 	 * @param int    $benutzer Benutzer.

@@ -121,7 +121,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 
 	<h2><?php esc_html_e( 'Benutzer und Rollen', 'hbaes-reisekostenabrechnung' ); ?></h2>
-	<p class="description"><?php esc_html_e( 'Rollen gelten nur in diesem Mandanten. WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“ haben ihre Rechte in allen Mandanten. „M“ = vom Rollen-Mapping vergeben: Entfernst du das Häkchen, vergibt der nächste Abgleich die Rolle wieder, solange die Regel gilt.', 'hbaes-reisekostenabrechnung' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Rollen gelten nur in diesem Mandanten. WordPress-Administratoren und „Reisekosten: Admin (alle Mandanten)“ haben ihre Rechte in allen Mandanten. „über …“ = die Rolle folgt aus einer Regel des Rollen-Mappings („von Hand, auch über …“: zusätzlich von Hand vergeben, bleibt auch ohne Regel). Entfernst du ein solches Häkchen, vergibt der nächste Abgleich die Rolle wieder, solange die Regel gilt.', 'hbaes-reisekostenabrechnung' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="hbaes_rk_mandant_rollen">
 		<input type="hidden" name="mandant_id" value="<?php echo esc_attr( (string) $id ); ?>">
@@ -133,6 +133,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php foreach ( $arten as $art_name ) : ?>
 						<th><?php echo esc_html( $art_name ); ?></th>
 					<?php endforeach; ?>
+					<?php if ( ! empty( $zuordnung['regeln'] ) ) : ?>
+						<th><?php esc_html_e( 'Gruppen im Mapping', 'hbaes-reisekostenabrechnung' ); ?></th>
+					<?php endif; ?>
 				</tr>
 			</thead>
 			<tbody>
@@ -146,11 +149,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php foreach ( array_keys( $arten ) as $art ) : ?>
 							<td>
 								<input type="checkbox" name="rollen[<?php echo esc_attr( (string) $person->ID ); ?>][<?php echo esc_attr( $art ); ?>]" value="1" <?php checked( in_array( $art, $hat, true ) ); ?> aria-label="<?php echo esc_attr( $person->display_name . ': ' . $arten[ $art ] ); ?>">
-								<?php if ( in_array( $art, $vom_mapping[ (int) $person->ID ] ?? array(), true ) ) : ?>
-									<abbr title="<?php esc_attr_e( 'vom Rollen-Mapping vergeben', 'hbaes-reisekostenabrechnung' ); ?>">M</abbr>
+								<?php $quellen_art = array_unique( $ueber[ (int) $person->ID ][ $art ] ?? array() ); ?>
+								<?php if ( ! empty( $quellen_art ) ) : ?>
+									<br><small class="hbaes-rk-mapping" title="<?php esc_attr_e( 'Rolle aus dem Rollen-Mapping', 'hbaes-reisekostenabrechnung' ); ?>">
+										<?php
+										if ( ! in_array( $art, $hat, true ) ) {
+											/* translators: %s: Gruppen bzw. Rollen, kommagetrennt. */
+											$text = __( 'folgt aus %s (beim nächsten Abgleich)', 'hbaes-reisekostenabrechnung' );
+										} elseif ( in_array( $art, $vom_mapping[ (int) $person->ID ] ?? array(), true ) ) {
+											/* translators: %s: Gruppen bzw. Rollen, kommagetrennt. */
+											$text = __( 'über %s', 'hbaes-reisekostenabrechnung' );
+										} else {
+											/* translators: %s: Gruppen bzw. Rollen, kommagetrennt. */
+											$text = __( 'von Hand, auch über %s', 'hbaes-reisekostenabrechnung' );
+										}
+										echo esc_html( sprintf( $text, implode( ', ', $quellen_art ) ) );
+										?>
+									</small>
+								<?php elseif ( in_array( $art, $vom_mapping[ (int) $person->ID ] ?? array(), true ) ) : ?>
+									<br><small class="hbaes-rk-mapping"><?php esc_html_e( 'vom Mapping, wird beim nächsten Abgleich entzogen', 'hbaes-reisekostenabrechnung' ); ?></small>
 								<?php endif; ?>
 							</td>
 						<?php endforeach; ?>
+						<?php if ( ! empty( $zuordnung['regeln'] ) ) : ?>
+							<td>
+								<?php
+								$gruppen = array();
+								foreach ( $ueber[ (int) $person->ID ] ?? array() as $namen ) {
+									$gruppen = array_merge( $gruppen, $namen );
+								}
+								echo esc_html( implode( ', ', array_unique( $gruppen ) ) );
+								?>
+							</td>
+						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>

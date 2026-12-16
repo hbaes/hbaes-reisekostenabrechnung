@@ -115,6 +115,7 @@ final class MandantenSeite {
 					$auswahl[ $quelle->name() ][ $kennung . '|' . $schluessel ] = $name;
 				}
 			}
+			// Rollen vom Mapping (markiert) und je Benutzer und Rollenart die Gruppen, aus denen eine Regel sie vergibt.
 			$vom_mapping = array();
 			foreach ( array_keys( $mitglieder ) as $mitglied ) {
 				foreach ( Rollen::ARTEN as $art ) {
@@ -123,6 +124,7 @@ final class MandantenSeite {
 					}
 				}
 			}
+			$ueber = $this->zuordnung->herleitung( $id );
 			$benutzer   = get_users(
 				array(
 					'orderby' => 'display_name',

@@ -69,7 +69,7 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   werden **nur** markierte Rollen, und nur wenn alle Quellen des Mandanten lesbar waren (`mitglieder()` = null heißt
   unbekannt). `rollen_setzen()` entfernt beim Entziehen die Markierung. Abgleich nach `hbaes_azuresync_abgeschlossen`, im
   Cron und per Button. Schreiben aus der Oberfläche über `MandantService::uebernehmen()`, `zuordnung_speichern()`,
-  `abgleichen()`. Test: `tests/test_quellen.php` (bricht ab, wenn echte Mandanten schon Regeln haben)
+  `abgleichen()`. Test: `tests/test_quellen.php` (Abgleich aller Mandanten nur, wenn echte Mandanten keine Regeln haben)
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). Ab 2.0.0 sind das Rollen **je Mandant**

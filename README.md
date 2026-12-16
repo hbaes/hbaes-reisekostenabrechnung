@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.5.0 |
+| Version | 2.5.1 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -194,6 +194,11 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.5.1
+- Mandanten → Benutzer und Rollen: Unter jeder Rolle steht, aus welcher Gruppe des Rollen-Mappings sie folgt („über …“,
+  „von Hand, auch über …“, „folgt aus … (beim nächsten Abgleich)“), dazu die Spalte „Gruppen im Mapping“
+- `tests/test_quellen.php` läuft auch, wenn echte Mandanten Regeln haben (nur der Abgleich aller Mandanten entfällt)
 
 ### 2.5.0
 - Mandanten aus Quellen übernehmen: Azure-Gruppen, WordPress-Rollen, Taxonomien, Textliste (CSV) und eigene Quellen per
