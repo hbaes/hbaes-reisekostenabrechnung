@@ -1,7 +1,7 @@
 <?php
 /**
- * Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“ (dynamisch,
- * Ausgabe über ReisenSeite).
+ * Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“ und „Archiv“
+ * (dynamisch, Ausgabe über ReisenSeite).
  *
  * @package HbaesReisekosten
  */
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * „Erfassung“ und „Meine Reisen“ zeigen dieselbe Frontend-Ansicht der eigenen Reisen (Liste, Neue Reise, Detail,
  * Bearbeiten, Positionen) und unterscheiden sich nur in der Startansicht. „Genehmigung“ bzw. „Abrechnung“ zeigen die
  * Liste „Reisen genehmigen“ bzw. „Reisen erstatten“ und deren Detailseiten, „Übersicht“ die gefilterte Übersicht aller
- * sichtbaren Reisen (Uebersicht) und deren Detailseiten. Formulare gehen wie im Backend an admin-post.php (gleiche Nonces, Rechte und
+ * sichtbaren Reisen (Uebersicht) und deren Detailseiten, „Archiv“ Jahresabschluss, Archivjahre und archivierte Reisen. Formulare gehen wie im Backend an admin-post.php (gleiche Nonces, Rechte und
  * Dienste), das Feld rk_ziel führt danach zurück auf die Seite des Blocks.
  */
 final class Bloecke {
@@ -38,6 +38,7 @@ final class Bloecke {
 		'hbaes-reisekosten/genehmigung'  => ReisenSeite::START_GENEHMIGEN,
 		'hbaes-reisekosten/abrechnung'   => ReisenSeite::START_ERSTATTEN,
 		'hbaes-reisekosten/uebersicht'   => ReisenSeite::START_UEBERSICHT,
+		'hbaes-reisekosten/archiv'       => ReisenSeite::START_ARCHIV,
 	);
 
 	/**
@@ -116,7 +117,7 @@ final class Bloecke {
 	/**
 	 * Ausgabe eines Blocks mit Rechteprüfung.
 	 *
-	 * @param string $start   Startansicht (liste, neu, genehmigen, erstatten oder uebersicht).
+	 * @param string $start   Startansicht (liste, neu, genehmigen, erstatten, uebersicht oder archiv).
 	 * @param int    $mandant Mandant des Blocks, 0 = aktiver Mandant des Benutzers.
 	 * @return string HTML.
 	 */
@@ -136,6 +137,10 @@ final class Bloecke {
 			ReisenSeite::START_UEBERSICHT => array(
 				__( 'Bitte melde dich an, um die Übersicht der Reisen zu sehen.', 'hbaes-reisekostenabrechnung' ),
 				__( 'Keine Berechtigung: Du darfst die Übersicht der Reisen nicht sehen.', 'hbaes-reisekostenabrechnung' ),
+			),
+			ReisenSeite::START_ARCHIV     => array(
+				__( 'Bitte melde dich an, um das Archiv der Reisen zu sehen.', 'hbaes-reisekostenabrechnung' ),
+				__( 'Keine Berechtigung: Du darfst das Archiv der Reisen nicht sehen.', 'hbaes-reisekostenabrechnung' ),
 			),
 			default                       => array(
 				__( 'Bitte melde dich an, um deine Reisekosten zu erfassen.', 'hbaes-reisekostenabrechnung' ),

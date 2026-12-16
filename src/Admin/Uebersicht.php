@@ -51,7 +51,7 @@ final class Uebersicht {
 	public const FILTER = array( 'status', 'jahr', 'antragsteller', 'paged' );
 
 	/**
-	 * Adresse der Seite mit dem Block „Übersicht“, solange er ausgegeben wird (null = Backend). Im Frontend heißen die
+	 * Adresse der Seite mit dem Block „Übersicht“ bzw. „Archiv“, solange er ausgegeben wird (null = Backend). Im Frontend heißen die
 	 * Filter wie in ReisenSeite::FRONTEND_PARAMETER (rk_status, rk_jahr, rk_antragsteller, rk_seite).
 	 */
 	private ?string $frontend = null;
@@ -114,16 +114,21 @@ final class Uebersicht {
 	}
 
 	/**
-	 * Ausgabe im Block „Übersicht“: dieselbe Liste wie im Backend, Links und Filter auf der Seite des Blocks. Rechte
-	 * (darf_uebersicht() im Mandanten des Blocks) und Mandant (Vorgabe im Kontext) setzt der Aufrufer
-	 * (ReisenSeite::frontend_ausgeben()).
+	 * Ausgabe im Block „Übersicht“ bzw. „Archiv“: derselbe Inhalt wie die Backend-Seite, Links, Filter und Formulare auf
+	 * der Seite des Blocks. Rechte (darf_uebersicht() im Mandanten des Blocks) und Mandant (Vorgabe im Kontext) setzt der
+	 * Aufrufer (ReisenSeite::frontend_ausgeben()).
 	 *
-	 * @param string $basis Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 * @param string $basis  Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 * @param bool   $archiv Archiv statt Übersicht.
 	 */
-	public function frontend_ausgeben( string $basis ): void {
+	public function frontend_ausgeben( string $basis, bool $archiv = false ): void {
 		$this->frontend = $basis;
 		try {
-			$this->uebersicht_inhalt();
+			if ( $archiv ) {
+				$this->archiv_inhalt();
+			} else {
+				$this->uebersicht_inhalt();
+			}
 		} finally {
 			$this->frontend = null;
 		}
@@ -149,11 +154,19 @@ final class Uebersicht {
 	public function seite_archiv(): void {
 		$this->darf_uebersicht_oder_sterben();
 
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->archiv_inhalt();
+		echo '</div>';
+	}
+
+	/**
+	 * Inhalt des Archivs (Backend-Seite und Block): Jahresabschluss, archivierte Jahre, archivierte Reisen mit Filtern.
+	 */
+	private function archiv_inhalt(): void {
 		$uid    = get_current_user_id();
 		$filter = $this->filter();
 
-		echo '<div class="wrap">';
-		$this->meldungen_ausgeben();
 		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Archiv', 'hbaes-reisekostenabrechnung' ) ) ) );
 
 		if ( $this->rechte->darf_archivieren( $uid ) ) {
@@ -164,7 +177,6 @@ final class Uebersicht {
 		printf( '<h2>%s</h2>', esc_html__( 'Archivierte Reisen', 'hbaes-reisekostenabrechnung' ) );
 		$this->filterformular( self::SLUG_ARCHIV, $filter, $this->reisen->filter_werte( $uid, true ), Archiv::ARCHIV_STATUS );
 		$this->ergebnis( $this->reisen->suchen( $filter, $uid, true, (int) $filter['paged'], self::PRO_SEITE ), 'archiv', $filter, self::SLUG_ARCHIV );
-		echo '</div>';
 	}
 
 	/**
@@ -268,7 +280,7 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archivieren_' . $jahr );
 
-		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id(), $this->anzeige->aktiv() );
+		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id(), $this->post_mandant() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Anzahl, 2: Jahr. */
@@ -284,13 +296,50 @@ final class Uebersicht {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archiv_oeffnen_' . $jahr );
 
-		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id(), $this->anzeige->aktiv() );
+		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id(), $this->post_mandant() );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Jahr, 2: Anzahl. */
 			is_wp_error( $ergebnis ) ? $ergebnis->get_error_message() : sprintf( __( 'Archivjahr %1$d wieder geöffnet (%2$d Reisen).', 'hbaes-reisekostenabrechnung' ), $jahr, $ergebnis )
 		);
 		$this->weiter( add_query_arg( 'page', self::SLUG_ARCHIV, admin_url( 'admin.php' ) ) );
+	}
+
+	/**
+	 * Mandant eines Archiv-Formulars (Feld mandant, ein Block kann einen anderen Mandanten zeigen als den aktiven), sonst
+	 * der aktive. Das Recht im Mandanten prüft der Dienst Archiv. Nur nach check_admin_referer() aufrufen.
+	 *
+	 * @return int
+	 */
+	private function post_mandant(): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce prüft der Handler vorher.
+		$mandant = isset( $_POST['mandant'] ) ? absint( $_POST['mandant'] ) : 0;
+
+		return $mandant > 0 && $this->mandanten->existiert( $mandant ) ? $mandant : $this->anzeige->aktiv();
+	}
+
+	/**
+	 * Weiterleiten und beenden. Kam das Formular aus dem Block „Archiv“ (Feld rk_ziel), geht es zurück auf dessen Seite
+	 * (überschreibt SeitenHilfen::weiter()).
+	 *
+	 * @param string $url Ziel im Backend.
+	 * @return never
+	 */
+	protected function weiter( string $url ): never {
+		$basis = ReisenSeite::ziel_aus_anfrage();
+
+		wp_safe_redirect( '' !== $basis ? $basis : $url );
+		exit;
+	}
+
+	/**
+	 * Versteckte Felder der Archiv-Formulare nach dem Nonce-Feld: Mandant der Anzeige und im Block die Rücksprungadresse.
+	 */
+	public function formular_mandant_ziel(): void {
+		printf( '<input type="hidden" name="mandant" value="%d">', (int) $this->anzeige->aktiv() );
+		if ( null !== $this->frontend ) {
+			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( ReisenSeite::ZIEL_FELD ), esc_url( $this->frontend ) );
+		}
 	}
 
 	/**

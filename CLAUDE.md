@@ -186,9 +186,10 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
 - **Blöcke** (`Frontend\Bloecke`, `blocks/`): `hbaes-reisekosten/erfassung` (Startansicht `neu`),
   `hbaes-reisekosten/meine-reisen` (Startansicht `liste`) sowie die Listen-Blöcke `hbaes-reisekosten/genehmigung`
-  (`ReisenSeite::START_GENEHMIGEN`), `hbaes-reisekosten/abrechnung` (`START_ERSTATTEN`) und `hbaes-reisekosten/uebersicht`
-  (`START_UEBERSICHT`). Das Recht je Block prüft `ReisenSeite::darf_block()` (Genehmigung/Abrechnung: `CAP_GENEHMIGEN` bzw.
-  `CAP_ERSTATTEN` aus `LISTEN_BLOECKE`, Übersicht: `darf_uebersicht()`, sonst `CAP_ERFASSEN`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
+  (`ReisenSeite::START_GENEHMIGEN`), `hbaes-reisekosten/abrechnung` (`START_ERSTATTEN`), `hbaes-reisekosten/uebersicht`
+  (`START_UEBERSICHT`) und `hbaes-reisekosten/archiv` (`START_ARCHIV`). Das Recht je Block prüft `ReisenSeite::darf_block()`
+  (Genehmigung/Abrechnung: `CAP_GENEHMIGEN` bzw. `CAP_ERSTATTEN` aus `LISTEN_BLOECKE`, Übersicht/Archiv: `darf_uebersicht()`,
+  sonst `CAP_ERFASSEN`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
   mit `wp.element.createElement`, im Editor nur ein Platzhalter; Stil `blocks/frontend.css`, Frontend-Skript ist `admin/js/reisen.js`).
   Ausgabe über `ReisenSeite::frontend_ausgeben( $start, $basis )`: **dieselben Vorlagen** wie im Backend. Deshalb in Vorlagen
   Links nur über `$this->seiten_url()` bzw. `neu_url()` (nicht `url()`/`admin_url()`), in jedes Formular `$this->ziel_feld()`
@@ -196,12 +197,16 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Parameter `rk_aktion`, `rk_reise`, `rk_typ`, `rk_pos`, `rk_reiter` und die Filter `rk_status`, `rk_jahr`,
   `rk_antragsteller`, `rk_seite` (`ReisenSeite::FRONTEND_PARAMETER`, nicht `paged`: WordPress-Query-Variable). Die zusätzliche
   Leseregel steht in `ReisenSeite::im_block_sichtbar()`: Erfassung/Meine Reisen nur **eigene** Reisen; Listen-Blöcke nur
-  ihre Liste (`genehmigen_liste()`, `erstatten_liste()` bzw. `Uebersicht::frontend_ausgeben()`) und `ansehen` (andere
-  Aktionen zeigen die Liste, die Detailseite ohne Bearbeiten) mit Reisen des Block-Mandanten, nicht archiviert;
+  ihre Liste (`genehmigen_liste()`, `erstatten_liste()` bzw. `Uebersicht::frontend_ausgeben( $basis, $archiv )`) und
+  `ansehen` (andere Aktionen zeigen die Liste, die Detailseite ohne Bearbeiten) mit Reisen des Block-Mandanten, nicht
+  archiviert (Archiv: nur archivierte);
   Genehmigung/Abrechnung zusätzlich nur Status aus `LISTEN_STATUS` und eigene nur mit `CAP_VIER_AUGEN_AUFHEBEN`
   (`listen_ausschluss()`), Übersicht wie `sichtbarkeit_sql()` (eigene eingeschlossen), also jeweils dasselbe wie die Liste.
   In den Übersicht-Vorlagen Links nur über `liste_url()`/`detail_url()`, Feldnamen über `feldname()`. `ReisenAktionen::weiter()` leitet bei gültigem `rk_ziel` (nur diese Website, nicht
-  wp-admin) über `ReisenSeite::frontend_ziel()` zurück ins Frontend. Rechte: nicht angemeldet → Anmelde-Link, ohne
+  wp-admin, geprüft in `ReisenSeite::ziel_aus_anfrage()`) über `ReisenSeite::frontend_ziel()` zurück ins Frontend,
+  `Uebersicht::weiter()` (Jahresabschluss, Wieder öffnen) auf die Seite des Blocks. Die Archiv-Formulare tragen den
+  Mandanten der Anzeige (`formular_mandant_ziel()`), die Handler arbeiten in diesem Mandanten (`post_mandant()`, Rechte prüft
+  `Archiv`). Rechte: nicht angemeldet → Anmelde-Link, ohne
   `CAP_ERFASSEN` → Hinweis. Seiten mit den Blöcken senden `nocache_headers()` und `DONOTCACHEPAGE`. Test: `tests/test_bloecke.php`
   (Testseiten mit Titel „RKTEST…“ räumt `bootstrap.php` weg)
 - **HTML steht in Vorlagen** unter `templates/admin/<seite>/<methode>.php` (Namespace `Hbaes\Reisekosten\Admin`). Die

@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.3.0 |
+| Version | 2.4.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -78,7 +78,9 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   „Reisen erstatten“ (Reiter Offen/Erstattet) mit Detailansicht und Erstatten samt Zahlungsweg, nur mit dem Recht „Reisen
   erstatten“. In diesen beiden Blöcken erscheinen eigene Reisen nur für Supervisoren. „Reisekosten: Übersicht“ zeigt die
   Übersicht aller sichtbaren, nicht archivierten Reisen mit Filtern, Gesamtsumme, Seitennavigation, CSV-Export und
-  Detailansicht (für Genehmiger, Abrechnung und Reisekosten-Admins). Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
+  Detailansicht (für Genehmiger, Abrechnung und Reisekosten-Admins). „Reisekosten: Archiv“ zeigt mit denselben Rechten
+  Jahresabschluss (Abrechnung und Reisekosten-Admin), archivierte Jahre mit „Wieder öffnen“ (Reisekosten-Admin) und die
+  archivierten Reisen. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
   Hinweis. Mandant je Block wählbar. Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
 - **Backup:** Je Mandant unter `<Backup-Ordner>/m<ID>/<Zeitstempel>/`. Beim Deinstallieren werden alle Mandanten
   gesichert und bei einer Neuinstallation je Mandant wiederhergestellt (nur in Mandanten ohne Reisen). Unter *Mandanten*
@@ -185,6 +187,13 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.4.0
+- Gutenberg-Block „Reisekosten: Archiv“ mit Mandantenauswahl: Jahresabschluss, archivierte Jahre mit „Wieder öffnen“ und
+  archivierte Reisen mit Filtern, CSV-Export und Detailansicht, dieselben Rechte und Aktionen wie im Backend
+- Jahresabschluss und „Wieder öffnen“ arbeiten im Mandanten des Formulars (Feld `mandant`) und leiten aus dem Block auf
+  dessen Seite zurück
+- Test `tests/test_bloecke.php` erweitert (eigener Test-Mandant, damit kein Jahresabschluss echte Reisen erfasst)
 
 ### 2.3.0
 - Gutenberg-Block „Reisekosten: Übersicht“ mit Mandantenauswahl: alle sichtbaren, nicht archivierten Reisen mit Filtern

@@ -83,8 +83,18 @@ final class ReisenSeite {
 	public const START_UEBERSICHT = 'uebersicht';
 
 	/**
+	 * Startansicht des Blocks „Archiv“ (Jahresabschluss, Archivjahre, archivierte Reisen, Ausgabe über Uebersicht).
+	 */
+	public const START_ARCHIV = 'archiv';
+
+	/**
+	 * Blöcke mit der Ausgabe über Uebersicht (gleiches Recht wie die Backend-Seiten: darf_uebersicht()).
+	 */
+	private const UEBERSICHT_BLOECKE = array( self::START_UEBERSICHT, self::START_ARCHIV );
+
+	/**
 	 * Listen-Blöcke mit genau einem Recht: Startansicht => Recht, das der Benutzer im Mandanten des Blocks braucht.
-	 * Der Block „Übersicht“ braucht eines von mehreren Rechten (darf_uebersicht()), siehe darf_block().
+	 * Die Blöcke „Übersicht“ und „Archiv“ brauchen eines von mehreren Rechten (darf_uebersicht()), siehe darf_block().
 	 */
 	public const LISTEN_BLOECKE = array(
 		self::START_GENEHMIGEN => Rollen::CAP_GENEHMIGEN,
@@ -110,7 +120,7 @@ final class ReisenSeite {
 	private ?string $frontend = null;
 
 	/**
-	 * In einem Listen-Block („Genehmigung“, „Abrechnung“, „Übersicht“) dessen Startansicht, sonst ''.
+	 * In einem Listen-Block („Genehmigung“, „Abrechnung“, „Übersicht“, „Archiv“) dessen Startansicht, sonst ''.
 	 */
 	private string $frontend_liste = '';
 
@@ -210,7 +220,7 @@ final class ReisenSeite {
 	 */
 	public function frontend_ausgeben( string $start, string $basis, int $mandant = 0 ): void {
 		$this->frontend            = $basis;
-		$this->frontend_liste      = isset( self::LISTEN_BLOECKE[ $start ] ) || self::START_UEBERSICHT === $start ? $start : '';
+		$this->frontend_liste      = isset( self::LISTEN_BLOECKE[ $start ] ) || in_array( $start, self::UEBERSICHT_BLOECKE, true ) ? $start : '';
 		$this->kontext->vorgabe_setzen( $mandant > 0 ? $mandant : null );
 
 		try {
@@ -226,8 +236,8 @@ final class ReisenSeite {
 			if ( '' !== $this->frontend_liste ) {
 				if ( 'ansehen' === $aktion ) {
 					$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
-				} elseif ( self::START_UEBERSICHT === $this->frontend_liste ) {
-					$this->uebersicht->frontend_ausgeben( $basis );
+				} elseif ( in_array( $this->frontend_liste, self::UEBERSICHT_BLOECKE, true ) ) {
+					$this->uebersicht->frontend_ausgeben( $basis, self::START_ARCHIV === $this->frontend_liste );
 				} elseif ( self::START_ERSTATTEN === $this->frontend_liste ) {
 					$this->erstatten_liste();
 				} else {
@@ -547,9 +557,9 @@ final class ReisenSeite {
 	 */
 	private function zurueck_url(): string {
 		if ( null !== $this->frontend ) {
-			// Block „Übersicht“: Filter und Seite der Liste wiederherstellen.
+			// Blöcke „Übersicht“ und „Archiv“: Filter und Seite der Liste wiederherstellen.
 			$parameter = array();
-			if ( self::START_UEBERSICHT === $this->frontend_liste ) {
+			if ( in_array( $this->frontend_liste, self::UEBERSICHT_BLOECKE, true ) ) {
 				foreach ( Uebersicht::FILTER as $name ) {
 					$parameter[ $name ] = sanitize_key( $this->anfrage( $name ) );
 				}
@@ -803,11 +813,12 @@ final class ReisenSeite {
 			return (int) $reise->benutzer_id === $uid;
 		}
 
+		// Das Archiv zeigt nur archivierte Reisen, alle anderen Listen-Blöcke nur nicht archivierte.
 		$mandant = Berechtigungen::mandant_von( $reise );
-		if ( $mandant !== $this->mandant() || Status::ist_archiviert( $reise ) || ! $this->darf_block( $this->frontend_liste, $uid, $mandant ) ) {
+		if ( $mandant !== $this->mandant() || ( self::START_ARCHIV === $this->frontend_liste ) !== Status::ist_archiviert( $reise ) || ! $this->darf_block( $this->frontend_liste, $uid, $mandant ) ) {
 			return false;
 		}
-		if ( self::START_UEBERSICHT === $this->frontend_liste ) {
+		if ( in_array( $this->frontend_liste, self::UEBERSICHT_BLOECKE, true ) ) {
 			return true;
 		}
 
@@ -817,7 +828,7 @@ final class ReisenSeite {
 
 	/**
 	 * Darf der Benutzer einen Block mit dieser Startansicht im Mandanten nutzen? Erfassung/Meine Reisen: erfassen,
-	 * Genehmigung/Abrechnung: das Recht aus LISTEN_BLOECKE, Übersicht: genehmigen, erstatten oder verwalten.
+	 * Genehmigung/Abrechnung: das Recht aus LISTEN_BLOECKE, Übersicht/Archiv: genehmigen, erstatten oder verwalten.
 	 *
 	 * @param string $start   Startansicht des Blocks.
 	 * @param int    $uid     Benutzer.
@@ -825,7 +836,7 @@ final class ReisenSeite {
 	 * @return bool
 	 */
 	public function darf_block( string $start, int $uid, int $mandant ): bool {
-		if ( self::START_UEBERSICHT === $start ) {
+		if ( in_array( $start, self::UEBERSICHT_BLOECKE, true ) ) {
 			return $this->rechte->darf_uebersicht( $uid, $mandant );
 		}
 
@@ -1027,6 +1038,28 @@ final class ReisenSeite {
 		}
 
 		return add_query_arg( $frontend, remove_query_arg( array_values( self::FRONTEND_PARAMETER ), $basis ) );
+	}
+
+	/**
+	 * Rücksprungadresse aus dem POST-Feld rk_ziel (Formular aus einem Block): nur Seiten dieser Website außerhalb von
+	 * wp-admin, ohne Anker, sonst leer. Die Nonce prüft der Aufrufer vor der Weiterleitung.
+	 *
+	 * @return string
+	 */
+	public static function ziel_aus_anfrage(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce prüft der Handler vor der Weiterleitung.
+		$ziel = isset( $_POST[ self::ZIEL_FELD ] ) && is_scalar( $_POST[ self::ZIEL_FELD ] ) ? esc_url_raw( wp_unslash( (string) $_POST[ self::ZIEL_FELD ] ) ) : '';
+		if ( '' === $ziel ) {
+			return '';
+		}
+
+		$ziel = (string) wp_validate_redirect( $ziel, '' );
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( '' === $ziel || wp_parse_url( $ziel, PHP_URL_HOST ) !== $host || str_starts_with( $ziel, admin_url() ) ) {
+			return '';
+		}
+
+		return strtok( $ziel, '#' );
 	}
 
 	/**

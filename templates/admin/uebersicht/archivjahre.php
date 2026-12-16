@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<tbody>
 	<?php foreach ( $jahre as $jahr => $werte ) : ?>
 		<tr>
-			<td><strong><a href="<?php echo esc_url( add_query_arg( array( 'page' => self::SLUG_ARCHIV, 'jahr' => $jahr ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( (string) $jahr ); ?></a></strong></td>
+			<td><strong><a href="<?php echo esc_url( $this->liste_url( self::SLUG_ARCHIV, array( 'jahr' => $jahr ) ) ); ?>"><?php echo esc_html( (string) $jahr ); ?></a></strong></td>
 			<td style="text-align:right"><?php echo esc_html( number_format_i18n( $werte['anzahl'] ) ); ?></td>
 			<td style="text-align:right"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
 			<td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $werte['zuletzt_am'] ), $this->benutzername( $werte['zuletzt_von'] ) ) ); ?></td>
@@ -42,6 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<input type="hidden" name="action" value="hbaes_rk_archiv_oeffnen">
 						<input type="hidden" name="jahr" value="<?php echo esc_attr( (string) $jahr ); ?>">
 						<?php wp_nonce_field( 'hbaes_rk_archiv_oeffnen_' . $jahr ); ?>
+						<?php $this->formular_mandant_ziel(); ?>
 						<button type="submit" class="button-link button-link-delete"><?php esc_html_e( 'Wieder öffnen', 'hbaes-reisekostenabrechnung' ); ?></button>
 					</form>
 				<?php endif; ?>

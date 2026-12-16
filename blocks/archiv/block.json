@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/archiv",
+	"title": "Reisekosten: Archiv",
+	"category": "widgets",
+	"icon": "archive",
+	"description": "Jahresabschluss, archivierte Jahre (wieder öffnen) und archivierte Reisen mit Filtern, Gesamtsumme, CSV-Export und Detailansicht. Nur für angemeldete Benutzer mit dem Recht „Reisen genehmigen“, „Reisen erstatten“ oder „Reisekosten verwalten“ im gewählten Mandanten.",
+	"keywords": [ "Reise", "Reisekosten", "Archiv", "Jahresabschluss" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"attributes": {
+		"mandant": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}

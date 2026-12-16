@@ -1,7 +1,7 @@
 <?php
 /**
- * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“:
- * Registrierung,
+ * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“ und
+ * „Archiv“ (in einem eigenen Test-Mandanten, damit kein Jahresabschluss echte Reisen erfasst): Registrierung,
  * Rechteprüfung,
  * Umleitung der Formulare zurück ins Frontend und kompletter Ablauf über HTTP.
  *
@@ -9,7 +9,13 @@
  */
 
 use Hbaes\Reisekosten\Admin\ReisenSeite;
+use Hbaes\Reisekosten\Infrastruktur\Datenbank;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Mandanten\MandantService;
+use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseService;
+use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Reisen\Spesenarten;
 
 global $wpdb;
 require __DIR__ . '/bootstrap.php';
@@ -20,6 +26,30 @@ $t      = function ( string $text, bool $ok, string $info = '' ) use ( &$fehler 
 	}
 	echo ( $ok ? 'OK     ' : 'FEHLER ' ) . $text . ( '' !== $info ? "  [$info]" : '' ) . PHP_EOL;
 };
+
+// Test-Mandanten (Block „Archiv“) physisch entfernen, auch nach einem Abbruch. Nur Mandanten dieses Laufs: ID über dem
+// bisherigen Höchstwert UND Name „RKTEST…“. Läuft nach rk_aufraeumen() aus bootstrap.php (entfernt die Testreisen).
+$tab_m       = rk( Datenbank::class )->tabelle( Datenbank::TABELLE_MANDANTEN );
+$mandant_max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', $tab_m ) );
+$test_mandanten = array();
+register_shutdown_function(
+	function () use ( &$test_mandanten, $wpdb, $tab_m, $mandant_max ) {
+		foreach ( $test_mandanten as $mid ) {
+			$name = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT name FROM %i WHERE id = %d', $tab_m, $mid ) );
+			if ( $mid <= max( MandantRepository::STANDARD, $mandant_max ) || ! str_starts_with( $name, 'RKTEST' ) ) {
+				echo "[Sicherung] Mandant #$mid wird NICHT entfernt (kein Testmandant)." . PHP_EOL;
+				continue;
+			}
+			foreach ( Rollen::ARTEN as $art ) {
+				remove_role( Rollen::rolle( $art, $mid ) );
+			}
+			delete_option( Saetze::option( $mid ) );
+			delete_option( Spesenarten::option( $mid ) );
+			$wpdb->delete( $tab_m, array( 'id' => $mid ) );
+		}
+		rk( MandantRepository::class )->cache_leeren();
+	}
+);
 
 // 1. Registrierung.
 $registry = WP_Block_Type_Registry::get_instance();
@@ -507,5 +537,138 @@ $html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'aktion'
 $t( 'Detail eigene Reise: sichtbar, ohne Genehmigen (Vier-Augen-Prinzip)', str_contains( $html, 'Salzburg' ) && ! str_contains( $html, 'value="genehmigt"' ) );
 $html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'aktion' => 'ansehen', 'reise' => $fremd ) ), $keks_g ) );
 $t( 'Detail fremder Entwurf: nicht sichtbar', str_contains( $html, 'keine Berechtigung' ) && ! str_contains( $html, 'Graz' ) );
+
+// 12. Block „Archiv“ im eigenen Test-Mandanten (ein Jahresabschluss erfasst alle abgeschlossenen Reisen eines Jahres).
+$archiv_block = $registry->get_registered( 'hbaes-reisekosten/archiv' );
+$t( 'Archiv: registriert, dynamisch, mit Mandant-Attribut', null !== $archiv_block && $archiv_block->is_dynamic() && isset( $archiv_block->attributes['mandant'] ) );
+
+$rk_admin = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_admin',
+		'user_pass'  => wp_generate_password(),
+		'role'       => 'hbaes_rk_admin',
+	)
+);
+$mid = rk( MandantService::class )->anlegen( 'RKTEST Block Archiv ' . wp_generate_password( 6, false ), $rk_admin );
+$t( 'Test-Mandant angelegt', is_int( $mid ) && $mid > $mandant_max, is_wp_error( $mid ) ? $mid->get_error_message() : '' );
+if ( ! is_int( $mid ) ) {
+	echo PHP_EOL . ++$fehler . ' FEHLER' . PHP_EOL;
+	return;
+}
+$test_mandanten[] = $mid;
+rk( MandantService::class )->rollen_setzen( $mid, $abrechner, array( 'abrechnung' ), $rk_admin );
+rk( MandantService::class )->rollen_setzen( $mid, $genehmiger, array( 'genehmiger' ), $rk_admin );
+
+// Abgeschlossene Testreisen 2024 direkt anlegen (der Workflow ist oben getestet).
+$tab_r       = rk( Datenbank::class )->tabelle( 'reisen' );
+$archiv_neu  = function ( string $zweck, string $status ) use ( $wpdb, $tab_r, $mid, $nutzer, $abrechner, $genehmiger ): int {
+	$jetzt = current_time( 'mysql' );
+	$wpdb->insert(
+		$tab_r,
+		array(
+			'mandant_id'      => $mid,
+			'benutzer_id'     => $nutzer,
+			'zweck'           => $zweck,
+			'reiseziel'       => 'Innsbruck',
+			'beginn'          => '2024-05-06 08:00:00',
+			'ende'            => '2024-05-06 18:00:00',
+			'dauer_minuten'   => 600,
+			'status'          => $status,
+			'eingereicht_am'  => '2024-05-07 09:00:00',
+			'entschieden_von' => $genehmiger,
+			'entschieden_am'  => '2024-05-08 09:00:00',
+			'erstattet_von'   => 'erstattet' === $status ? $abrechner : null,
+			'erstattet_am'    => 'erstattet' === $status ? '2024-05-09 09:00:00' : null,
+			'erstattet_auf'   => 'erstattet' === $status ? 'bar' : null,
+			'ablehnungsgrund' => 'abgelehnt' === $status ? 'RKTEST' : null,
+			'erstellt_am'     => $jetzt,
+			'geaendert_am'    => $jetzt,
+		)
+	);
+	return (int) $wpdb->insert_id;
+};
+$a_erstattet = $archiv_neu( 'RKTEST Archiv erstattet', 'erstattet' );
+$a_abgelehnt = $archiv_neu( 'RKTEST Archiv abgelehnt', 'abgelehnt' );
+$a_offen     = $archiv_neu( 'RKTEST Archiv offen', 'genehmigt' );
+$archiviert  = fn( int $reise ) => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT archiviert_am FROM %i WHERE id = %d', $tab_r, $reise ) );
+$fremde_archiv = fn() => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE mandant_id <> %d AND archiviert_am IS NOT NULL', $tab_r, $mid ) );
+$fremde_vorher = $fremde_archiv();
+
+$block_archiv = '<!-- wp:hbaes-reisekosten/archiv {"mandant":' . $mid . '} /-->';
+wp_set_current_user( 0 );
+$html = do_blocks( $block_archiv );
+$t( 'Archiv ohne Anmeldung: Anmelde-Link, keine Liste', str_contains( $html, 'wp-login.php' ) && str_contains( $html, 'Archiv der Reisen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $nutzer );
+$html = do_blocks( $block_archiv );
+$t( 'Archiv als Nutzer: „Keine Berechtigung“', str_contains( $html, 'Archiv der Reisen nicht sehen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $genehmiger );
+$html = do_blocks( $block_archiv );
+$t( 'Archiv als Genehmiger: Archivjahre, kein Jahresabschluss', str_contains( $html, 'Archivierte Jahre' ) && ! str_contains( $html, 'hbaes_rk_archivieren' ) );
+wp_set_current_user( 0 );
+
+$seite_archiv = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Archiv',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => $block_archiv,
+	)
+);
+$url_archiv   = get_permalink( $seite_archiv );
+$keks_adm     = $cookies( $rk_admin );
+$post_als     = fn( array $k, array $felder ) => wp_remote_post(
+	admin_url( 'admin-post.php' ),
+	array(
+		'cookies'     => $k,
+		'redirection' => 0,
+		'timeout'     => 30,
+		'body'        => $felder,
+	)
+);
+
+$html = $body( $get( $url_archiv, $keks_a ) );
+$t( 'Abrechnung: Jahresabschluss 2024 im Mandanten des Blocks', str_contains( $html, 'Jahr 2024 archivieren' ) && str_contains( $html, 'name="mandant" value="' . $mid . '"' ) && str_contains( $html, 'name="rk_ziel" value="' . esc_url( $url_archiv ) . '"' ) );
+$t( 'Abrechnung: kein „Wieder öffnen“', ! str_contains( $html, 'hbaes_rk_archiv_oeffnen' ) );
+
+$r = $post_a(
+	array(
+		'action'   => 'hbaes_rk_archivieren',
+		'_wpnonce' => $nonce( $html, 'hbaes_rk_archivieren', 'value="2024"' ),
+		'jahr'     => 2024,
+		'mandant'  => $mid,
+		'rk_ziel'  => $url_archiv,
+	)
+);
+$t( 'Jahresabschluss im Block → zurück auf die Seite des Blocks', strtok( $ziel( $r ), '#' ) === $url_archiv, $ziel( $r ) );
+$t( 'Abgeschlossene Reisen archiviert, offene nicht', $archiviert( $a_erstattet ) && $archiviert( $a_abgelehnt ) && ! $archiviert( $a_offen ) );
+$t( 'Andere Mandanten unverändert', $fremde_archiv() === $fremde_vorher );
+
+$html = $body( $get( $url_archiv, $keks_a ) );
+$t( 'Meldung und archiviertes Jahr mit Link auf die Seite', str_contains( $html, '2 Reisen des Jahres 2024 archiviert.' ) && str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_archiv, array( 'jahr' => 2024 ) ) ) ) );
+$detail_ar = ReisenSeite::frontend_url( $url_archiv, array( 'aktion' => 'ansehen', 'reise' => $a_erstattet, 'paged' => 1 ) );
+$t( 'Archivliste: erstattete Reise mit Detail-Link, CSV mit Mandant', str_contains( $html, esc_url( $detail_ar ) ) && str_contains( $html, 'bereich=archiv' ) && str_contains( $html, 'mandant=' . $mid ) );
+
+$html = $body( $get( $detail_ar, $keks_a ) );
+$t( 'Detail im Archiv: archiviert, schreibgeschützt', str_contains( $html, 'Diese Reise ist archiviert' ) && ! str_contains( $html, 'name="erstattet_auf"' ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_archiv, array( 'aktion' => 'ansehen', 'reise' => $a_offen ) ), $keks_a ) );
+$t( 'Nicht archivierte Reise im Archiv-Block nicht sichtbar', str_contains( $html, 'keine Berechtigung' ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_archiv, array( 'aktion' => 'ansehen', 'reise' => $id ) ), $keks_a ) );
+$t( 'Reise eines anderen Mandanten im Archiv-Block nicht sichtbar', str_contains( $html, 'keine Berechtigung' ) );
+
+$html = $body( $get( $url_archiv, $keks_adm ) );
+$t( 'Admin aller Mandanten: „Wieder öffnen“ mit Mandant', str_contains( $html, 'value="hbaes_rk_archiv_oeffnen"' ) && str_contains( $html, 'name="mandant" value="' . $mid . '"' ) );
+$r = $post_als(
+	$keks_adm,
+	array(
+		'action'   => 'hbaes_rk_archiv_oeffnen',
+		'_wpnonce' => $nonce( $html, 'hbaes_rk_archiv_oeffnen', 'value="2024"' ),
+		'jahr'     => 2024,
+		'mandant'  => $mid,
+		'rk_ziel'  => $url_archiv,
+	)
+);
+$t( 'Wieder öffnen im Block → zurück, Reisen nicht mehr archiviert', strtok( $ziel( $r ), '#' ) === $url_archiv && ! $archiviert( $a_erstattet ) && ! $archiviert( $a_abgelehnt ), $ziel( $r ) );
+$html = $body( $get( $url_archiv, $keks_adm ) );
+$t( 'Meldung „wieder geöffnet“, kein Archivjahr mehr', str_contains( $html, 'Archivjahr 2024 wieder geöffnet' ) && str_contains( $html, 'Noch kein Jahr archiviert' ) );
 
 echo PHP_EOL . ( 0 === $fehler ? 'Alle Prüfungen bestanden' : $fehler . ' FEHLER' ) . PHP_EOL;

@@ -48,6 +48,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<input type="hidden" name="action" value="hbaes_rk_archivieren">
 					<input type="hidden" name="jahr" value="<?php echo esc_attr( (string) $jahr ); ?>">
 					<?php wp_nonce_field( 'hbaes_rk_archivieren_' . $jahr ); ?>
+					<?php $this->formular_mandant_ziel(); ?>
 					<?php /* translators: %d: Jahr. */ ?>
 					<button type="submit" class="button <?php echo $jahr < $aktuell ? 'button-primary' : ''; ?>"><?php echo esc_html( sprintf( __( 'Jahr %d archivieren', 'hbaes-reisekostenabrechnung' ), $jahr ) ); ?></button>
 				</form>
