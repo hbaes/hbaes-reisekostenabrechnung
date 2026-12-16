@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.5.1, Schema-Version 14.
+Stand: Version 2.6.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -433,6 +433,8 @@ Standardwerte von `hbaes_reisekosten_saetze` (`Saetze::standard()`):
 | `mail_genehmigt` | 1 (an) | genehmigt → Abrechnung |
 | `mail_entschieden` | 1 (an) | genehmigt/abgelehnt → Antragsteller |
 | `mail_erstattet` | 1 (an) | erstattet → Antragsteller |
+| `mail_pdf_antragsteller` | 0 (aus) | erstattet → Antragsteller mit dem PDF der Abrechnung (auch wenn `mail_erstattet` aus ist) |
+| `mail_pdf_abrechner` | 0 (aus) | erstattet → der Abrechner selbst mit dem PDF der Abrechnung |
 
 Sätze werden beim Speichern in die Position übernommen (`km_satz`, `pauschale`), spätere Änderungen der Einstellungen
 wirken deshalb nicht rückwirkend.
@@ -531,7 +533,8 @@ Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berech
 | Backups | Konstante `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst neben dem Belegordner `…/hbaes-reisekosten-backup/` | je Mandant `m<id>/JJJJMMTT-HHMMSS/` mit `daten.json` (Mandant, Reisen samt Positionen und Belegen, Protokoll, Sätze, Spesenarten, Zuordnung Benutzer-ID → Login, Rollen) und `belege/`; Backups vor 2.0.0 direkt im Backup-Ordner gehören zum Standard |
 | Bibliotheken | `vendor-prefixed/setasign/` | FPDF/FPDI per Composer, durch `tools/vendor-praefixieren.php` präfixiert, vom Autoloader erst bei der PDF-Erzeugung geladen |
 | Vorlagen | `templates/admin/` | HTML der Admin-Seiten (auch für die Blöcke im Frontend) |
-| Blöcke | `blocks/` | `block.json` je Block, Editor-Skript `editor.js` (ohne Build), Stil `frontend.css` |
+| Blöcke | `blocks/` | `block.json` je Block, Editor-Skript `editor.js` (ohne Build), Stil `frontend.css` (Anpassung ans Theme) |
+| Stylesheet | `admin/css/reisekosten.css` | gemeinsames Aussehen von Backend und Blöcken (Badges, Karten, mobile Tabellen), Handle `hbaes-rk-basis` |
 | E-Mails | `templates/mail/` | HTML der Benachrichtigungen |
 
 ## Typische Abfragen

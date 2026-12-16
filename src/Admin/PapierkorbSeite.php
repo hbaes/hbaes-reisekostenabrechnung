@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class PapierkorbSeite {
 
 	use SeitenHilfen;
+	use TabellenFilter;
 	use Vorlagen;
 
 	/**

@@ -8,6 +8,7 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Installation\Backup;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Mandanten\MandantService;
@@ -42,6 +43,7 @@ final class MandantenSeite {
 	 * @param Backup            $backup    Backups je Mandant.
 	 * @param Zuordnungen       $zuordnung Herkunft und Rollen-Mapping.
 	 * @param Quellen           $quellen   Quellen für Mandanten und Rollen-Mapping.
+	 * @param Pfade             $pfade     Backup-Ordner.
 	 */
 	public function __construct(
 		private readonly MandantRepository $mandanten,
@@ -49,6 +51,7 @@ final class MandantenSeite {
 		private readonly Backup $backup,
 		private readonly Zuordnungen $zuordnung,
 		private readonly Quellen $quellen,
+		private readonly Pfade $pfade,
 	) {}
 
 	/**
@@ -125,6 +128,15 @@ final class MandantenSeite {
 				}
 			}
 			$ueber = $this->zuordnung->herleitung( $id );
+			// Gruppen für den Filter der Rollentabelle.
+			$mapping_gruppen = array();
+			foreach ( $ueber as $je_art ) {
+				foreach ( $je_art as $namen ) {
+					$mapping_gruppen = array_merge( $mapping_gruppen, $namen );
+				}
+			}
+			$mapping_gruppen = array_values( array_unique( $mapping_gruppen ) );
+			natcasesort( $mapping_gruppen );
 			$benutzer   = get_users(
 				array(
 					'orderby' => 'display_name',
@@ -133,6 +145,9 @@ final class MandantenSeite {
 			);
 			$backups    = $gruppen[ $id ] ?? array();
 			$leer       = 0 === $reisen[ $id ];
+			// Absoluter Ordner der Backups dieses Mandanten (Backups vor 2.0.0 des Standard-Mandanten direkt im Backup-Ordner).
+			$backup_basis  = $this->pfade->backup_verzeichnis();
+			$backup_ordner = $backup_basis . Pfade::mandanten_ordner( $id );
 
 			$this->vorlage( 'mandanten-seite/bearbeiten', get_defined_vars() );
 			return;

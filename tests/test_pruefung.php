@@ -179,7 +179,7 @@ $post(
 	)
 );
 $d2 = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r2 . '&von=genehmigen' );
-$t( 'Ablehnen ohne Grund → Fehlermeldung, Formular geöffnet', str_contains( $d2, 'Bitte einen Ablehnungsgrund angeben' ) && str_contains( $d2, 'hbaes-rk-ablehnen" style="margin:0 0 1em" open' ) && 'eingereicht' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->status );
+$t( 'Ablehnen ohne Grund → Fehlermeldung, Formular geöffnet', str_contains( $d2, 'Bitte einen Ablehnungsgrund angeben' ) && str_contains( $d2, '<details class="hbaes-rk-ablehnen" open>' ) && 'eingereicht' === rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r2 )->status );
 
 // Ablehnen mit mehrzeiligem Grund.
 $r = $post(

@@ -416,7 +416,7 @@ $alt_id = (int) $wpdb->insert_id;
 $sp     = rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->positionen( 'spesen', $r3 );
 $t( 'Spesen ohne Datum stehen vorne', 3 === count( $sp ) && (int) $sp[0]->id === $alt_id && null === $sp[0]->datum );
 $d = $html( 'anna', $U2 . '&aktion=ansehen&reise=' . $r3 );
-$t( 'Detail: Datumsspalte, Altdaten mit „–“', (bool) preg_match( '#<td>–</td>\s*<td>Altspese</td>#u', $d ) && (bool) preg_match( '#<td>02\.07\.2025</td>\s*<td>Startgeld</td>#', $d ) );
+$t( 'Detail: Datumsspalte, Altdaten mit „–“', (bool) preg_match( '#<td[^>]*>–</td>\s*<td[^>]*>Altspese</td>#u', $d ) && (bool) preg_match( '#<td[^>]*>02\.07\.2025</td>\s*<td[^>]*>Startgeld</td>#', $d ) );
 $h = $html( 'anna', $U2 . '&aktion=position&reise=' . $r3 . '&typ=spesen&pos=' . $alt_id );
 $t( 'Bearbeiten von Altdaten: Datumsfeld leer', str_contains( $h, 'name="datum" required min="2025-07-01" max="2025-07-03" value=""' ) );
 // Einstellung „Spesen nur innerhalb des Reisezeitraums“ (Standard: an).

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<form method="get" action="<?php echo esc_url( $this->formular_ziel() ); ?>" class="hbaes-rk-filter" style="margin:1em 0">
+<form method="get" action="<?php echo esc_url( $this->formular_ziel() ); ?>" class="hbaes-rk-filter">
 	<?php $this->formular_felder( $slug ); ?>
 
 	<label for="rk-filter-status" class="screen-reader-text"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></label>
@@ -44,6 +44,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<button type="submit" class="button"><?php esc_html_e( 'Filtern', 'hbaes-reisekostenabrechnung' ); ?></button>
 	<?php if ( '' !== $filter['status'] || $filter['jahr'] > 0 || $filter['antragsteller'] > 0 ) : ?>
-		<a class="button-link" style="margin-left:.5em" href="<?php echo esc_url( $this->liste_url( $slug ) ); ?>"><?php esc_html_e( 'Filter zurücksetzen', 'hbaes-reisekostenabrechnung' ); ?></a>
+		<a class="button-link" href="<?php echo esc_url( $this->liste_url( $slug ) ); ?>"><?php esc_html_e( 'Filter zurücksetzen', 'hbaes-reisekostenabrechnung' ); ?></a>
 	<?php endif; ?>
 </form>

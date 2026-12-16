@@ -8,6 +8,7 @@
 
 namespace Hbaes\Reisekosten\Frontend;
 
+use Hbaes\Reisekosten\Admin\Admin;
 use Hbaes\Reisekosten\Admin\ReisenSeite;
 use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
@@ -128,7 +129,21 @@ final class Bloecke {
 			)
 		);
 
-		wp_register_style( 'hbaes-rk-frontend', HBAES_REISEKOSTEN_URL . 'blocks/frontend.css', array(), HBAES_REISEKOSTEN_VERSION );
+		// Filter über die Listen (gleiche Vorlagen wie im Backend).
+		wp_register_script(
+			'hbaes-rk-tabellenfilter',
+			HBAES_REISEKOSTEN_URL . 'admin/js/tabellenfilter.js',
+			array(),
+			HBAES_REISEKOSTEN_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		// Gemeinsames Aussehen wie im Backend, darüber die Anpassung an das Theme.
+		wp_register_style( Admin::STIL, HBAES_REISEKOSTEN_URL . 'admin/css/reisekosten.css', array(), HBAES_REISEKOSTEN_VERSION );
+		wp_register_style( 'hbaes-rk-frontend', HBAES_REISEKOSTEN_URL . 'blocks/frontend.css', array( Admin::STIL ), HBAES_REISEKOSTEN_VERSION );
 
 		foreach ( self::BLOECKE as $name => $start ) {
 			register_block_type(
@@ -193,6 +208,7 @@ final class Bloecke {
 				);
 			} else {
 				wp_enqueue_script( 'hbaes-rk-reisen' );
+				wp_enqueue_script( 'hbaes-rk-tabellenfilter' );
 				$this->seite->frontend_ausgeben( $start, $this->basis(), $mandant );
 			}
 		}

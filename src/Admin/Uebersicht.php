@@ -245,12 +245,11 @@ final class Uebersicht {
 	 * @param string                                             $slug     Seiten-Slug.
 	 */
 	private function ergebnis( array $ergebnis, string $von, array $filter, string $slug ): void {
-		$bezeichnungen = Status::bezeichnungen();
-		$seiten        = (int) ceil( $ergebnis['anzahl'] / self::PRO_SEITE );
-		$durchreichen  = array_filter( $filter );
+		$seiten       = (int) ceil( $ergebnis['anzahl'] / self::PRO_SEITE );
+		$durchreichen = array_filter( $filter );
 
 		/* translators: 1: Anzahl Reisen, 2: Gesamtsumme. */
-		echo '<p><strong>' . esc_html( sprintf( _n( '%1$s Reise, Summe %2$s', '%1$s Reisen, Summe %2$s', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ), $this->geld( $ergebnis['summe'] ) ) ) . '</strong>';
+		echo '<p class="hbaes-rk-ergebnis-kopf"><strong>' . esc_html( sprintf( _n( '%1$s Reise, Summe %2$s', '%1$s Reisen, Summe %2$s', $ergebnis['anzahl'], 'hbaes-reisekostenabrechnung' ), number_format_i18n( $ergebnis['anzahl'] ), $this->geld( $ergebnis['summe'] ) ) ) . '</strong>';
 		if ( $ergebnis['anzahl'] > 0 ) {
 			$csv = wp_nonce_url(
 				add_query_arg(
@@ -266,7 +265,7 @@ final class Uebersicht {
 				),
 				'hbaes_rk_csv'
 			);
-			echo ' <a class="button button-small" style="margin-left:1em" href="' . esc_url( $csv ) . '">' . esc_html__( 'CSV exportieren', 'hbaes-reisekostenabrechnung' ) . '</a>';
+			echo ' <a class="button button-small" href="' . esc_url( $csv ) . '">' . esc_html__( 'CSV exportieren', 'hbaes-reisekostenabrechnung' ) . '</a>';
 		}
 		echo '</p>';
 

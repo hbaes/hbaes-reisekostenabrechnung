@@ -35,6 +35,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
         'Hbaes\\Reisekosten\\Admin\\ReisenAktionen' => __DIR__ . '/../..' . '/src/Admin/ReisenAktionen.php',
         'Hbaes\\Reisekosten\\Admin\\ReisenSeite' => __DIR__ . '/../..' . '/src/Admin/ReisenSeite.php',
         'Hbaes\\Reisekosten\\Admin\\SeitenHilfen' => __DIR__ . '/../..' . '/src/Admin/SeitenHilfen.php',
+        'Hbaes\\Reisekosten\\Admin\\TabellenFilter' => __DIR__ . '/../..' . '/src/Admin/TabellenFilter.php',
         'Hbaes\\Reisekosten\\Admin\\Uebersicht' => __DIR__ . '/../..' . '/src/Admin/Uebersicht.php',
         'Hbaes\\Reisekosten\\Admin\\Vorlagen' => __DIR__ . '/../..' . '/src/Admin/Vorlagen.php',
         'Hbaes\\Reisekosten\\Belege\\BelegDownload' => __DIR__ . '/../..' . '/src/Belege/BelegDownload.php',

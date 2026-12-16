@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Protokoll {
 
+	use TabellenFilter;
 	use Vorlagen;
 
 	/**
@@ -106,6 +107,9 @@ final class Protokoll {
 			Log::WARNUNG => __( 'Warnung', 'hbaes-reisekostenabrechnung' ),
 			Log::FEHLER  => __( 'Fehler', 'hbaes-reisekostenabrechnung' ),
 		);
+
+		$bereiche = array_unique( array_map( static fn( object $e ): string => (string) $e->bereich, $eintraege ) );
+		sort( $bereiche );
 
 		$this->vorlage( 'protokoll/seite-ausgeben', get_defined_vars() );
 	}

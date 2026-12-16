@@ -9,6 +9,10 @@
 	--hbaes-rk-rand: color-mix(in srgb, currentColor 20%, transparent);
 	--hbaes-rk-flaeche: color-mix(in srgb, currentColor 5%, transparent);
 	--hbaes-rk-fehler: #b32d2e;
+	--hbaes-rk-karte-hg: transparent;
+
+	/* Layout richtet sich nach der Breite des Blocks (Inhaltsspalte des Themes), nicht nach dem Bildschirm. */
+	container-type: inline-size;
 }
 
 .hbaes-rk-frontend [hidden] {
@@ -236,4 +240,82 @@
 
 .hbaes-rk-frontend .tablenav-pages .page-numbers.current {
 	font-weight: 600;
+}
+
+/* Karten und Raster (admin/css/reisekosten.css) an die Breite des Blocks anpassen */
+.hbaes-rk-frontend .hbaes-rk-raster {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 820px) {
+	.hbaes-rk-frontend .hbaes-rk-raster {
+		grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+	}
+}
+
+/* Rahmen des Themes in Kopfdaten und Summen entfernen */
+.hbaes-rk-frontend .hbaes-rk-karte .form-table th,
+.hbaes-rk-frontend .hbaes-rk-karte .form-table td,
+.hbaes-rk-frontend .hbaes-rk-summen td,
+.hbaes-rk-frontend .hbaes-rk-summen th {
+	border: 0;
+	background: transparent;
+}
+
+.hbaes-rk-frontend .hbaes-rk-summen tr:last-child th {
+	border-top: 2px solid var(--hbaes-rk-rand);
+}
+
+/* Schmale Inhaltsspalte: Tabellen als Karten wie auf dem Handy */
+@container (max-width: 640px) {
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle,
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody,
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tfoot {
+		display: block;
+		overflow: visible;
+		width: 100%;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > thead {
+		display: none;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody > tr,
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tfoot > tr {
+		border-bottom: 1px solid var(--hbaes-rk-rand);
+		display: block;
+		padding: 0.5em 0;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody > tr > td,
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tfoot > tr > th {
+		border: 0;
+		box-sizing: border-box;
+		display: flex;
+		gap: 1em;
+		justify-content: space-between;
+		padding: 0.2em 0.5em;
+		text-align: right;
+		width: 100%;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody > tr > td[data-label]::before {
+		content: attr(data-label);
+		flex: 0 0 auto;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody > tr > td:not([data-label]) {
+		display: block;
+		text-align: left;
+	}
+
+	.hbaes-rk-frontend table.widefat.hbaes-rk-tabelle > tbody > tr > td.hbaes-rk-zeilenaktionen {
+		justify-content: flex-end;
+	}
+
+	.hbaes-rk-frontend .form-table th {
+		padding-bottom: 0;
+	}
 }

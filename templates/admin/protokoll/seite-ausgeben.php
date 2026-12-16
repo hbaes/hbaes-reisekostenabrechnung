@@ -25,7 +25,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 		echo esc_html( sprintf( __( 'Die neuesten %d Einträge.', 'hbaes-reisekostenabrechnung' ), self::ANZAHL ) );
 		?>
 	</p>
-	<table class="widefat striped">
+	<?php
+	if ( ! empty( $eintraege ) ) {
+		$this->tabellen_filter(
+			'hbaes-rk-protokoll',
+			array(
+				'stufe'   => array(
+					'alle'  => __( 'Alle Stufen', 'hbaes-reisekostenabrechnung' ),
+					'werte' => $stufen,
+				),
+				'bereich' => array(
+					'alle'  => __( 'Alle Bereiche', 'hbaes-reisekostenabrechnung' ),
+					'werte' => array_combine( $bereiche, $bereiche ),
+				),
+			)
+		);
+	}
+	?>
+	<table class="widefat striped" id="hbaes-rk-protokoll">
 		<thead>
 			<tr>
 				<th scope="col"><?php esc_html_e( 'Zeitpunkt', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -47,7 +64,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				Log::FEHLER  => '#d63638',
 			)[ $eintrag->stufe ] ?? 'inherit';
 			?>
-			<tr>
+			<tr data-stufe="<?php echo esc_attr( (string) $eintrag->stufe ); ?>" data-bereich="<?php echo esc_attr( (string) $eintrag->bereich ); ?>">
 				<td><?php echo esc_html( get_date_from_gmt( $eintrag->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
 				<td style="color: <?php echo esc_attr( $farbe ); ?>; font-weight: 600;">
 					<?php echo esc_html( $stufen[ $eintrag->stufe ] ?? $eintrag->stufe ); ?>

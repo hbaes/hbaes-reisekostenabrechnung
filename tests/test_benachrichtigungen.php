@@ -50,6 +50,11 @@ $mails = array();
 add_filter(
 	'pre_wp_mail',
 	static function ( $ergebnis, array $atts ) use ( &$mails ) {
+		// Anhänge werden nach dem Versand gelöscht: Name und PDF-Kennung hier festhalten.
+		$atts['pdf'] = array();
+		foreach ( (array) ( $atts['attachments'] ?? array() ) as $datei ) {
+			$atts['pdf'][ basename( $datei ) ] = is_file( $datei ) && '%PDF' === file_get_contents( $datei, false, null, 0, 4 );
+		}
 		$mails[] = $atts;
 		return true;
 	},
@@ -144,6 +149,29 @@ $wechsel(
 $m = $abholen();
 $t( 'Erstattet: nur der Antragsteller, mit Zahlungsweg', array( 'antrag' ) === array_keys( $m ) && str_contains( $m['antrag']['subject'], 'wurde erstattet' ) && str_contains( $m['antrag']['message'], 'Erstattet auf: Überweisung (Konto) – Buchung 4711' ), $m['antrag']['message'] ?? '' );
 
+$t( 'Erstattet ohne PDF-Schalter: kein Anhang', isset( $m['antrag'] ) && array() === $m['antrag']['pdf'] );
+
+// 3b. PDF nach der Erstattung an Antragsteller und Abrechner.
+$mail_an(
+	array(
+		'mail_erstattet'         => 0.0,
+		'mail_pdf_antragsteller' => 1.0,
+		'mail_pdf_abrechner'     => 1.0,
+	)
+);
+$r3 = $reise( 'Mail PDF', $benutzer['antrag'] );
+$wechsel( $r3, 'eingereicht', 'antrag' );
+$wechsel( $r3, 'genehmigt', 'gen' );
+$abholen();
+$wechsel( $r3, 'erstattet', 'abr', '', array( 'erstattet_auf' => 'bar' ) );
+$m         = $abholen();
+$pdf_name  = rk( \Hbaes\Reisekosten\Pdf\PdfExport::class )->dateiname( rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->holen( $r3 ) );
+$t( 'PDF-Schalter: Antragsteller (auch ohne „Reise erstattet“) und Abrechner', array( 'abr', 'antrag' ) === array_keys( $m ), implode( ',', array_keys( $m ) ) );
+$t( 'PDF-Schalter: beide mit gültigem PDF-Anhang unter dem Dateinamen des Downloads', isset( $m['abr'], $m['antrag'] ) && array( $pdf_name => true ) === $m['antrag']['pdf'] && array( $pdf_name => true ) === $m['abr']['pdf'], wp_json_encode( array( $m['antrag']['pdf'] ?? null, $m['abr']['pdf'] ?? null ) ) );
+$t( 'PDF-Schalter: Abrechner-Mail mit eigenem Text, Hinweis auf den Anhang', isset( $m['abr'] ) && str_contains( $m['abr']['subject'], 'Abrechnung der Reise #' . $r3 ) && str_contains( $m['abr']['message'], 'Du hast die Reisekostenabrechnung von RKTEST Antrag erstattet' ) && str_contains( $m['abr']['message'], 'Die Abrechnung liegt als PDF bei.' ) );
+$t( 'PDF-Schalter: temporäre Datei nach dem Versand gelöscht', array() === glob( trailingslashit( get_temp_dir() ) . 'hbaes-rk-*/' . $pdf_name ) );
+$mail_an();
+
 // 4. Ablehnen → Antragsteller mit Begründung.
 $r2 = $reise( 'Mail zwei', $benutzer['antrag'] );
 $wechsel( $r2, 'eingereicht', 'antrag' );
@@ -229,7 +257,7 @@ $e       = wp_remote_retrieve_body(
 		)
 	)
 );
-$felder  = array( 'verpflegung_abrechnen', 'uebernachtungen_abrechnen', 'mail_aktiv', 'mail_eingereicht', 'mail_genehmigt', 'mail_entschieden', 'mail_erstattet' );
+$felder  = array( 'verpflegung_abrechnen', 'uebernachtungen_abrechnen', 'mail_aktiv', 'mail_eingereicht', 'mail_genehmigt', 'mail_entschieden', 'mail_erstattet', 'mail_pdf_antragsteller', 'mail_pdf_abrechner' );
 $t(
 	'Einstellungsseite: Abschnitte „Abgerechnete Kostenarten“ und „E-Mail-Benachrichtigungen“ mit allen Schaltern',
 	(bool) preg_match( '#<h2[^>]*>Abgerechnete Kostenarten</h2>#', $e ) && (bool) preg_match( '#<h2[^>]*>E-Mail-Benachrichtigungen</h2>#', $e )

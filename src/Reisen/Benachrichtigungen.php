@@ -9,6 +9,8 @@ namespace Hbaes\Reisekosten\Reisen;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Pdf\PdfErzeuger;
+use Hbaes\Reisekosten\Pdf\PdfExport;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use WP_User;
@@ -25,7 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - eingereicht → alle Genehmiger (Ereignis „eingereicht“)
  * - genehmigt   → alle Benutzer der Abrechnung (Ereignis „genehmigt“) und der Antragsteller (Ereignis „entschieden“)
  * - abgelehnt   → Antragsteller (Ereignis „entschieden“)
- * - erstattet   → Antragsteller (Ereignis „erstattet“)
+ * - erstattet   → Antragsteller (Ereignis „erstattet“), auf Wunsch mit dem PDF der Abrechnung (Ereignis
+ *                 „pdf_antragsteller“), und der Abrechner selbst mit dem PDF (Ereignis „pdf_abrechner“)
  *
  * Jedes Ereignis lässt sich in den Einstellungen einzeln ausschalten, dazu gibt es einen Hauptschalter
  * (Saetze::benachrichtigung()). Empfänger sind nur Benutzer, die die Reise ansehen dürfen, mit E-Mail-Adresse und nicht
@@ -42,6 +45,8 @@ final class Benachrichtigungen {
 	 * @param Berechtigungen  $rechte Rechteprüfung.
 	 * @param Log               $log       Protokoll.
 	 * @param MandantRepository $mandanten Mandanten (Name in der E-Mail).
+	 * @param PdfErzeuger       $pdf       PDF der Abrechnung als Anhang.
+	 * @param PdfExport         $export    Dateiname des PDFs.
 	 */
 	public function __construct(
 		private readonly Saetze $saetze,
@@ -49,6 +54,8 @@ final class Benachrichtigungen {
 		private readonly Berechtigungen $rechte,
 		private readonly Log $log,
 		private readonly MandantRepository $mandanten,
+		private readonly PdfErzeuger $pdf,
+		private readonly PdfExport $export,
 	) {}
 
 	/**
@@ -94,8 +101,19 @@ final class Benachrichtigungen {
 				}
 				break;
 			case Status::ERSTATTET:
-				if ( $this->saetze->benachrichtigung( 'erstattet', $mandant ) ) {
-					$this->senden( 'erstattet', $reise, $this->antragsteller( $reise, $benutzer_id ), '' );
+				$pdf_antrag = $this->saetze->benachrichtigung( 'pdf_antragsteller', $mandant );
+				$pdf_abr    = $this->saetze->benachrichtigung( 'pdf_abrechner', $mandant );
+				$anhang     = $pdf_antrag || $pdf_abr ? $this->pdf_ablegen( $reise ) : null;
+				if ( $pdf_antrag || $this->saetze->benachrichtigung( 'erstattet', $mandant ) ) {
+					$this->senden( 'erstattet', $reise, $this->antragsteller( $reise, $benutzer_id ), '', $pdf_antrag ? $anhang : null );
+				}
+				if ( $pdf_abr ) {
+					$abrechner = get_userdata( $benutzer_id );
+					$this->senden( 'erstattet_abrechner', $reise, $abrechner ? array( $abrechner ) : array(), 'erstatten', $anhang );
+				}
+				if ( null !== $anhang ) {
+					wp_delete_file( $anhang );
+					@rmdir( dirname( $anhang ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Leerer Ordner, Fehler egal.
 				}
 				break;
 		}
@@ -174,14 +192,48 @@ final class Benachrichtigungen {
 	}
 
 	/**
+	 * Erzeugt das PDF der Abrechnung als temporäre Datei (eigener Ordner, damit der Anhang den richtigen Namen trägt).
+	 * Der Aufrufer löscht sie nach dem Versand. Schlägt das fehl, gehen die E-Mails ohne Anhang raus.
+	 *
+	 * @param object $reise Reise.
+	 * @return string|null Pfad der Datei.
+	 */
+	private function pdf_ablegen( object $reise ): ?string {
+		try {
+			$inhalt = $this->pdf->erzeugen( $reise )['pdf'];
+			$ordner = trailingslashit( get_temp_dir() ) . 'hbaes-rk-' . wp_generate_password( 16, false ) . '/';
+			if ( ! wp_mkdir_p( $ordner ) ) {
+				throw new \RuntimeException( 'Temporärer Ordner nicht anlegbar.' );
+			}
+			$datei = $ordner . $this->export->dateiname( $reise );
+			if ( false === file_put_contents( $datei, $inhalt ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temporäre Datei.
+				throw new \RuntimeException( 'Temporäre Datei nicht schreibbar.' );
+			}
+			return $datei;
+		} catch ( \Throwable $e ) {
+			$this->log->warnung(
+				'benachrichtigung',
+				sprintf( 'PDF zu Reise #%d für die E-Mail konnte nicht erzeugt werden, Versand ohne Anhang.', (int) $reise->id ),
+				array(
+					'reise_id' => (int) $reise->id,
+					'fehler'   => $e->getMessage(),
+				)
+			);
+			return null;
+		}
+	}
+
+	/**
 	 * Baut die E-Mail und verschickt sie einzeln an jeden Empfänger mit E-Mail-Adresse.
 	 *
-	 * @param string    $art        eingereicht, genehmigt, genehmigt_antragsteller, abgelehnt oder erstattet.
-	 * @param object    $reise      Reise (nach dem Statuswechsel).
-	 * @param WP_User[] $empfaenger Empfänger.
-	 * @param string    $von        Zurück-Link der Detailseite (genehmigen, erstatten oder leer).
+	 * @param string      $art        eingereicht, genehmigt, genehmigt_antragsteller, abgelehnt, erstattet oder
+	 *                                erstattet_abrechner.
+	 * @param object      $reise      Reise (nach dem Statuswechsel).
+	 * @param WP_User[]   $empfaenger Empfänger.
+	 * @param string      $von        Zurück-Link der Detailseite (genehmigen, erstatten oder leer).
+	 * @param string|null $anhang     Pfad einer Datei als Anhang (PDF der Abrechnung).
 	 */
-	private function senden( string $art, object $reise, array $empfaenger, string $von ): void {
+	private function senden( string $art, object $reise, array $empfaenger, string $von, ?string $anhang = null ): void {
 		$empfaenger = array_filter( $empfaenger, static fn( WP_User $b ) => is_email( $b->user_email ) );
 		if ( empty( $empfaenger ) ) {
 			return;
@@ -207,9 +259,14 @@ final class Benachrichtigungen {
 		$gesendet = array();
 		$fehler   = array();
 
+		$anhaenge = null !== $anhang && is_file( $anhang ) ? array( $anhang ) : array();
+		if ( ! empty( $anhaenge ) ) {
+			$inhalt['zusatz'] = trim( $inhalt['zusatz'] . "\n" . __( 'Die Abrechnung liegt als PDF bei.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
 		foreach ( $empfaenger as $benutzer ) {
 			$html = $this->html( $inhalt, $reise, $link, $benutzer );
-			if ( wp_mail( $benutzer->user_email, $betreff, $html, array( 'Content-Type: text/html; charset=UTF-8' ) ) ) {
+			if ( wp_mail( $benutzer->user_email, $betreff, $html, array( 'Content-Type: text/html; charset=UTF-8' ), $anhaenge ) ) {
 				$gesendet[] = (int) $benutzer->ID;
 			} else {
 				$fehler[] = (int) $benutzer->ID;
@@ -222,6 +279,7 @@ final class Benachrichtigungen {
 				'art'            => $art,
 				'empfaenger'     => $gesendet,
 				'fehlgeschlagen' => $fehler,
+				'pdf'            => ! empty( $anhaenge ),
 			)
 		);
 		if ( ! empty( $gesendet ) ) {
@@ -282,6 +340,16 @@ final class Benachrichtigungen {
 					'text'    => sprintf( __( 'Deine Reisekostenabrechnung wurde von %s abgelehnt.', 'hbaes-reisekostenabrechnung' ), $entscheider ),
 					/* translators: %s: Ablehnungsgrund. */
 					'zusatz'  => sprintf( __( 'Begründung: %s', 'hbaes-reisekostenabrechnung' ), (string) $reise->ablehnungsgrund ),
+					'knopf'   => __( 'Reise ansehen', 'hbaes-reisekostenabrechnung' ),
+				);
+			case 'erstattet_abrechner':
+				return array(
+					/* translators: %d: Reise-Nr. */
+					'betreff' => sprintf( __( 'Abrechnung der Reise #%d', 'hbaes-reisekostenabrechnung' ), $nr ),
+					/* translators: %s: Antragsteller. */
+					'text'    => sprintf( __( 'Du hast die Reisekostenabrechnung von %s erstattet.', 'hbaes-reisekostenabrechnung' ), $name ),
+					/* translators: %s: Zahlungsweg, ggf. mit Bemerkung. */
+					'zusatz'  => sprintf( __( 'Erstattet auf: %s', 'hbaes-reisekostenabrechnung' ), Status::erstattung_text( $reise ) ),
 					'knopf'   => __( 'Reise ansehen', 'hbaes-reisekostenabrechnung' ),
 				);
 			default:

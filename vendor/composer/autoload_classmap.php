@@ -15,6 +15,7 @@ return array(
     'Hbaes\\Reisekosten\\Admin\\ReisenAktionen' => $baseDir . '/src/Admin/ReisenAktionen.php',
     'Hbaes\\Reisekosten\\Admin\\ReisenSeite' => $baseDir . '/src/Admin/ReisenSeite.php',
     'Hbaes\\Reisekosten\\Admin\\SeitenHilfen' => $baseDir . '/src/Admin/SeitenHilfen.php',
+    'Hbaes\\Reisekosten\\Admin\\TabellenFilter' => $baseDir . '/src/Admin/TabellenFilter.php',
     'Hbaes\\Reisekosten\\Admin\\Uebersicht' => $baseDir . '/src/Admin/Uebersicht.php',
     'Hbaes\\Reisekosten\\Admin\\Vorlagen' => $baseDir . '/src/Admin/Vorlagen.php',
     'Hbaes\\Reisekosten\\Belege\\BelegDownload' => $baseDir . '/src/Belege/BelegDownload.php',

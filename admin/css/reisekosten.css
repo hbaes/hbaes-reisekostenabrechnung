@@ -1,0 +1,437 @@
+/**
+ * Gemeinsames Aussehen der Reisekosten-Seiten im Backend und der Blöcke im Frontend.
+ *
+ * Nur eigene Klassen (hbaes-rk-…), damit nichts außerhalb des Plugins verändert wird. Farben über Variablen mit
+ * Standardwerten für das Backend; blocks/frontend.css setzt sie im Frontend passend zum Theme.
+ *
+ * @package HbaesReisekosten
+ */
+
+/* Status-Badges */
+.hbaes-rk-status {
+	align-items: center;
+	background: #f0f0f1;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	color: #50575e;
+	display: inline-flex;
+	font-size: 0.85em;
+	font-weight: 600;
+	gap: 0.4em;
+	line-height: 1.5;
+	padding: 0.1em 0.7em;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.hbaes-rk-status::before {
+	background: currentColor;
+	border-radius: 50%;
+	content: "";
+	height: 0.5em;
+	width: 0.5em;
+}
+
+.hbaes-rk-status--entwurf {
+	background: #f0f0f1;
+	border-color: #c3c4c7;
+	color: #50575e;
+}
+
+.hbaes-rk-status--eingereicht {
+	background: #e5f0fa;
+	color: #0a4b78;
+}
+
+.hbaes-rk-status--genehmigt {
+	background: #def4f1;
+	color: #005c53;
+}
+
+.hbaes-rk-status--abgelehnt {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.hbaes-rk-status--erstattet {
+	background: #e6f4ea;
+	color: #1a5e20;
+}
+
+.hbaes-rk-status--archiviert {
+	background: transparent;
+	border: 1px dashed #8c8f94;
+	color: #50575e;
+}
+
+.hbaes-rk-status--archiviert::before {
+	display: none;
+}
+
+.hbaes-rk-status + .hbaes-rk-status {
+	margin-left: 0.3em;
+}
+
+/* Seitenkopf mit Titel und Status */
+.hbaes-rk-seitenkopf {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em 0.8em;
+}
+
+.hbaes-rk-seitenkopf h1 {
+	margin-right: 0;
+}
+
+/* Karten */
+.hbaes-rk-karte {
+	background: var(--hbaes-rk-karte-hg, #fff);
+	border: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	box-sizing: border-box;
+	margin: 0 0 20px;
+	padding: 16px 20px;
+}
+
+.hbaes-rk-karte-kopf {
+	align-items: baseline;
+	border-bottom: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25em 1em;
+	justify-content: space-between;
+	margin: -4px 0 12px;
+	padding-bottom: 10px;
+}
+
+.hbaes-rk-karte-kopf h2,
+.hbaes-rk-karte > h2:first-child {
+	font-size: 1.15em;
+	margin: 0;
+}
+
+.hbaes-rk-karte-betrag {
+	font-size: 1.05em;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+.hbaes-rk-karte h3 {
+	border-top: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	font-size: 1em;
+	margin: 1.25em 0 0.5em;
+	padding-top: 1em;
+}
+
+.hbaes-rk-karte > :last-child,
+.hbaes-rk-karte form > p.submit:last-child {
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+/* Tabellen in Karten: ohne eigenen Rahmen */
+.hbaes-rk-karte table.widefat {
+	border: 0;
+	box-shadow: none;
+}
+
+.hbaes-rk-karte .form-table th,
+.hbaes-rk-karte .form-table td {
+	padding: 6px 10px 6px 0;
+}
+
+.hbaes-rk-karte .form-table th {
+	width: 11em;
+}
+
+/* Raster: Reisedaten links, Summe rechts */
+.hbaes-rk-raster {
+	align-items: start;
+	display: grid;
+	gap: 0 20px;
+	grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+}
+
+@media (max-width: 960px) {
+	.hbaes-rk-raster {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Summenkarte */
+.hbaes-rk-summen table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.hbaes-rk-summen td,
+.hbaes-rk-summen th {
+	border: 0;
+	padding: 4px 0;
+	text-align: left;
+}
+
+.hbaes-rk-summen tr:last-child th {
+	border-top: 2px solid var(--hbaes-rk-rand, #dcdcde);
+	font-size: 1.3em;
+	padding-top: 10px;
+}
+
+/* Beträge rechtsbündig mit gleich breiten Ziffern */
+.hbaes-rk .num,
+.hbaes-rk-karte .num,
+.hbaes-rk-tabelle .num,
+.hbaes-rk-summen .num {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.hbaes-rk-tabelle .mitte {
+	text-align: center;
+}
+
+/* Leere Liste */
+.hbaes-rk-tabelle td.hbaes-rk-leer {
+	color: #646970;
+	font-style: italic;
+	padding: 1em 10px;
+}
+
+/* Aktionsleiste */
+.hbaes-rk-aktionen {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 20px;
+}
+
+.hbaes-rk-aktionen .button {
+	margin: 0;
+}
+
+.hbaes-rk-inline-form {
+	display: inline;
+	margin: 0;
+}
+
+/* Entscheidungen (Erstatten, Ablehnen) */
+.hbaes-rk-entscheidung {
+	max-width: 720px;
+}
+
+.hbaes-rk-ablehnen {
+	margin: 0 0 20px;
+}
+
+.hbaes-rk-ablehnen > form {
+	margin-top: 12px;
+	max-width: 640px;
+}
+
+.hbaes-rk-ablehnen > form .button {
+	margin-top: 8px;
+}
+
+/* Warnung „ohne Vier-Augen-Prinzip“ */
+.hbaes-rk-warnung {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+/* Übersicht: Filter und Summenzeile */
+.hbaes-rk-filter {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 1em 0;
+}
+
+.hbaes-rk-filter select {
+	margin: 0;
+}
+
+.hbaes-rk-ergebnis-kopf {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin: 1em 0;
+}
+
+/* Tabellen auf schmalen Bildschirmen als Karten (Beschriftung aus data-label) */
+@media (max-width: 782px) {
+	table.widefat.hbaes-rk-tabelle,
+	table.widefat.hbaes-rk-tabelle > tbody,
+	table.widefat.hbaes-rk-tabelle > tfoot {
+		display: block;
+		overflow: visible;
+		width: 100%;
+	}
+
+	table.widefat.hbaes-rk-tabelle > thead {
+		display: none;
+	}
+
+	table.widefat.hbaes-rk-tabelle > tbody > tr,
+	table.widefat.hbaes-rk-tabelle > tfoot > tr {
+		border-bottom: 1px solid var(--hbaes-rk-rand, #dcdcde);
+		display: block;
+		padding: 8px 0;
+	}
+
+	table.widefat.hbaes-rk-tabelle > tbody > tr > td,
+	table.widefat.hbaes-rk-tabelle > tfoot > tr > th {
+		border: 0;
+		box-sizing: border-box;
+		display: flex;
+		gap: 1em;
+		justify-content: space-between;
+		padding: 3px 10px;
+		text-align: right;
+		width: 100%;
+	}
+
+	table.widefat.hbaes-rk-tabelle > tbody > tr > td[data-label]::before {
+		content: attr(data-label);
+		flex: 0 0 auto;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	table.widefat.hbaes-rk-tabelle > tbody > tr > td:not([data-label]) {
+		display: block;
+		text-align: left;
+	}
+
+	table.widefat.hbaes-rk-tabelle > tbody > tr > td.hbaes-rk-zeilenaktionen {
+		justify-content: flex-end;
+		text-align: right;
+	}
+
+	.hbaes-rk-karte {
+		padding: 12px 14px;
+	}
+}
+
+/* Einstellungen: Reiter und Themen */
+.hbaes-rk-einstellungen .hbaes-rk-reiter {
+	margin-bottom: 16px;
+}
+
+.hbaes-rk-einstellungen .hbaes-rk-thema-text {
+	margin: 0 0 12px;
+}
+
+.hbaes-rk-einstellungen .hbaes-rk-karte {
+	max-width: 960px;
+}
+
+.hbaes-rk-einstellungen .hbaes-rk-karte .form-table th {
+	width: 16em;
+}
+
+.hbaes-rk-einstellungen .hbaes-rk-speichern .submit {
+	margin-top: 0;
+	padding-top: 0;
+}
+
+/* Statusangaben (z. B. Speicherorte) */
+.hbaes-rk-gut {
+	color: #00a32a;
+}
+
+.hbaes-rk-schlecht {
+	color: #d63638;
+}
+
+/* Spesenarten: Tabelle in der Einstellungstabelle (WordPress stellt dort Zellen mobil untereinander) */
+.hbaes-rk-spesenarten {
+	max-width: 40em;
+}
+
+.form-table .hbaes-rk-spesenarten th,
+.form-table .hbaes-rk-spesenarten td {
+	display: table-cell;
+	padding: 8px 10px;
+	width: auto;
+}
+
+.form-table .hbaes-rk-spesenarten tr {
+	display: table-row;
+}
+
+.form-table .hbaes-rk-spesenarten input.regular-text {
+	max-width: 100%;
+	width: 100%;
+}
+
+/* Formularzeile: Feld und Button nebeneinander */
+.hbaes-rk-zeile {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+
+.hbaes-rk-zeile .button {
+	margin: 0;
+}
+
+/* Mandanten: Gefahrenbereich und Rollentabelle */
+.hbaes-rk-gefahr {
+	border-color: #f0b8b8;
+}
+
+.hbaes-rk-reiterseite .hbaes-rk-karte {
+	max-width: 1100px;
+}
+
+.hbaes-rk-rollentabelle td small.hbaes-rk-mapping {
+	color: #646970;
+}
+
+.hbaes-rk-reiterseite .nav-tab-wrapper {
+	margin-bottom: 16px;
+}
+
+/* Mandanten: Filter der Rollentabelle, Pfade */
+.hbaes-rk-rollenfilter {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 12px;
+}
+
+.hbaes-rk-rollenfilter[hidden],
+.hbaes-rk-rollentabelle tr[hidden] {
+	display: none;
+}
+
+code.hbaes-rk-pfad {
+	overflow-wrap: anywhere;
+	word-break: break-all;
+}
+
+/* Zurück: als Button, damit er auffällt */
+.hbaes-rk-zurueck {
+	margin: 8px 0 16px;
+}
+
+.hbaes-rk-zurueck .hbaes-rk-zurueck-knopf {
+	align-items: center;
+	display: inline-flex;
+	font-weight: 600;
+	gap: 6px;
+}
+
+.hbaes-rk-zurueck .hbaes-rk-zurueck-knopf span {
+	font-size: 1.2em;
+	line-height: 1;
+}

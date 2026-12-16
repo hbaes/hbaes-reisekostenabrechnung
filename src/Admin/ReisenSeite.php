@@ -30,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class ReisenSeite {
 
 	use SeitenHilfen;
+	use TabellenFilter;
 	use Vorlagen;
 
 	/**
@@ -435,7 +436,6 @@ final class ReisenSeite {
 	 * @param array<string, mixed> $spalten datum_titel, datum_feld, leer, status, erstattung.
 	 */
 	private function pruef_tabelle( array $reisen, string $von, array $spalten ): void {
-		$bezeichnungen  = Status::bezeichnungen();
 		$gesamt         = 0.0;
 		$anzahl_spalten = 6 + ( $spalten['status'] ? 1 : 0 ) + ( $spalten['erstattung'] ? 1 : 0 );
 
@@ -491,7 +491,6 @@ final class ReisenSeite {
 	private function liste(): void {
 		$mandant = $this->mandant();
 		$reisen  = $this->reisen->fuer_benutzer( get_current_user_id(), $mandant );
-		$status  = Status::bezeichnungen();
 		$titel   = $this->anzeige->ueberschrift( __( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ), $mandant );
 
 		$this->vorlage( 'reisen-seite/liste', get_defined_vars() );
@@ -536,7 +535,6 @@ final class ReisenSeite {
 		$uid         = get_current_user_id();
 		$id          = (int) $reise->id;
 		$bearbeitbar = '' === $this->frontend_liste && $this->rechte->darf_bearbeiten( $reise, $uid ); // Listen-Blöcke: nur ansehen.
-		$status      = Status::bezeichnungen();
 		$belege      = $this->belege->fuer_reise( $id );
 		$summen      = $this->reisen->summen( $id );
 		$mandant     = Berechtigungen::mandant_von( $reise );
@@ -602,6 +600,7 @@ final class ReisenSeite {
 	private function abschnitt_fahrtkosten( object $reise, bool $bearbeitbar, array $belege ): void {
 		$fahrten        = $this->reisen->positionen( 'fahrtkosten', (int) $reise->id );
 		$verkehrsmittel = $this->berechnung->verkehrsmittel();
+		$summe          = $this->betraege( $fahrten );
 
 		$this->vorlage( 'reisen-seite/abschnitt-fahrtkosten', get_defined_vars() );
 	}
@@ -623,6 +622,7 @@ final class ReisenSeite {
 			$bearbeitbar = false;
 		}
 
+		$summe      = $this->betraege( $tage );
 		$tagesarten = $this->berechnung->tagesarten();
 		$mahlzeiten = array(
 			'fruehstueck' => __( 'Frühstück', 'hbaes-reisekostenabrechnung' ),
@@ -650,6 +650,7 @@ final class ReisenSeite {
 			}
 			$bearbeitbar = false;
 		}
+		$summe = $this->betraege( $naechte );
 
 		$this->vorlage( 'reisen-seite/abschnitt-uebernachtungen', get_defined_vars() );
 	}
@@ -663,6 +664,7 @@ final class ReisenSeite {
 	 */
 	private function abschnitt_spesen( object $reise, bool $bearbeitbar, array $belege ): void {
 		$spesen = $this->reisen->positionen( 'spesen', (int) $reise->id );
+		$summe  = $this->betraege( $spesen );
 
 		$this->vorlage( 'reisen-seite/abschnitt-spesen', get_defined_vars() );
 	}
@@ -676,6 +678,16 @@ final class ReisenSeite {
 	 */
 	private function abschnitt_belege( object $reise, bool $bearbeitbar, array $belege ): void {
 		$this->vorlage( 'reisen-seite/abschnitt-belege', get_defined_vars() );
+	}
+
+	/**
+	 * Summe der Beträge einer Positionsliste (für den Kopf der Abschnitts-Karte).
+	 *
+	 * @param object[] $positionen Positionen mit Feld betrag.
+	 * @return float
+	 */
+	private function betraege( array $positionen ): float {
+		return (float) array_sum( array_map( static fn( object $position ): float => (float) $position->betrag, $positionen ) );
 	}
 
 	/**
@@ -854,7 +866,7 @@ final class ReisenSeite {
 	 */
 	private function status_button( int $reise_id, string $neu, string $text, bool $primaer, string $rueckfrage ): void {
 		?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="hbaes-rk-inline-form" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
 			<input type="hidden" name="action" value="hbaes_rk_status">
 			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $reise_id ); ?>">
 			<input type="hidden" name="neu" value="<?php echo esc_attr( $neu ); ?>">
@@ -876,7 +888,7 @@ final class ReisenSeite {
 	 */
 	private function loesch_button( string $aktion, string $nonce_aktion, array $felder, string $text, string $rueckfrage ): void {
 		?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="hbaes-rk-inline-form" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
 			<input type="hidden" name="action" value="<?php echo esc_attr( $aktion ); ?>">
 			<?php foreach ( $felder as $name => $wert ) : ?>
 				<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $wert ); ?>">

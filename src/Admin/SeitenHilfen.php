@@ -7,6 +7,8 @@
 
 namespace Hbaes\Reisekosten\Admin;
 
+use Hbaes\Reisekosten\Reisen\Status;
+
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -88,7 +90,11 @@ trait SeitenHilfen {
 	 * @param string $url Ziel.
 	 */
 	protected function zurueck_link( string $url ): void {
-		printf( '<p><a href="%s">&larr; %s</a></p>', esc_url( $url ), esc_html__( 'Zurück', 'hbaes-reisekostenabrechnung' ) );
+		printf(
+			'<p class="hbaes-rk-zurueck"><a class="button hbaes-rk-zurueck-knopf" href="%s"><span aria-hidden="true">&larr;</span> %s</a></p>',
+			esc_url( $url ),
+			esc_html__( 'Zurück', 'hbaes-reisekostenabrechnung' )
+		);
 	}
 
 	/**
@@ -110,6 +116,23 @@ trait SeitenHilfen {
 	 */
 	protected function geld( float $betrag ): string {
 		return number_format_i18n( $betrag, 2 ) . ' €';
+	}
+
+	/**
+	 * Status einer Reise als farbiges Badge, bei archivierten Reisen mit zweitem Badge „archiviert“.
+	 *
+	 * @param object $reise Reise (Felder status, archiviert_am).
+	 */
+	protected function status_marke( object $reise ): void {
+		$status = (string) $reise->status;
+		printf(
+			'<span class="hbaes-rk-status hbaes-rk-status--%s">%s</span>',
+			esc_attr( sanitize_html_class( $status ) ),
+			esc_html( Status::bezeichnungen()[ $status ] ?? $status )
+		);
+		if ( Status::ist_archiviert( $reise ) ) {
+			printf( '<span class="hbaes-rk-status hbaes-rk-status--archiviert">%s</span>', esc_html__( 'archiviert', 'hbaes-reisekostenabrechnung' ) );
+		}
 	}
 
 	/**
@@ -141,7 +164,7 @@ trait SeitenHilfen {
 	 */
 	protected function ohne_vier_augen_hinweis( bool $anzeigen ): void {
 		if ( $anzeigen ) {
-			echo ' <strong style="color:#b32d2e">' . esc_html__( '– eigene Reise, ohne Vier-Augen-Prinzip', 'hbaes-reisekostenabrechnung' ) . '</strong>';
+			echo ' <strong class="hbaes-rk-warnung">' . esc_html__( '– eigene Reise, ohne Vier-Augen-Prinzip', 'hbaes-reisekostenabrechnung' ) . '</strong>';
 		}
 	}
 }

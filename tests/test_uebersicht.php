@@ -344,7 +344,7 @@ $t( 'Archivliste (Abrechnung): nur r1, nicht die abgelehnte', $hat( $h, $r1 ) &&
 $h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen&reiter=erledigt' );
 $t( 'Genehmiger-Reiter „Erledigt“ ohne archivierte', ! str_contains( $h, 'RKTEST Anna 2025 erstattet' ) && ! str_contains( $h, 'RKTEST Bert 2025 abgelehnt' ) && str_contains( $h, 'RKTEST Anna 2025 genehmigt' ) );
 $h = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten' );
-$t( 'Meine Reisen: „Erstattet · archiviert“', str_contains( $h, 'Erstattet · archiviert' ) );
+$t( 'Meine Reisen: Badges „Erstattet“ und „archiviert“', str_contains( $h, '<span class="hbaes-rk-status hbaes-rk-status--erstattet">Erstattet</span><span class="hbaes-rk-status hbaes-rk-status--archiviert">archiviert</span>' ) );
 $d = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 );
 $t( 'Detail: Hinweis und Zeile „Archiviert“', str_contains( $d, 'Diese Reise ist archiviert' ) && str_contains( $d, 'RKTEST Abr' ) );
 $t( 'Archivierte Reise: kein Statuswechsel möglich', ! rk( \Hbaes\Reisekosten\Rechte\Berechtigungen::class )->darf_wechseln( $x1, 'erstattet', $ab ) && ! rk( \Hbaes\Reisekosten\Rechte\Berechtigungen::class )->darf_bearbeiten( $x1, $an ) );

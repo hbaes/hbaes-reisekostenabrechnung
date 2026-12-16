@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Reisen', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Reisen', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th scope="col"><?php esc_html_e( 'Zuletzt archiviert', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th scope="col"></th>
 		</tr>
@@ -29,10 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php foreach ( $jahre as $jahr => $werte ) : ?>
 		<tr>
 			<td><strong><a href="<?php echo esc_url( $this->liste_url( self::SLUG_ARCHIV, array( 'jahr' => $jahr ) ) ); ?>"><?php echo esc_html( (string) $jahr ); ?></a></strong></td>
-			<td style="text-align:right"><?php echo esc_html( number_format_i18n( $werte['anzahl'] ) ); ?></td>
-			<td style="text-align:right"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
+			<td class="num"><?php echo esc_html( number_format_i18n( $werte['anzahl'] ) ); ?></td>
+			<td class="num"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
 			<td><?php echo esc_html( sprintf( '%s, %s', mysql2date( 'd.m.Y H:i', $werte['zuletzt_am'] ), $this->benutzername( $werte['zuletzt_von'] ) ) ); ?></td>
-			<td style="text-align:right">
+			<td class="num">
 				<?php if ( $oeffnen ) : ?>
 					<?php
 					/* translators: 1: Jahr, 2: Anzahl Reisen. */

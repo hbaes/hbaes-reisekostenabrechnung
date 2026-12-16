@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <input type="hidden" name="<?php echo esc_attr( $option ); ?>[gesendet]" value="1">
-<table class="widefat striped hbaes-rk-spesenarten" style="max-width:40em">
+<table class="widefat striped hbaes-rk-spesenarten">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Spesenart', 'hbaes-reisekostenabrechnung' ); ?></th>

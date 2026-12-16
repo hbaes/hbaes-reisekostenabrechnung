@@ -59,7 +59,8 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   bzw. `Spesenarten::option( $m )` (Mandant 1 behält die alten Namen, sonst `…_m<id>`); Hooks auf Änderungen deshalb über
   `updated_option`/`added_option` mit `mandant_aus_option()`. Überschriften über `Anzeige::ueberschrift()` (Schalter
   `mandant_in_ueberschrift`). Schreiben: `MandantService` (anlegen, umbenennen, nur leere löschen, `rollen_setzen()`,
-  Backup/Restore), Seite `Admin\MandantenSeite` (`CAP_MANDANTEN`). Belege unter `m<id>/<Jahr>/…` (`Pfade::mandanten_ordner()`).
+  Backup/Restore), Seite `Admin\MandantenSeite` (`CAP_MANDANTEN`, Reiter über `admin/js/reiter.js`: Container
+  `hbaes-rk-reiterseite` mit `data-speicher`, Bereiche `hbaes-rk-thema`; Anker wie `#zuordnung` öffnen den passenden Reiter). Belege unter `m<id>/<Jahr>/…` (`Pfade::mandanten_ordner()`).
   Test: `tests/test_mandanten.php` (räumt nur Mandanten mit ID über dem Start-Höchstwert und Namen „RKTEST…“ auf).
   **Quellen und Rollen-Mapping** (ab 2.5.0, `src/Mandanten/Quellen/`, `Mandanten\Zuordnungen`): Schnittstelle `Quelle`
   (Einträge, optional Mitglieder), `Quellen::alle()` mit `azure` (Rollen `azure_…` aus Azure-Sync, Plugin wird nicht
@@ -98,7 +99,9 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `CAP_ERSTATTEN` und der Antragsteller, abgelehnt/erstattet → Antragsteller. Empfänger: dürfen die Reise ansehen, haben eine
   E-Mail-Adresse, sind nicht der Handelnde; das Recht darf nicht nur aus der Rolle `administrator` stammen; der Antragsteller
   bekommt die Mail der nächsten Stufe nur mit `CAP_VIER_AUGEN_AUFHEBEN`. Schalter `mail_aktiv` (Hauptschalter) und
-  `mail_eingereicht|genehmigt|entschieden|erstattet` (`Saetze::benachrichtigung()`). HTML in `templates/mail/status.php`
+  `mail_eingereicht|genehmigt|entschieden|erstattet` (`Saetze::benachrichtigung()`). Nach dem Erstatten optional das PDF
+  (`mail_pdf_antragsteller`, `mail_pdf_abrechner`, Standard aus): `PdfErzeuger` schreibt es in einen temporären Ordner,
+  nach dem Versand wird es gelöscht. HTML in `templates/mail/status.php`
   (Inline-Styles), Link mit `&von=genehmigen|erstatten`. Versand protokolliert im Bereich `benachrichtigung`
 - `Reisen\Status` (Konstanten und reine Regeln) und `Rechte\Berechtigungen` (wer darf was): Workflow
   `entwurf → eingereicht → genehmigt|abgelehnt`, danach `genehmigt → erstattet`. Zurückziehen ist `eingereicht → entwurf`
@@ -116,7 +119,9 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   gelesen über `Saetze::alle()`). Mahlzeitenkürzung je Mahlzeit wahlweise in Prozent der 24-Std.-Pauschale
   (`kuerzung_<mahlzeit>_pct`) oder als fester Betrag (`kuerzung_<mahlzeit>_eur`), umgeschaltet über
   `kuerzung_<mahlzeit>_in_euro` (1 = Betrag), berechnet in `Saetze::kuerzung()`. In `Admin\Einstellungen` ist das der
-  Feldtyp `kuerzung` (Optionsfelder mit je einem Zahlenfeld, beide Werte bleiben gespeichert)
+  Feldtyp `kuerzung` (Optionsfelder mit je einem Zahlenfeld, beide Werte bleiben gespeichert). Die Einstellungsseite gliedert die Abschnitte
+  in Reiter (`Einstellungen::themen()`, Vorlage gibt sie über `do_settings_fields()` als Karten aus, `admin/js/reiter.js`
+  schaltet um). Alles bleibt **ein** Formular; ein neuer Abschnitt braucht einen Eintrag in `abschnitte()` und `themen()`
 - Belege: Ordner aus der Konstante `HBAES_REISEKOSTEN_BELEGE_DIR` (wp-config.php, gedacht für **außerhalb des Webroots**),
   sonst Fallback `uploads/hbaes-reisekosten-belege/` (dort schützt nur die .htaccess, die unter nginx und auf dem Studio-Server
   nicht wirkt). Backups liegen in `HBAES_REISEKOSTEN_BACKUP_DIR`, sonst **neben** dem Belegordner (`…/hbaes-reisekosten-backup/`).
@@ -223,7 +228,11 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Controller-Methode bereitet die Daten auf und ruft `$this->vorlage( 'reisen-seite/detail', get_defined_vars() )` (Trait
   `Vorlagen`). Die Vorlage läuft im Kontext der Seite: `$this` ist der Controller, seine Hilfsmethoden (`seiten_url()`, `geld()`,
   `status_button()` …) sind nutzbar. In Vorlagen keine Fachlogik und keine Datenbankzugriffe, nur Ausgabe (immer escapen).
-  Klassen in Vorlagen brauchen ein `use` im Dateikopf
+  Klassen in Vorlagen brauchen ein `use` im Dateikopf. **Aussehen** (ab 2.6.0): gemeinsames Stylesheet
+  `admin/css/reisekosten.css` (Handle `Admin::STIL`, im Backend auf allen Reisekosten-Seiten, im Frontend Abhängigkeit von
+  `blocks/frontend.css`), nur Klassen `hbaes-rk-…`, keine Inline-Styles. Status immer über `$this->status_marke( $reise )`,
+  Abschnitte als `<section class="hbaes-rk-karte">` mit `hbaes-rk-karte-kopf`, Beträge mit `class="num"`. Listen- und
+  Positionstabellen tragen `hbaes-rk-tabelle` und an jeder Zelle `data-label` (Beschriftung in der mobilen Kartenansicht)
 - `Admin\Uebersicht`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den
   GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged` (im Block mit Präfix, siehe Blöcke). Der CSV-Link
   trägt den Mandanten (`mandant`), `csv_export()` prüft das Recht in diesem Mandanten. Daten über `ReiseRepository::suchen()` und
@@ -233,7 +242,9 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `archiv_oeffnen()` (nur verwalten). CSV-Export über `admin-post.php?action=hbaes_rk_csv&bereich=uebersicht|archiv` (GET mit
   Nonce `hbaes_rk_csv`, dieselben Filter, Daten blockweise über `ReiseRepository::export_zeilen()`, Freitext immer über
   `csv_text()` gegen CSV-Injection, jeder Export ins Log). Archivierte Reisen fehlen in `nach_status()` (Arbeitslisten).
-  Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im Trait `Admin\SeitenHilfen`
+  Gemeinsame Seiten-Hilfen (Meldungen, `geld()`, `zeitraum()` …) stehen im Trait `Admin\SeitenHilfen`. Filter über Listen
+  (ohne Neuladen): Trait `Admin\TabellenFilter` (`tabellen_filter( $id, $auswahl )`, Zeilen mit `data-<schlüssel>`,
+  `data-betrag`, Summenzelle `data-summe`) und `admin/js/tabellenfilter.js` (Backend und Blöcke)
 - Uninstall bricht ab, wenn noch alte `rk_`-Tabellen mit Daten existieren (fehlgeschlagene Migration, nicht im Backup)
 - Tests unter `tests/` (Regeln in `tests/README.md`): jedes Skript beginnt mit `require __DIR__ . '/bootstrap.php';`
   (läuft nur unter WP-CLI in `local`/`development`, Sicherheitsnetz, `rk()`, `rk_testordner()`, `rk_testdateien()`).

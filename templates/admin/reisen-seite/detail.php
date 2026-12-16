@@ -18,8 +18,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<h1><?php echo esc_html( $titel ); ?></h1>
+<div class="hbaes-rk-seitenkopf">
+	<h1><?php echo esc_html( $titel ); ?></h1>
+	<?php $this->status_marke( $reise ); ?>
+</div>
+<hr class="wp-header-end">
+<?php $this->zurueck_link( $this->zurueck_url() ); ?>
 
+<div class="hbaes-rk-raster">
+<section class="hbaes-rk-karte" aria-labelledby="rk-reisedaten">
+<div class="hbaes-rk-karte-kopf"><h2 id="rk-reisedaten"><?php esc_html_e( 'Reisedaten', 'hbaes-reisekostenabrechnung' ); ?></h2></div>
 <table class="form-table" role="presentation">
 	<tr><th scope="row"><?php esc_html_e( 'Mandant', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $mandant_txt ); ?></td></tr>
 	<tr><th scope="row"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $reise->reiseziel ); ?></td></tr>
@@ -28,7 +36,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 	<tr><th scope="row"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td></tr>
 	<tr><th scope="row"><?php esc_html_e( 'Dauer', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->berechnung->dauer_text( $this->reisen->dauer( $reise ) ) ); ?></td></tr>
-	<tr><th scope="row"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th><td><strong><?php echo esc_html( $status[ $reise->status ] ?? $reise->status ); ?></strong></td></tr>
 	<?php if ( (int) $reise->benutzer_id !== $uid ) : ?>
 		<tr><th scope="row"><?php esc_html_e( 'Erfasst von', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td></tr>
 	<?php endif; ?>
@@ -52,8 +59,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<tr><th scope="row"><?php esc_html_e( 'Bemerkung', 'hbaes-reisekostenabrechnung' ); ?></th><td><?php echo nl2br( esc_html( $reise->bemerkung ) ); ?></td></tr>
 	<?php endif; ?>
 </table>
+</section>
 
-<p>
+<section class="hbaes-rk-karte hbaes-rk-summen" aria-labelledby="rk-summe">
+	<div class="hbaes-rk-karte-kopf"><h2 id="rk-summe"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></h2></div>
+	<table>
+		<tbody>
+			<tr><td><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></td><td class="num"><?php echo esc_html( $this->geld( $summen['fahrtkosten'] ) ); ?></td></tr>
+			<?php if ( $zeige_verpflegung ) : ?>
+				<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td class="num"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
+			<?php endif; ?>
+			<?php if ( $zeige_uebernachtungen ) : ?>
+				<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td class="num"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
+			<?php endif; ?>
+			<tr><td><?php esc_html_e( 'Spesen', 'hbaes-reisekostenabrechnung' ); ?></td><td class="num"><?php echo esc_html( $this->geld( $summen['spesen'] ) ); ?></td></tr>
+			<tr><th><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th><th class="num"><?php echo esc_html( $this->geld( $summen['gesamt'] ) ); ?></th></tr>
+		</tbody>
+	</table>
+</section>
+</div>
+
+<div class="hbaes-rk-aktionen">
 	<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=hbaes_rk_pdf&reise=' . $id ), 'hbaes_rk_pdf_' . $id ) ); ?>"><?php esc_html_e( 'PDF herunterladen', 'hbaes-reisekostenabrechnung' ); ?></a>
 	<?php if ( $bearbeitbar ) : ?>
 		<a class="button" href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'bearbeiten', 'reise' => $id ) ) ); ?>"><?php esc_html_e( 'Kopfdaten bearbeiten', 'hbaes-reisekostenabrechnung' ); ?></a>
@@ -79,18 +105,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 		);
 	}
 	?>
-</p>
+</div>
 
 <?php if ( $this->rechte->darf_wechseln( $reise, Status::ERSTATTET, $uid ) ) : ?>
 	<?php $eingabe = Status::ERSTATTET === ( $this->alte_eingabe['_neu'] ?? '' ) ? $this->alte_eingabe : array(); ?>
-	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="hbaes-rk-erstatten" style="margin:0 0 1em;max-width:640px"
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="hbaes-rk-erstatten hbaes-rk-karte hbaes-rk-entscheidung"
 		onsubmit="return confirm(<?php /* translators: %s: Gesamtbetrag. */ echo esc_attr( (string) wp_json_encode( sprintf( __( 'Wurden %s an den Antragsteller ausgezahlt? Die Reise wird damit abgeschlossen.', 'hbaes-reisekostenabrechnung' ), $this->geld( $summen['gesamt'] ) ) ) ); ?>);">
 		<input type="hidden" name="action" value="hbaes_rk_status">
 		<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
 		<input type="hidden" name="neu" value="<?php echo esc_attr( Status::ERSTATTET ); ?>">
 		<?php wp_nonce_field( 'hbaes_rk_status_' . $id ); ?>
 		<?php $this->ziel_feld(); ?>
-		<h2><?php esc_html_e( 'Erstatten', 'hbaes-reisekostenabrechnung' ); ?></h2>
+		<div class="hbaes-rk-karte-kopf"><h2><?php esc_html_e( 'Erstatten', 'hbaes-reisekostenabrechnung' ); ?></h2></div>
 		<table class="form-table" role="presentation">
 			<tr>
 				<th scope="row"><label for="rk-erstattet-auf"><?php esc_html_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?></label></th>
@@ -121,9 +147,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php endif; ?>
 
 <?php if ( $this->rechte->darf_wechseln( $reise, Status::ABGELEHNT, $uid ) ) : ?>
-	<details class="hbaes-rk-ablehnen" style="margin:0 0 1em"<?php echo Status::ABGELEHNT === ( $this->alte_eingabe['_neu'] ?? '' ) ? ' open' : ''; ?>>
+	<details class="hbaes-rk-ablehnen"<?php echo Status::ABGELEHNT === ( $this->alte_eingabe['_neu'] ?? '' ) ? ' open' : ''; ?>>
 		<summary class="button"><?php esc_html_e( 'Ablehnen …', 'hbaes-reisekostenabrechnung' ); ?></summary>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:.75em;max-width:640px">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="hbaes_rk_status">
 			<input type="hidden" name="reise_id" value="<?php echo esc_attr( (string) $id ); ?>">
 			<input type="hidden" name="neu" value="<?php echo esc_attr( Status::ABGELEHNT ); ?>">
@@ -132,7 +158,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<label for="rk-grund"><strong><?php esc_html_e( 'Begründung (wird dem Antragsteller angezeigt)', 'hbaes-reisekostenabrechnung' ); ?></strong></label>
 			<textarea id="rk-grund" name="grund" rows="4" class="large-text" required></textarea>
 			<p class="description"><?php esc_html_e( 'Eine Ablehnung ist endgültig. Soll nur etwas korrigiert werden, besser mit dem Antragsteller sprechen – er kann die Reise zurückziehen und neu einreichen.', 'hbaes-reisekostenabrechnung' ); ?></p>
-			<button type="submit" class="button button-link-delete" style="margin-top:.5em" onclick="return confirm(<?php echo esc_attr( (string) wp_json_encode( __( 'Reise endgültig ablehnen?', 'hbaes-reisekostenabrechnung' ) ) ); ?>);"><?php esc_html_e( 'Endgültig ablehnen', 'hbaes-reisekostenabrechnung' ); ?></button>
+			<button type="submit" class="button button-link-delete" onclick="return confirm(<?php echo esc_attr( (string) wp_json_encode( __( 'Reise endgültig ablehnen?', 'hbaes-reisekostenabrechnung' ) ) ); ?>);"><?php esc_html_e( 'Endgültig ablehnen', 'hbaes-reisekostenabrechnung' ); ?></button>
 		</form>
 	</details>
 <?php endif; ?>
@@ -157,19 +183,5 @@ $this->abschnitt_spesen( $reise, $bearbeitbar, $belege );
 $this->abschnitt_belege( $reise, $bearbeitbar, $belege );
 ?>
 
-<h2 id="rk-summe"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></h2>
-<table class="widefat" style="max-width:420px">
-	<tbody>
-		<tr><td><?php esc_html_e( 'Fahrtkosten', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['fahrtkosten'] ) ); ?></td></tr>
-		<?php if ( $zeige_verpflegung ) : ?>
-			<tr><td><?php esc_html_e( 'Verpflegungsmehraufwand', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['verpflegung'] ) ); ?></td></tr>
-		<?php endif; ?>
-		<?php if ( $zeige_uebernachtungen ) : ?>
-			<tr><td><?php esc_html_e( 'Übernachtungen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['uebernachtungen'] ) ); ?></td></tr>
-		<?php endif; ?>
-		<tr><td><?php esc_html_e( 'Spesen', 'hbaes-reisekostenabrechnung' ); ?></td><td style="text-align:right"><?php echo esc_html( $this->geld( $summen['spesen'] ) ); ?></td></tr>
-		<tr><th><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th><th style="text-align:right"><?php echo esc_html( $this->geld( $summen['gesamt'] ) ); ?></th></tr>
-	</tbody>
-</table>
 <?php
 $this->zurueck_link( $this->zurueck_url() );

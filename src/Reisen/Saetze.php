@@ -79,6 +79,8 @@ final class Saetze {
 			'mail_genehmigt'               => 1.0,
 			'mail_entschieden'             => 1.0,
 			'mail_erstattet'               => 1.0,
+			'mail_pdf_antragsteller'       => 0.0,
+			'mail_pdf_abrechner'           => 0.0,
 			// Schalter: Name des Mandanten in den Überschriften anzeigen.
 			'mandant_in_ueberschrift'      => 1.0,
 		);

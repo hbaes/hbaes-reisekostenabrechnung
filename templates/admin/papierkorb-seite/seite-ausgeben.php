@@ -33,7 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php if ( empty( $reisen ) ) : ?>
 		<p><em><?php esc_html_e( 'Der Papierkorb ist leer.', 'hbaes-reisekostenabrechnung' ); ?></em></p>
 	<?php else : ?>
-		<table class="widefat striped">
+		<?php $this->tabellen_filter( 'hbaes-rk-papierkorb' ); ?>
+		<table class="widefat striped" id="hbaes-rk-papierkorb">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?></th>

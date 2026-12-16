@@ -16,8 +16,11 @@ use Hbaes\Reisekosten\Reisen\Status;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+if ( ! empty( $reisen ) ) {
+	$this->tabellen_filter( 'hbaes-rk-pruefliste', $spalten['status'] ? array( 'status' => $this->status_auswahl() ) : array() );
+}
 ?>
-<table class="widefat striped">
+<table class="widefat striped hbaes-rk-tabelle" id="hbaes-rk-pruefliste">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -31,12 +34,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php if ( $spalten['erstattung'] ) : ?>
 				<th scope="col"><?php esc_html_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<?php endif; ?>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
 		</tr>
 	</thead>
 	<tbody>
 	<?php if ( empty( $reisen ) ) : ?>
-		<tr><td colspan="<?php echo esc_attr( (string) $anzahl_spalten ); ?>"><?php echo esc_html( (string) $spalten['leer'] ); ?></td></tr>
+		<tr><td class="hbaes-rk-leer" colspan="<?php echo esc_attr( (string) $anzahl_spalten ); ?>"><?php echo esc_html( (string) $spalten['leer'] ); ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $reisen as $reise ) : ?>
 		<?php
@@ -44,19 +47,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$gesamt += $summe;
 		$feld    = (string) $spalten['datum_feld'];
 		?>
-		<tr>
-			<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
-			<td><strong><a href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'ansehen', 'reise' => $reise->id, 'von' => $von ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
-			<td><?php echo esc_html( $reise->reiseziel ); ?></td>
-			<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
-			<td><?php echo esc_html( empty( $reise->$feld ) ? '–' : mysql2date( 'd.m.Y H:i', $reise->$feld ) ); ?></td>
+		<tr data-status="<?php echo esc_attr( (string) $reise->status ); ?>" data-betrag="<?php echo esc_attr( number_format( $summe, 2, '.', '' ) ); ?>">
+			<td data-label="<?php esc_attr_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?>"><strong><a href="<?php echo esc_url( $this->seiten_url( array( 'aktion' => 'ansehen', 'reise' => $reise->id, 'von' => $von ) ) ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+			<td data-label="<?php esc_attr_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $reise->reiseziel ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
+			<td data-label="<?php echo esc_attr( (string) $spalten['datum_titel'] ); ?>"><?php echo esc_html( empty( $reise->$feld ) ? '–' : mysql2date( 'd.m.Y H:i', $reise->$feld ) ); ?></td>
 			<?php if ( $spalten['status'] ) : ?>
-				<td><?php echo esc_html( $bezeichnungen[ $reise->status ] ?? $reise->status ); ?></td>
+				<td data-label="<?php esc_attr_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?>"><span><?php $this->status_marke( $reise ); ?></span></td>
 			<?php endif; ?>
 			<?php if ( $spalten['erstattung'] ) : ?>
-				<td><?php echo esc_html( '' !== Status::erstattung_text( $reise ) ? Status::erstattung_text( $reise ) : '–' ); ?></td>
+				<td data-label="<?php esc_attr_e( 'Erstattet auf', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( '' !== Status::erstattung_text( $reise ) ? Status::erstattung_text( $reise ) : '–' ); ?></td>
 			<?php endif; ?>
-			<td style="text-align:right"><?php echo esc_html( $this->geld( $summe ) ); ?></td>
+			<td class="num" data-label="<?php esc_attr_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->geld( $summe ) ); ?></td>
 		</tr>
 	<?php endforeach; ?>
 	</tbody>
@@ -64,7 +67,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<tfoot>
 			<tr>
 				<th colspan="<?php echo esc_attr( (string) ( $anzahl_spalten - 1 ) ); ?>"><?php esc_html_e( 'Gesamt', 'hbaes-reisekostenabrechnung' ); ?></th>
-				<th style="text-align:right"><?php echo esc_html( $this->geld( $gesamt ) ); ?></th>
+				<th class="num" data-summe><?php echo esc_html( $this->geld( $gesamt ) ); ?></th>
 			</tr>
 		</tfoot>
 	<?php endif; ?>

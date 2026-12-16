@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.5.1 |
+| Version | 2.6.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -194,6 +194,23 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.6.0
+- Modernes Aussehen (Etappe 1) im Backend und in den Blöcken: Status als farbige Badges, Detailseite in Karten
+  (Reisedaten, Summe, je Kostenart eine Karte mit Zwischensumme), Aktionsleiste, Formular „Neue Reise“ als Karte
+- Listen und Positionstabellen werden auf schmalen Bildschirmen (Blöcke: schmaler Inhaltsspalte) zu Karten mit Beschriftung
+- Gemeinsames Stylesheet `admin/css/reisekosten.css` statt Inline-Styles
+- Einstellungen in Reitern gruppiert: Allgemein, Pauschalen & Sätze, Spesen, E-Mail, Speicherorte (Ordner des Mandanten und Grundordner aller Mandanten getrennt); weiterhin ein
+  Formular, nach dem Speichern öffnet der zuletzt gewählte Reiter
+- Mandanten in Reitern: Liste (Mandanten, Übernehmen, Backups gelöschter Mandanten) und je Mandant (Allgemein mit
+  Umbenennen und Löschen, Benutzer & Rollen, Rollen-Mapping, Backups)
+- Benutzer und Rollen eines Mandanten filtern (Name/Login, Rolle, vom Mapping vergeben, Gruppe); Backups zeigen den
+  absoluten Ordner des Mandanten und jedes Backups
+- Filter (Suche, Status, Stufe, Bereich) über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll, ohne
+  Neuladen; die Gesamtsumme zählt nur die sichtbaren Reisen
+- „Zurück“ als Button, auf der Detailseite zusätzlich oben
+- Neue Einstellungen unter *E-Mail*: PDF der Abrechnung nach der Erstattung an den Antragsteller und/oder den Abrechner
+  senden (Standard aus)
 
 ### 2.5.1
 - Mandanten → Benutzer und Rollen: Unter jeder Rolle steht, aus welcher Gruppe des Rollen-Mappings sie folgt („über …“,

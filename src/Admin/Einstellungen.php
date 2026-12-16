@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Admin;
 use Hbaes\Reisekosten\Mandanten\Anzeige;
 use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Installation\Speicherort;
+use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Reisen\Spesenarten;
@@ -44,6 +45,7 @@ final class Einstellungen {
 	 * @param Speicherort $speicherort Umzug der Ordner.
 	 * @param Spesenarten $spesenarten Vordefinierte Spesenarten.
 	 * @param Anzeige     $anzeige     Aktiver Mandant (dessen Einstellungen bearbeitet werden).
+	 * @param MandantRepository $mandanten Name des Mandanten (Speicherorte).
 	 */
 	public function __construct(
 		private readonly Pfade $pfade,
@@ -51,6 +53,7 @@ final class Einstellungen {
 		private readonly Speicherort $speicherort,
 		private readonly Spesenarten $spesenarten,
 		private readonly Anzeige $anzeige,
+		private readonly MandantRepository $mandanten,
 	) {}
 
 	/**
@@ -105,13 +108,44 @@ final class Einstellungen {
 	 */
 	private function abschnitte(): array {
 		return array(
-			'mandant'            => __( 'Mandant', 'hbaes-reisekostenabrechnung' ),
+			'mandant'            => __( 'Anzeige', 'hbaes-reisekostenabrechnung' ),
 			'kostenarten'        => __( 'Abgerechnete Kostenarten', 'hbaes-reisekostenabrechnung' ),
 			'verpflegung'        => __( 'Verpflegungspauschalen (Inland)', 'hbaes-reisekostenabrechnung' ),
 			'kuerzung'           => __( 'Kürzung bei gestellten Mahlzeiten', 'hbaes-reisekostenabrechnung' ),
 			'kilometer'          => __( 'Kilometersätze (Privatfahrzeug)', 'hbaes-reisekostenabrechnung' ),
 			'spesen'             => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
 			'benachrichtigungen' => __( 'E-Mail-Benachrichtigungen', 'hbaes-reisekostenabrechnung' ),
+		);
+	}
+
+	/**
+	 * Themen (Reiter) der Seite mit Beschreibung und ihren Abschnitten. Der Reiter „System“ steht außerhalb des
+	 * Formulars (nur Anzeige).
+	 *
+	 * @return array<string, array{titel: string, text: string, abschnitte: string[]}>
+	 */
+	private function themen(): array {
+		return array(
+			'allgemein'          => array(
+				'titel'      => __( 'Allgemein', 'hbaes-reisekostenabrechnung' ),
+				'text'       => __( 'Welche Kostenarten im Mandanten abgerechnet werden und wie die Seiten beschriftet sind.', 'hbaes-reisekostenabrechnung' ),
+				'abschnitte' => array( 'kostenarten', 'mandant' ),
+			),
+			'saetze'             => array(
+				'titel'      => __( 'Pauschalen & Sätze', 'hbaes-reisekostenabrechnung' ),
+				'text'       => __( 'Die Sätze gelten für neu erfasste Positionen. Bereits gespeicherte Positionen behalten ihre Werte.', 'hbaes-reisekostenabrechnung' ),
+				'abschnitte' => array( 'verpflegung', 'kuerzung', 'kilometer' ),
+			),
+			'spesen'             => array(
+				'titel'      => __( 'Spesen', 'hbaes-reisekostenabrechnung' ),
+				'text'       => __( 'Datumsregel und vordefinierte Spesenarten mit Einzelpreis.', 'hbaes-reisekostenabrechnung' ),
+				'abschnitte' => array( 'spesen' ),
+			),
+			'benachrichtigungen' => array(
+				'titel'      => __( 'E-Mail', 'hbaes-reisekostenabrechnung' ),
+				'text'       => __( 'Wer bei einem Statuswechsel per E-Mail informiert wird.', 'hbaes-reisekostenabrechnung' ),
+				'abschnitte' => array( 'benachrichtigungen' ),
+			),
 		);
 	}
 
@@ -246,6 +280,22 @@ final class Einstellungen {
 				'einheit'   => __( 'Antragsteller informieren', 'hbaes-reisekostenabrechnung' ),
 				'max'       => null,
 				'hinweis'   => __( 'Mit dem Zahlungsweg.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_pdf_antragsteller'      => array(
+				'label'     => __( 'PDF nach der Erstattung', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'PDF der Abrechnung an den Antragsteller senden', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Hängt das PDF (mit Belegen) an die E-Mail „Reise erstattet“ an. Ist diese ausgeschaltet, geht trotzdem eine E-Mail mit dem PDF raus.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
+			'mail_pdf_abrechner'          => array(
+				'label'     => '',
+				'abschnitt' => 'benachrichtigungen',
+				'einheit'   => __( 'PDF der Abrechnung an den Abrechner senden', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Wer die Reise als erstattet markiert, bekommt das PDF für die Buchhaltung.', 'hbaes-reisekostenabrechnung' ),
 				'typ'       => 'schalter',
 			),
 		);
@@ -588,8 +638,10 @@ final class Einstellungen {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ) );
 		}
 
-		$titel = $this->anzeige->ueberschrift( get_admin_page_title(), $this->mandant() );
-		$name  = $this->anzeige->name( $this->mandant() );
+		$titel     = $this->anzeige->ueberschrift( get_admin_page_title(), $this->mandant() );
+		$name      = $this->anzeige->name( $this->mandant() );
+		$themen    = $this->themen();
+		$abschnitt = $this->abschnitte();
 
 		$this->vorlage( 'einstellungen/seite-ausgeben', get_defined_vars() );
 	}
@@ -609,6 +661,23 @@ final class Einstellungen {
 			),
 		);
 		$pfade = $this->speicherort->aktuelle_pfade();
+
+		// Ordner des aktiven Mandanten unterhalb der Grundordner.
+		$mandant      = $this->mandant();
+		$mandant_name = $this->mandanten->name( $mandant );
+		$unterordner  = Pfade::mandanten_ordner( $mandant );
+		$im_mandanten = array(
+			'belege' => array(
+				'titel' => __( 'Belege', 'hbaes-reisekostenabrechnung' ),
+				'pfad'  => $pfade['belege'] . $unterordner,
+				'text'  => __( 'Belegdateien der Reisen, darunter je Jahr ein Ordner.', 'hbaes-reisekostenabrechnung' ),
+			),
+			'backup' => array(
+				'titel' => __( 'Backups', 'hbaes-reisekostenabrechnung' ),
+				'pfad'  => $pfade['backup'] . $unterordner,
+				'text'  => __( 'Backups dieses Mandanten (Seite „Mandanten“ und vor dem Deinstallieren), je Backup ein Ordner mit Zeitstempel.', 'hbaes-reisekostenabrechnung' ),
+			),
+		);
 
 		$this->vorlage( 'einstellungen/speicherorte-ausgeben', get_defined_vars() );
 	}

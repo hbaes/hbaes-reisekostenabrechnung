@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<table class="widefat striped">
+<table class="widefat striped hbaes-rk-tabelle">
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?></th>
@@ -24,23 +24,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<th scope="col"><?php esc_html_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th scope="col"><?php esc_html_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th scope="col"><?php esc_html_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
 		</tr>
 	</thead>
 	<tbody>
 	<?php if ( empty( $ergebnis['reisen'] ) ) : ?>
-		<tr><td colspan="7"><?php esc_html_e( 'Keine Reisen gefunden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
+		<tr><td class="hbaes-rk-leer" colspan="7"><?php esc_html_e( 'Keine Reisen gefunden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $ergebnis['reisen'] as $reise ) : ?>
 		<?php $link = $this->detail_url( (int) $reise->id, $von, $durchreichen ); ?>
 		<tr>
-			<td><?php echo esc_html( '#' . $reise->id ); ?></td>
-			<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
-			<td><strong><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
-			<td><?php echo esc_html( $reise->reiseziel ); ?></td>
-			<td><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
-			<td><?php echo esc_html( $bezeichnungen[ $reise->status ] ?? $reise->status ); ?></td>
-			<td style="text-align:right"><?php echo esc_html( $this->geld( (float) $reise->summe ) ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Nr.', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( '#' . $reise->id ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Antragsteller', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Reisezweck', 'hbaes-reisekostenabrechnung' ); ?>"><strong><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $reise->zweck ); ?></a></strong></td>
+			<td data-label="<?php esc_attr_e( 'Reiseziel', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $reise->reiseziel ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Zeitraum', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->zeitraum( $reise ) ); ?></td>
+			<td data-label="<?php esc_attr_e( 'Status', 'hbaes-reisekostenabrechnung' ); ?>"><span><?php $this->status_marke( $reise ); ?></span></td>
+			<td class="num" data-label="<?php esc_attr_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?>"><?php echo esc_html( $this->geld( (float) $reise->summe ) ); ?></td>
 		</tr>
 	<?php endforeach; ?>
 	</tbody>
@@ -57,5 +57,5 @@ if ( $seiten > 1 ) {
 			'next_text' => '&raquo;',
 		)
 	);
-	echo '<div class="tablenav"><div class="tablenav-pages" style="margin:1em 0">' . wp_kses_post( (string) $links ) . '</div></div>';
+	echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( (string) $links ) . '</div></div>';
 }

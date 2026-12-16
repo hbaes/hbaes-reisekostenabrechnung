@@ -30,6 +30,11 @@ final class Admin {
 	public const MENU_SLUG = ReisenSeite::SLUG;
 
 	/**
+	 * Handle des gemeinsamen Stylesheets (Backend und Blöcke).
+	 */
+	public const STIL = 'hbaes-rk-basis';
+
+	/**
 	 * Benötigte Berechtigung für das Menü (alle Rechtegruppen haben sie).
 	 */
 	public const CAPABILITY = Rollen::CAP_ERFASSEN;
@@ -68,6 +73,7 @@ final class Admin {
 	 */
 	public function registrieren(): void {
 		add_action( 'admin_menu', array( $this, 'menue_anlegen' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'stile_laden' ) );
 		$this->reisen_seite->registrieren();
 		$this->aktionen->registrieren();
 		$this->uebersicht->registrieren();
@@ -76,6 +82,56 @@ final class Admin {
 		$this->papierkorb->registrieren();
 		$this->mandanten->registrieren();
 		$this->anzeige->registrieren();
+	}
+
+	/**
+	 * Lädt das gemeinsame Stylesheet (Status-Badges, Karten, mobile Tabellen) und das Reiter-Skript auf allen
+	 * Reisekosten-Seiten.
+	 *
+	 * @param string $hook_suffix Kennung der Admin-Seite.
+	 */
+	public function stile_laden( string $hook_suffix ): void {
+		if ( ! str_contains( $hook_suffix, self::MENU_SLUG ) ) {
+			return;
+		}
+
+		wp_enqueue_style( self::STIL, HBAES_REISEKOSTEN_URL . 'admin/css/reisekosten.css', array(), HBAES_REISEKOSTEN_VERSION );
+
+		// Filter über Listen-Tabellen; ohne Filterleiste tut das Skript nichts.
+		wp_enqueue_script(
+			'hbaes-rk-tabellenfilter',
+			HBAES_REISEKOSTEN_URL . 'admin/js/tabellenfilter.js',
+			array(),
+			HBAES_REISEKOSTEN_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		// Filter der Rollentabelle (Mandanten); ohne die Tabelle tut das Skript nichts.
+		wp_enqueue_script(
+			'hbaes-rk-rollenfilter',
+			HBAES_REISEKOSTEN_URL . 'admin/js/rollenfilter.js',
+			array(),
+			HBAES_REISEKOSTEN_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		// Reiter (Einstellungen, Mandanten); ohne passenden Container tut das Skript nichts.
+		wp_enqueue_script(
+			'hbaes-rk-reiter',
+			HBAES_REISEKOSTEN_URL . 'admin/js/reiter.js',
+			array(),
+			HBAES_REISEKOSTEN_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 	}
 
 	/**

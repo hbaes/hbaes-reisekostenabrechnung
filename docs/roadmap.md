@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.5.1.
+Stand: Version 2.6.0.
 
 ## Erledigt
 
@@ -195,6 +195,16 @@ Stand: Version 2.5.1.
 - [x] Rollen-Mapping je Mandant (Mitglieder einer Gruppe/Rolle → Rolle im Mandanten), Abgleich nach Azure-Sync, täglich und per Button; nur vom Mapping vergebene Rollen werden entzogen
 - [x] Test `tests/test_quellen.php`
 
+### 2.6.0 – Modernes Backend, Etappe 1: Optik und Layout
+
+- [x] Status-Badges, Detailseite in Karten mit Summenkarte und Zwischensummen, Aktionsleiste
+- [x] Tabellen auf schmalen Bildschirmen als Karten (`data-label`), in Blöcken nach Breite des Blocks (Container-Queries)
+- [x] Gemeinsames Stylesheet für Backend und Blöcke
+- [x] Einstellungen und Mandanten in Reitern nach Themen gruppiert
+- [x] Filter in „Benutzer und Rollen“, absoluter Backup-Pfad je Mandant
+- [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
+- [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
+
 ### 2.5.1 – Rollen-Mapping in der Benutzertabelle
 
 - [x] Je Rolle die Gruppen anzeigen, aus denen das Mapping sie vergibt, Spalte „Gruppen im Mapping“
@@ -230,8 +240,10 @@ Stand: Version 2.5.1.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Modernes Backend
+- [ ] Modernes Backend: Etappe 2 Dashboard, Etappe 3 Bedienung ohne Neuladen (REST-API), Etappe 4 React-App (offen)
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
+- [ ] Füge eine Seite Über in Backend hinzu, daten aus ReadMe.md zusammengefasste Leistungsübersicht
+- [ ] 
 
   
 

@@ -248,7 +248,8 @@ $einst  = wp_remote_retrieve_body(
 		)
 	)
 );
-$t( 'Einstellungen: Speicherorte, außerhalb, aus Konstante, keine Warnung', str_contains( $einst, 'Speicherorte' ) && str_contains( $einst, '✓ außerhalb des Webroots' ) && str_contains( $einst, 'aus HBAES_REISEKOSTEN_BELEGE_DIR' ) && ! str_contains( $einst, 'liegen innerhalb des Webroots' ) );
+$t( 'Einstellungen: Speicherorte, außerhalb, aus Konstante, keine Warnung', str_contains( $einst, 'Speicherorte' ) && str_contains( $einst, '✓ außerhalb des Webroots' ) && str_contains( $einst, 'Festgelegt über die Konstante HBAES_REISEKOSTEN_BELEGE_DIR.' ) && ! str_contains( $einst, 'liegen innerhalb des Webroots' ) );
+$t( 'Einstellungen: Ordner des aktiven Mandanten (Belege und Backups mit m<id>/) getrennt von den Grundordnern', str_contains( $einst, 'Grundordner (alle Mandanten)' ) && str_contains( $einst, esc_html( wp_normalize_path( rk( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->belege_verzeichnis() . 'm' ) ) ) && str_contains( $einst, esc_html( wp_normalize_path( rk( \Hbaes\Reisekosten\Infrastruktur\Pfade::class )->backup_verzeichnis() . 'm' ) ) ) );
 WP_Session_Tokens::get_instance( $admin->ID )->destroy( $token2 );
 
 // Aufräumen.

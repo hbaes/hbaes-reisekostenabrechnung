@@ -19,9 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<thead>
 		<tr>
 			<th scope="col"><?php esc_html_e( 'Jahr', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Abgeschlossen', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
-			<th scope="col" style="text-align:right"><?php esc_html_e( 'Noch offen', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Abgeschlossen', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Summe', 'hbaes-reisekostenabrechnung' ); ?></th>
+			<th scope="col" class="num"><?php esc_html_e( 'Noch offen', 'hbaes-reisekostenabrechnung' ); ?></th>
 			<th scope="col"></th>
 		</tr>
 	</thead>
@@ -40,10 +40,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		?>
 		<tr>
 			<td><strong><?php echo esc_html( (string) $jahr ); ?></strong></td>
-			<td style="text-align:right"><?php echo esc_html( number_format_i18n( $werte['archivierbar'] ) ); ?></td>
-			<td style="text-align:right"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
-			<td style="text-align:right"><?php echo $werte['offen'] > 0 ? '<span style="color:#b32d2e">' . esc_html( number_format_i18n( $werte['offen'] ) ) . '</span>' : '0'; ?></td>
-			<td style="text-align:right">
+			<td class="num"><?php echo esc_html( number_format_i18n( $werte['archivierbar'] ) ); ?></td>
+			<td class="num"><?php echo esc_html( $this->geld( $werte['summe'] ) ); ?></td>
+			<td class="num"><?php echo $werte['offen'] > 0 ? '<span style="color:#b32d2e">' . esc_html( number_format_i18n( $werte['offen'] ) ) . '</span>' : '0'; ?></td>
+			<td class="num">
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr( (string) wp_json_encode( $rueckfrage ) ); ?>);">
 					<input type="hidden" name="action" value="hbaes_rk_archivieren">
 					<input type="hidden" name="jahr" value="<?php echo esc_attr( (string) $jahr ); ?>">
