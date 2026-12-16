@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.1.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.2.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -18,13 +18,13 @@ Stand: Version 2.1.0, Schema-Version 14. Das Datenbankschema steht in [architect
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt drei dynamische Blöcke fürs
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt vier dynamische Blöcke fürs
 Frontend, die Formulare laufen aber wie im Backend über `admin-post.php`:
 
 | Art | Einstieg | Antwort |
 |---|---|---|
 | Seiten | `wp-admin/admin.php?page=hbaes-reisekosten…` (GET) | HTML |
-| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen` bzw. `…/genehmigung`, Parameter `rk_…` (GET) | HTML |
+| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen`, `…/genehmigung` bzw. `…/abrechnung`, Parameter `rk_…` (GET) | HTML |
 | Schreibende Aktionen | `wp-admin/admin-post.php` (POST, `action=hbaes_rk_…`) | Redirect (302) zurück auf eine Seite |
 | Downloads | `wp-admin/admin-post.php` (GET mit Nonce) | Datei (PDF, Beleg, CSV) |
 | Erweiterung | Actions `hbaes_reisekosten_…` | – |
@@ -83,14 +83,15 @@ URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise
 | `hbaes-reisekosten/erfassung` („Reisekosten: Erfassung“) | Formular „Neue Reise“ | angemeldet und `hbaes_rk_erfassen` |
 | `hbaes-reisekosten/meine-reisen` („Reisekosten: Meine Reisen“) | Liste der eigenen Reisen | angemeldet und `hbaes_rk_erfassen` |
 | `hbaes-reisekosten/genehmigung` („Reisekosten: Genehmigung“, ab 2.1.0) | Liste „Reisen genehmigen“ (Reiter Offen/Erledigt) | angemeldet und `hbaes_rk_genehmigen` |
+| `hbaes-reisekosten/abrechnung` („Reisekosten: Abrechnung“, ab 2.2.0) | Liste „Reisen erstatten“ (Reiter Offen/Erstattet) | angemeldet und `hbaes_rk_erstatten` |
 
 Alle sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
 Auswahl im Editor in der Seitenleiste). Das Recht wird in diesem Mandanten geprüft, neue Reisen landen dort. Nicht angemeldet: Hinweis mit Link auf
 `wp_login_url()` (zurück auf dieselbe Ansicht); ohne Recht: Hinweis „Keine Berechtigung“. In „Erfassung“ und „Meine Reisen“ sind
-nur **eigene** Reisen sichtbar, auch für Genehmiger und Admins. „Genehmigung“ zeigt nur die Liste und die Detailansicht
-(Genehmigen, Ablehnen; andere Ansichten führen zur Liste) für Reisen des Block-Mandanten ab „eingereicht“, nicht archiviert,
-eigene nur mit `hbaes_rk_vier_augen_aufheben`. Erstatten läuft im Backend (der Button erscheint nur, wenn `darf_wechseln()`
-es erlaubt, etwa für Supervisoren im Reiter „Erledigt“). Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
+nur **eigene** Reisen sichtbar, auch für Genehmiger und Admins. „Genehmigung“ und „Abrechnung“ zeigen nur ihre Liste und
+die Detailansicht (andere Ansichten führen zur Liste) für Reisen des Block-Mandanten, nicht archiviert, eigene nur mit
+`hbaes_rk_vier_augen_aufheben`: „Genehmigung“ ab „eingereicht“ (Genehmigen, Ablehnen), „Abrechnung“ nur genehmigte und
+erstattete (Erstatten mit Zahlungsweg). Welche Buttons erscheinen, entscheidet wie im Backend `darf_wechseln()`. Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
 `DONOTCACHEPAGE`.
 
 Ansichten über GET-Parameter auf der Seite des Blocks (Präfix `rk_` gegen Kollisionen mit WordPress-Query-Variablen):
@@ -101,7 +102,7 @@ Ansichten über GET-Parameter auf der Seite des Blocks (Präfix `rk_` gegen Koll
 | `rk_reise` | Reise-ID | `reise` |
 | `rk_typ` | `fahrtkosten`, `uebernachtungen`, `spesen` | `typ` |
 | `rk_pos` | Positions-ID | `pos` |
-| `rk_reiter` | `erledigt` (leer = Offen), nur Block „Genehmigung“ | `reiter` |
+| `rk_reiter` | `erledigt` (Block „Genehmigung“) bzw. `erstattet` (Block „Abrechnung“), leer = Offen | `reiter` |
 
 Beispiel: `https://example.org/reisekosten/?rk_aktion=ansehen&rk_reise=12`.
 

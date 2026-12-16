@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T07:12:16+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 2.1.0\n"
+"POT-Creation-Date: 2026-12-16T07:40:27+00:00\n"
+"Project-Id-Version: Reisekostenabrechnung 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -48,19 +48,19 @@ msgstr ""
 
 #: src/Admin/Admin.php:98
 #: src/Admin/Admin.php:99
-#: src/Admin/ReisenSeite.php:439
+#: src/Admin/ReisenSeite.php:471
 msgid "Meine Reisen"
 msgstr ""
 
 #: src/Admin/Admin.php:107
 #: src/Admin/Admin.php:108
-#: src/Admin/ReisenSeite.php:461
+#: src/Admin/ReisenSeite.php:493
 #: templates/admin/reisen-seite/liste.php:21
 msgid "Neue Reise"
 msgstr ""
 
 #: src/Admin/Admin.php:120
-#: src/Admin/ReisenSeite.php:291
+#: src/Admin/ReisenSeite.php:316
 msgid "Reisen genehmigen"
 msgstr ""
 
@@ -69,7 +69,7 @@ msgid "Zu genehmigen"
 msgstr ""
 
 #: src/Admin/Admin.php:131
-#: src/Admin/ReisenSeite.php:340
+#: src/Admin/ReisenSeite.php:373
 msgid "Reisen erstatten"
 msgstr ""
 
@@ -100,7 +100,7 @@ msgid "Reisekosten – Einstellungen"
 msgstr ""
 
 #: src/Admin/Admin.php:163
-#: blocks/editor.js:42
+#: blocks/editor.js:43
 msgid "Einstellungen"
 msgstr ""
 
@@ -142,7 +142,7 @@ msgstr[1] ""
 #: src/Admin/Uebersicht.php:296
 #: src/Reisen/Benachrichtigungen.php:312
 #: templates/admin/reisen-seite/detail.php:24
-#: blocks/editor.js:32
+#: blocks/editor.js:33
 msgid "Mandant"
 msgstr ""
 
@@ -208,18 +208,18 @@ msgid "Volle 24 Stunden"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:158
-#: src/Admin/ReisenSeite.php:565
+#: src/Admin/ReisenSeite.php:597
 #: templates/admin/reisen-seite/positions-formular.php:126
 msgid "Frühstück"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:166
-#: src/Admin/ReisenSeite.php:566
+#: src/Admin/ReisenSeite.php:598
 msgid "Mittagessen"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:174
-#: src/Admin/ReisenSeite.php:567
+#: src/Admin/ReisenSeite.php:599
 msgid "Abendessen"
 msgstr ""
 
@@ -507,128 +507,128 @@ msgstr ""
 msgid "Beleg gelöscht."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:243
+#: src/Admin/ReisenSeite.php:268
 msgid "Diese Reise kann nicht mehr bearbeitet werden."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:295
-#: src/Admin/ReisenSeite.php:344
+#: src/Admin/ReisenSeite.php:320
+#: src/Admin/ReisenSeite.php:377
 msgid "Offen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:296
+#: src/Admin/ReisenSeite.php:321
 msgid "Erledigt"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:300
+#: src/Admin/ReisenSeite.php:325
 msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmigen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:308
+#: src/Admin/ReisenSeite.php:333
 #: src/Admin/Uebersicht.php:306
 msgid "Entschieden am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:310
+#: src/Admin/ReisenSeite.php:335
 msgid "Noch keine entschiedenen Reisen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:315
+#: src/Admin/ReisenSeite.php:340
 #: src/Admin/Uebersicht.php:305
 #: templates/admin/reisen-seite/detail.php:36
 msgid "Eingereicht am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:317
+#: src/Admin/ReisenSeite.php:342
 msgid "Keine Reisen zu genehmigen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:345
+#: src/Admin/ReisenSeite.php:378
 #: src/Reisen/Status.php:69
 #: templates/admin/reisen-seite/detail.php:45
 msgid "Erstattet"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:349
+#: src/Admin/ReisenSeite.php:382
 msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:357
+#: src/Admin/ReisenSeite.php:390
 #: src/Admin/Uebersicht.php:308
 msgid "Erstattet am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:359
+#: src/Admin/ReisenSeite.php:392
 msgid "Noch keine erstatteten Reisen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:364
+#: src/Admin/ReisenSeite.php:397
 msgid "Genehmigt am"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:366
+#: src/Admin/ReisenSeite.php:399
 msgid "Keine Reisen zu erstatten."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:461
+#: src/Admin/ReisenSeite.php:493
 msgid "Reise bearbeiten"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:465
+#: src/Admin/ReisenSeite.php:497
 msgid "Die Verpflegungstage werden aus Beginn und Ende automatisch erzeugt."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:468
+#: src/Admin/ReisenSeite.php:500
 msgid "Fahrten, Übernachtungen, Spesen und Belege erfasst du nach dem Speichern."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:469
+#: src/Admin/ReisenSeite.php:501
 msgid "Fahrten, Spesen und Belege erfasst du nach dem Speichern."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:628
+#: src/Admin/ReisenSeite.php:660
 msgid "Die Position wurde nicht gefunden."
 msgstr ""
 
 #. translators: %s: Positionstyp.
-#: src/Admin/ReisenSeite.php:641
+#: src/Admin/ReisenSeite.php:673
 #, php-format
 msgid "%s bearbeiten"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:698
+#: src/Admin/ReisenSeite.php:730
 msgid "Fahrt hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:699
+#: src/Admin/ReisenSeite.php:731
 msgid "Übernachtung hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:700
+#: src/Admin/ReisenSeite.php:732
 msgid "Spesen hinzufügen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:719
+#: src/Admin/ReisenSeite.php:751
 #: src/Belege/BelegService.php:102
 #: src/Pdf/PdfExport.php:51
 msgid "Die Reise wurde nicht gefunden."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:726
+#: src/Admin/ReisenSeite.php:758
 msgid "Du hast keine Berechtigung, diese Reise anzusehen."
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:825
+#: src/Admin/ReisenSeite.php:858
 #: templates/admin/mandanten-seite/liste.php:40
 msgid "Bearbeiten"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:835
+#: src/Admin/ReisenSeite.php:868
 #: templates/admin/reisen-seite/abschnitt-belege.php:51
 msgid "Löschen"
 msgstr ""
 
-#: src/Admin/ReisenSeite.php:836
+#: src/Admin/ReisenSeite.php:869
 msgid "Position löschen?"
 msgstr ""
 
@@ -850,24 +850,32 @@ msgstr ""
 msgid "Der Upload ist fehlgeschlagen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:135
+#: src/Frontend/Bloecke.php:131
 msgid "Bitte melde dich an, um Reisen zu genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:136
-msgid "Bitte melde dich an, um deine Reisekosten zu erfassen."
-msgstr ""
-
-#: src/Frontend/Bloecke.php:139
-msgid "Anmelden"
-msgstr ""
-
-#: src/Frontend/Bloecke.php:152
+#: src/Frontend/Bloecke.php:132
 msgid "Keine Berechtigung: Du darfst keine Reisen genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:153
+#: src/Frontend/Bloecke.php:135
+msgid "Bitte melde dich an, um Reisen zu erstatten."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:136
+msgid "Keine Berechtigung: Du darfst keine Reisen erstatten."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:139
+msgid "Bitte melde dich an, um deine Reisekosten zu erfassen."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:140
 msgid "Keine Berechtigung: Du darfst keine Reisekosten erfassen."
+msgstr ""
+
+#: src/Frontend/Bloecke.php:149
+msgid "Anmelden"
 msgstr ""
 
 #: src/Installation/Backup.php:125
@@ -2116,12 +2124,58 @@ msgstr ""
 msgid "Zeigt angemeldeten Benutzern mit dem Recht „Reisen genehmigen“ die eingereichten Reisen anderer (Reiter Offen/Erledigt). Ein Klick öffnet die Detailansicht mit Genehmigen und Ablehnen auf dieser Seite."
 msgstr ""
 
-#: blocks/editor.js:21
+#: blocks/editor.js:17
+msgid "Zeigt angemeldeten Benutzern mit dem Recht „Reisen erstatten“ die genehmigten Reisen anderer (Reiter Offen/Erstattet). Ein Klick öffnet die Detailansicht, dort wird die Reise mit Zahlungsweg als erstattet markiert."
+msgstr ""
+
+#: blocks/editor.js:22
 msgid "Aktiver Mandant des Benutzers"
 msgstr ""
 
-#: blocks/editor.js:51
+#: blocks/editor.js:52
 msgid "Besucher ohne Anmeldung sehen einen Anmelde-Link, Benutzer ohne Recht im gewählten Mandanten einen Hinweis."
+msgstr ""
+
+#: blocks/abrechnung/block.json
+msgctxt "block title"
+msgid "Reisekosten: Abrechnung"
+msgstr ""
+
+#: blocks/abrechnung/block.json
+msgctxt "block description"
+msgid "Genehmigte Reisen anderer mit Zahlungsweg als erstattet markieren (Reiter Offen/Erstattet). Nur für angemeldete Benutzer mit dem Recht „Reisen erstatten“ im gewählten Mandanten."
+msgstr ""
+
+#: blocks/abrechnung/block.json
+#: blocks/erfassung/block.json
+#: blocks/genehmigung/block.json
+#: blocks/meine-reisen/block.json
+msgctxt "block keyword"
+msgid "Reise"
+msgstr ""
+
+#: blocks/abrechnung/block.json
+#: blocks/erfassung/block.json
+#: blocks/genehmigung/block.json
+#: blocks/meine-reisen/block.json
+msgctxt "block keyword"
+msgid "Reisekosten"
+msgstr ""
+
+#: blocks/abrechnung/block.json
+msgctxt "block keyword"
+msgid "Erstatten"
+msgstr ""
+
+#: blocks/abrechnung/block.json
+#: blocks/erfassung/block.json
+msgctxt "block keyword"
+msgid "Abrechnung"
+msgstr ""
+
+#: blocks/abrechnung/block.json
+msgctxt "block keyword"
+msgid "Auszahlung"
 msgstr ""
 
 #: blocks/erfassung/block.json
@@ -2135,27 +2189,8 @@ msgid "Neue Reise anlegen und vollständig erfassen: Fahrten, Übernachtungen, S
 msgstr ""
 
 #: blocks/erfassung/block.json
-#: blocks/genehmigung/block.json
-#: blocks/meine-reisen/block.json
-msgctxt "block keyword"
-msgid "Reise"
-msgstr ""
-
-#: blocks/erfassung/block.json
-#: blocks/genehmigung/block.json
-#: blocks/meine-reisen/block.json
-msgctxt "block keyword"
-msgid "Reisekosten"
-msgstr ""
-
-#: blocks/erfassung/block.json
 msgctxt "block keyword"
 msgid "Spesen"
-msgstr ""
-
-#: blocks/erfassung/block.json
-msgctxt "block keyword"
-msgid "Abrechnung"
 msgstr ""
 
 #: blocks/genehmigung/block.json

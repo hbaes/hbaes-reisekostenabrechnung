@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/abrechnung",
+	"title": "Reisekosten: Abrechnung",
+	"category": "widgets",
+	"icon": "money-alt",
+	"description": "Genehmigte Reisen anderer mit Zahlungsweg als erstattet markieren (Reiter Offen/Erstattet). Nur für angemeldete Benutzer mit dem Recht „Reisen erstatten“ im gewählten Mandanten.",
+	"keywords": [ "Reise", "Reisekosten", "Erstatten", "Abrechnung", "Auszahlung" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"attributes": {
+		"mandant": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}

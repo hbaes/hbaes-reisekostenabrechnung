@@ -69,6 +69,27 @@ final class ReisenSeite {
 	public const START_GENEHMIGEN = 'genehmigen';
 
 	/**
+	 * Startansicht des Blocks „Abrechnung“ (Liste „Reisen erstatten“ statt eigener Reisen).
+	 */
+	public const START_ERSTATTEN = 'erstatten';
+
+	/**
+	 * Listen-Blöcke: Startansicht => Recht, das der Benutzer im Mandanten des Blocks braucht.
+	 */
+	public const LISTEN_BLOECKE = array(
+		self::START_GENEHMIGEN => Rollen::CAP_GENEHMIGEN,
+		self::START_ERSTATTEN  => Rollen::CAP_ERSTATTEN,
+	);
+
+	/**
+	 * Status, die in den Listen-Blöcken (und deren Detailansichten) erscheinen können.
+	 */
+	private const LISTEN_STATUS = array(
+		self::START_GENEHMIGEN => array( Status::EINGEREICHT, Status::GENEHMIGT, Status::ABGELEHNT, Status::ERSTATTET ),
+		self::START_ERSTATTEN  => array( Status::GENEHMIGT, Status::ERSTATTET ),
+	);
+
+	/**
 	 * Verstecktes Formularfeld mit der Frontend-Seite, auf die ReisenAktionen nach dem POST zurückleitet.
 	 */
 	public const ZIEL_FELD = 'rk_ziel';
@@ -79,9 +100,9 @@ final class ReisenSeite {
 	private ?string $frontend = null;
 
 	/**
-	 * Im Block „Genehmigung“: Reisen anderer zum Genehmigen statt eigener Reisen.
+	 * In einem Listen-Block („Genehmigung“ bzw. „Abrechnung“) dessen Startansicht (Schlüssel aus LISTEN_BLOECKE), sonst ''.
 	 */
-	private bool $frontend_genehmigen = false;
+	private string $frontend_liste = '';
 
 	/**
 	 * Abhängigkeiten kommen über den Container.
@@ -166,17 +187,18 @@ final class ReisenSeite {
 
 	/**
 	 * Ausgabe in einem Block (Frontend): dieselben Ansichten wie im Backend, mit Links auf die Seite des Blocks. Die Blöcke
-	 * „Erfassung“ und „Meine Reisen“ zeigen nur eigene Reisen, der Block „Genehmigung“ nur die Liste „Reisen genehmigen“
-	 * und deren Detailseiten. Rechte (angemeldet, hbaes_rk_erfassen bzw. hbaes_rk_genehmigen) prüft der Aufrufer.
+	 * „Erfassung“ und „Meine Reisen“ zeigen nur eigene Reisen, die Blöcke „Genehmigung“ und „Abrechnung“ nur die Liste
+	 * „Reisen genehmigen“ bzw. „Reisen erstatten“ und deren Detailseiten. Rechte (angemeldet, hbaes_rk_erfassen bzw. das
+	 * Recht aus LISTEN_BLOECKE) prüft der Aufrufer.
 	 *
-	 * @param string $start   Ansicht ohne Parameter: liste (Block „Meine Reisen“), neu (Block „Erfassung“) oder
-	 *                        genehmigen (Block „Genehmigung“).
+	 * @param string $start   Ansicht ohne Parameter: liste (Block „Meine Reisen“), neu (Block „Erfassung“),
+	 *                        genehmigen (Block „Genehmigung“) oder erstatten (Block „Abrechnung“).
 	 * @param string $basis   Adresse der Seite mit dem Block (ohne rk_-Parameter).
 	 * @param int    $mandant Mandant des Blocks (0 = aktiver Mandant des Benutzers).
 	 */
 	public function frontend_ausgeben( string $start, string $basis, int $mandant = 0 ): void {
 		$this->frontend            = $basis;
-		$this->frontend_genehmigen = self::START_GENEHMIGEN === $start;
+		$this->frontend_liste      = isset( self::LISTEN_BLOECKE[ $start ] ) ? $start : '';
 		$this->kontext->vorgabe_setzen( $mandant > 0 ? $mandant : null );
 
 		try {
@@ -187,10 +209,13 @@ final class ReisenSeite {
 
 			$this->meldungen_ausgeben();
 
-			// Block „Genehmigung“: nur Liste und Detailseite (Entscheiden), kein Erfassen oder Bearbeiten.
-			if ( $this->frontend_genehmigen ) {
+			// Blöcke „Genehmigung“ und „Abrechnung“: nur Liste und Detailseite (Entscheiden bzw. Erstatten), kein Erfassen
+			// oder Bearbeiten.
+			if ( '' !== $this->frontend_liste ) {
 				if ( 'ansehen' === $aktion ) {
 					$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
+				} elseif ( self::START_ERSTATTEN === $this->frontend_liste ) {
+					$this->erstatten_liste();
 				} else {
 					$this->genehmigen_liste();
 				}
@@ -213,7 +238,7 @@ final class ReisenSeite {
 			$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
 		} finally {
 			$this->frontend            = null;
-			$this->frontend_genehmigen = false;
+			$this->frontend_liste      = '';
 			$this->kontext->vorgabe_setzen( null );
 		}
 	}
@@ -327,6 +352,16 @@ final class ReisenSeite {
 	public function seite_erstatten(): void {
 		$this->darf_oder_sterben( Rollen::CAP_ERSTATTEN );
 
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->erstatten_liste();
+		echo '</div>';
+	}
+
+	/**
+	 * Liste „Reisen erstatten“ mit Reitern (Backend-Seite und Block „Abrechnung“), im aktiven bzw. Block-Mandanten.
+	 */
+	private function erstatten_liste(): void {
 		$erstattet = 'erstattet' === $this->reiter();
 		$uid       = get_current_user_id();
 		$mandant   = $this->mandant();
@@ -335,8 +370,6 @@ final class ReisenSeite {
 			? $this->reisen->nach_status( array( Status::ERSTATTET ), $ausser, 'erstattet_am', true, 200, $mandant )
 			: $this->reisen->nach_status( array( Status::GENEHMIGT ), $ausser, 'entschieden_am', false, 200, $mandant );
 
-		echo '<div class="wrap">';
-		$this->meldungen_ausgeben();
 		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Reisen erstatten', 'hbaes-reisekostenabrechnung' ), $mandant ) ) );
 		$this->reiter_ausgeben(
 			self::SLUG_ERSTATTEN,
@@ -368,7 +401,6 @@ final class ReisenSeite {
 					'erstattung'  => false,
 				)
 		);
-		echo '</div>';
 	}
 
 	/**
@@ -733,8 +765,9 @@ final class ReisenSeite {
 
 	/**
 	 * Zusätzliche Leseregel im Frontend (im Backend immer true). Die Blöcke „Erfassung“ und „Meine Reisen“ zeigen nur
-	 * eigene Reisen. Der Block „Genehmigung“ zeigt nur, was auch in seiner Liste stehen kann: Reisen des Block-Mandanten
-	 * ab „eingereicht“, nicht archiviert, mit Recht „genehmigen“ im Mandanten, eigene nur mit CAP_VIER_AUGEN_AUFHEBEN.
+	 * eigene Reisen. Die Blöcke „Genehmigung“ und „Abrechnung“ zeigen nur, was auch in ihrer Liste stehen kann: Reisen des
+	 * Block-Mandanten mit einem Status aus LISTEN_STATUS (Genehmigung ab „eingereicht“, Abrechnung genehmigt/erstattet),
+	 * nicht archiviert, mit dem Recht aus LISTEN_BLOECKE im Mandanten, eigene nur mit CAP_VIER_AUGEN_AUFHEBEN.
 	 *
 	 * @param object $reise Reise.
 	 * @param int    $uid   Benutzer.
@@ -744,16 +777,16 @@ final class ReisenSeite {
 		if ( null === $this->frontend ) {
 			return true;
 		}
-		if ( ! $this->frontend_genehmigen ) {
+		if ( '' === $this->frontend_liste ) {
 			return (int) $reise->benutzer_id === $uid;
 		}
 
 		$mandant = Berechtigungen::mandant_von( $reise );
 
 		return $mandant === $this->mandant()
-			&& Status::ENTWURF !== $reise->status
+			&& in_array( $reise->status, self::LISTEN_STATUS[ $this->frontend_liste ], true )
 			&& ! Status::ist_archiviert( $reise )
-			&& $this->rechte->kann( $uid, Rollen::CAP_GENEHMIGEN, $mandant )
+			&& $this->rechte->kann( $uid, self::LISTEN_BLOECKE[ $this->frontend_liste ], $mandant )
 			&& (int) $reise->benutzer_id !== $this->rechte->listen_ausschluss( $uid, $mandant );
 	}
 

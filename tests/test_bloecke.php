@@ -1,6 +1,7 @@
 <?php
 /**
- * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“ und „Genehmigung“: Registrierung, Rechteprüfung,
+ * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“: Registrierung,
+ * Rechteprüfung,
  * Umleitung der Formulare zurück ins Frontend und kompletter Ablauf über HTTP.
  *
  * @package HbaesReisekosten
@@ -370,5 +371,87 @@ $html = $body( $get( $url_genehmigung, $keks_g ) );
 $t( 'Liste: Erfolgsmeldung, Reise nicht mehr offen', str_contains( $html, 'genehmigt.' ) && ! str_contains( $html, esc_url( $detail_g ) ) );
 $html = $body( $get( ReisenSeite::frontend_url( $url_genehmigung, array( 'reiter' => 'erledigt' ) ), $keks_g ) );
 $t( 'Reiter „Erledigt“: genehmigte Reise mit Status', str_contains( $html, esc_url( $detail_g ) ) && str_contains( $html, 'Genehmigt' ) );
+
+// 10. Block „Abrechnung“ (die Reise des Nutzers ist jetzt genehmigt).
+$abrechnung_block = $registry->get_registered( 'hbaes-reisekosten/abrechnung' );
+$t( 'Abrechnung: registriert, dynamisch, mit Mandant-Attribut', null !== $abrechnung_block && $abrechnung_block->is_dynamic() && isset( $abrechnung_block->attributes['mandant'] ) );
+
+$abrechner = wp_insert_user(
+	array(
+		'user_login' => 'rktest_block_abrechnung',
+		'user_pass'  => wp_generate_password(),
+		'role'       => 'hbaes_rk_abrechnung',
+	)
+);
+
+wp_set_current_user( 0 );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/abrechnung /-->' );
+$t( 'Abrechnung ohne Anmeldung: Anmelde-Link, keine Liste', str_contains( $html, 'wp-login.php' ) && str_contains( $html, 'Reisen zu erstatten' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $genehmiger );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/abrechnung /-->' );
+$t( 'Abrechnung als Genehmiger: „Keine Berechtigung“, keine Liste', str_contains( $html, 'keine Reisen erstatten' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( 0 );
+
+$seite_abrechnung = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Abrechnung',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:hbaes-reisekosten/abrechnung /-->',
+	)
+);
+$url_abrechnung   = get_permalink( $seite_abrechnung );
+$keks_a           = $cookies( $abrechner );
+$post_a           = fn( array $felder ) => wp_remote_post(
+	admin_url( 'admin-post.php' ),
+	array(
+		'cookies'     => $keks_a,
+		'redirection' => 0,
+		'timeout'     => 30,
+		'body'        => $felder,
+	)
+);
+$detail_a         = ReisenSeite::frontend_url( $url_abrechnung, array( 'aktion' => 'ansehen', 'reise' => $id ) );
+
+$html = $body( $get( $url_abrechnung, $keks_a ) );
+$t( 'Liste: genehmigte Reise mit Link auf die Detailansicht der Seite', str_contains( $html, 'Reisen erstatten' ) && str_contains( $html, esc_url( $detail_a ) ) && ! str_contains( $html, 'page=hbaes-reisekosten&amp;aktion' ) );
+$t( 'Liste: keine eingereichte Reise, Reiter „Erstattet“ im Frontend', ! str_contains( $html, 'RKTEST Block eigene' ) && str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_abrechnung, array( 'reiter' => 'erstattet' ) ) ) ) );
+
+$html = $body( $get( $detail_a, $keks_a ) );
+$t( 'Detail: Erstatten-Formular mit Rücksprungfeld, kein Genehmigen', str_contains( $html, 'name="erstattet_auf"' ) && str_contains( $html, 'value="erstattet"' ) && ! str_contains( $html, 'value="abgelehnt"' ) && str_contains( $html, 'name="rk_ziel" value="' . esc_url( $url_abrechnung ) . '"' ) );
+$t( 'Detail: keine Bearbeitung', ! str_contains( $html, 'value="hbaes_rk_position_speichern"' ) && ! str_contains( $html, 'rk_aktion=bearbeiten' ) );
+
+$html_e = $body( $get( ReisenSeite::frontend_url( $url_abrechnung, array( 'aktion' => 'ansehen', 'reise' => $eigene ) ), $keks_a ) );
+$t( 'Eingereichte Reise im Block „Abrechnung“ nicht sichtbar', str_contains( $html_e, 'keine Berechtigung' ) && ! str_contains( $html_e, 'Salzburg' ) );
+
+$r = $post_a(
+	array(
+		'action'        => 'hbaes_rk_status',
+		'_wpnonce'      => $nonce( $html, 'hbaes_rk_status', 'value="erstattet"' ),
+		'rk_ziel'       => $url_abrechnung,
+		'reise_id'      => $id,
+		'neu'           => 'erstattet',
+		'erstattet_auf' => '',
+	)
+);
+$t( 'Erstatten ohne Zahlungsweg → zurück auf die Detailansicht im Block', 'genehmigt' === $status_von( $id ) && str_starts_with( $ziel( $r ), $url_abrechnung ) && str_contains( $ziel( $r ), 'rk_aktion=ansehen' ), $ziel( $r ) );
+
+$html = $body( $get( $ziel( $r ), $keks_a ) );
+$r    = $post_a(
+	array(
+		'action'               => 'hbaes_rk_status',
+		'_wpnonce'             => $nonce( $html, 'hbaes_rk_status', 'value="erstattet"' ),
+		'rk_ziel'              => $url_abrechnung,
+		'reise_id'             => $id,
+		'neu'                  => 'erstattet',
+		'erstattet_auf'        => 'ueberweisung',
+		'erstattung_bemerkung' => 'RKTEST Buchung 42',
+	)
+);
+$t( 'Erstatten im Block → erstattet, zurück auf die Liste', 'erstattet' === $status_von( $id ) && strtok( $ziel( $r ), '#' ) === $url_abrechnung, $ziel( $r ) );
+$html = $body( $get( $url_abrechnung, $keks_a ) );
+$t( 'Liste: Erfolgsmeldung, Reise nicht mehr offen', str_contains( $html, 'als erstattet markiert' ) && ! str_contains( $html, esc_url( $detail_a ) ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_abrechnung, array( 'reiter' => 'erstattet' ) ), $keks_a ) );
+$t( 'Reiter „Erstattet“: Reise mit Zahlungsweg', str_contains( $html, esc_url( $detail_a ) ) && str_contains( $html, 'Überweisung' ) );
 
 echo PHP_EOL . ( 0 === $fehler ? 'Alle Prüfungen bestanden' : $fehler . ' FEHLER' ) . PHP_EOL;

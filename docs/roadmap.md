@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.1.0.
+Stand: Version 2.2.0.
 
 ## Erledigt
 
@@ -163,6 +163,13 @@ Stand: Version 2.1.0.
 - [x] Nur Reisen des Block-Mandanten ab „eingereicht“, nicht archiviert; eigene nur für Supervisoren
 - [x] Test `tests/test_bloecke.php` erweitert
 
+### 2.2.0 – Block „Abrechnung“
+
+- [x] Gutenberg-Block „Reisekosten: Abrechnung“ mit Rechteprüfung (`hbaes_rk_erstatten` im Mandanten des Blocks) und Mandantenauswahl
+- [x] Liste „Reisen erstatten“ mit Reitern Offen/Erstattet, Detailansicht mit Erstatten (Zahlungsweg, Bemerkung) im Frontend
+- [x] Nur genehmigte und erstattete Reisen des Block-Mandanten, nicht archiviert; eigene nur für Supervisoren
+- [x] Test `tests/test_bloecke.php` erweitert
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -197,7 +204,6 @@ Stand: Version 2.1.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Frontpage Gutenberg Block für Reisekostenabrechnung mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung. Auswahl für welchen Mandant.
 

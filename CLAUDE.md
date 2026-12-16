@@ -185,16 +185,18 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `ReiseRepository::nach_status()`, eigene Reisen sind dort ausgeschlossen. Die Menüpunkte werden nur bei passender Capability
   registriert, ohne das Recht gibt WordPress deshalb 404 statt 403 zurück
 - **Blöcke** (`Frontend\Bloecke`, `blocks/`): `hbaes-reisekosten/erfassung` (Startansicht `neu`),
-  `hbaes-reisekosten/meine-reisen` (Startansicht `liste`) und `hbaes-reisekosten/genehmigung` (Startansicht
-  `ReisenSeite::START_GENEHMIGEN`, Recht `CAP_GENEHMIGEN` statt `CAP_ERFASSEN`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
+  `hbaes-reisekosten/meine-reisen` (Startansicht `liste`) sowie die Listen-Blöcke `hbaes-reisekosten/genehmigung`
+  (`ReisenSeite::START_GENEHMIGEN`) und `hbaes-reisekosten/abrechnung` (`START_ERSTATTEN`); deren Recht (`CAP_GENEHMIGEN` bzw.
+  `CAP_ERSTATTEN` statt `CAP_ERFASSEN`) steht in `ReisenSeite::LISTEN_BLOECKE`, dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
   mit `wp.element.createElement`, im Editor nur ein Platzhalter; Stil `blocks/frontend.css`, Frontend-Skript ist `admin/js/reisen.js`).
   Ausgabe über `ReisenSeite::frontend_ausgeben( $start, $basis )`: **dieselben Vorlagen** wie im Backend. Deshalb in Vorlagen
   Links nur über `$this->seiten_url()` bzw. `neu_url()` (nicht `url()`/`admin_url()`), in jedes Formular `$this->ziel_feld()`
   nach dem Nonce-Feld und `$this->knopf_absenden()` statt `submit_button()` (gibt es im Frontend nicht). Im Frontend heißen die
   Parameter `rk_aktion`, `rk_reise`, `rk_typ`, `rk_pos`, `rk_reiter` (`ReisenSeite::FRONTEND_PARAMETER`). Die zusätzliche
-  Leseregel steht in `ReisenSeite::im_block_sichtbar()`: Erfassung/Meine Reisen nur **eigene** Reisen; Genehmigung nur
-  `genehmigen_liste()` und `ansehen` (andere Aktionen zeigen die Liste) mit Reisen des Block-Mandanten ab „eingereicht“,
-  nicht archiviert, eigene nur mit `CAP_VIER_AUGEN_AUFHEBEN` (`listen_ausschluss()`), also dasselbe wie die Liste. `ReisenAktionen::weiter()` leitet bei gültigem `rk_ziel` (nur diese Website, nicht
+  Leseregel steht in `ReisenSeite::im_block_sichtbar()`: Erfassung/Meine Reisen nur **eigene** Reisen; Listen-Blöcke nur
+  `genehmigen_liste()` bzw. `erstatten_liste()` und `ansehen` (andere Aktionen zeigen die Liste) mit Reisen des
+  Block-Mandanten im Status aus `LISTEN_STATUS`, nicht archiviert, eigene nur mit `CAP_VIER_AUGEN_AUFHEBEN`
+  (`listen_ausschluss()`), also dasselbe wie die Liste. `ReisenAktionen::weiter()` leitet bei gültigem `rk_ziel` (nur diese Website, nicht
   wp-admin) über `ReisenSeite::frontend_ziel()` zurück ins Frontend. Rechte: nicht angemeldet → Anmelde-Link, ohne
   `CAP_ERFASSEN` → Hinweis. Seiten mit den Blöcken senden `nocache_headers()` und `DONOTCACHEPAGE`. Test: `tests/test_bloecke.php`
   (Testseiten mit Titel „RKTEST…“ räumt `bootstrap.php` weg)

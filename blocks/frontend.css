@@ -1,5 +1,5 @@
 /**
- * Frontend der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“ und „Genehmigung“.
+ * Frontend der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“.
  *
  * Die Vorlagen sind dieselben wie im Backend und nutzen dessen Klassen (form-table, widefat, button, notice …).
  * Hier bekommen sie ein schlichtes Aussehen, das Farben und Schrift vom Theme übernimmt.
@@ -190,7 +190,7 @@
 	border-left-color: var(--hbaes-rk-fehler);
 }
 
-/* Reiter (Block „Genehmigung“: Offen/Erledigt) */
+/* Reiter (Blöcke „Genehmigung“ und „Abrechnung“) */
 .hbaes-rk-frontend ul.subsubsub {
 	list-style: none;
 	margin: 0 0 0.75em;

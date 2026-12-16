@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.1.0 |
+| Version | 2.2.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -74,8 +74,9 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege, PDF sowie Einreichen, Zurückziehen und Löschen – mit denselben
   Rechten und Prüfungen wie im Backend. In diesen beiden Blöcken erscheinen nur die eigenen Reisen. „Reisekosten:
   Genehmigung“ zeigt die Liste „Reisen genehmigen“ (Reiter Offen/Erledigt) mit Detailansicht, Genehmigen und Ablehnen,
-  nur für Benutzer mit dem Recht „Reisen genehmigen“ im Mandanten des Blocks; eigene Reisen nur für Supervisoren.
-  Erstatten läuft weiter im Backend. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
+  nur für Benutzer mit dem Recht „Reisen genehmigen“ im Mandanten des Blocks. „Reisekosten: Abrechnung“ zeigt die Liste
+  „Reisen erstatten“ (Reiter Offen/Erstattet) mit Detailansicht und Erstatten samt Zahlungsweg, nur mit dem Recht „Reisen
+  erstatten“. In beiden Listen-Blöcken erscheinen eigene Reisen nur für Supervisoren. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
   Hinweis. Mandant je Block wählbar. Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
 - **Backup:** Je Mandant unter `<Backup-Ordner>/m<ID>/<Zeitstempel>/`. Beim Deinstallieren werden alle Mandanten
   gesichert und bei einer Neuinstallation je Mandant wiederhergestellt (nur in Mandanten ohne Reisen). Unter *Mandanten*
@@ -182,6 +183,13 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.2.0
+- Gutenberg-Block „Reisekosten: Abrechnung“ mit Mandantenauswahl: genehmigte Reisen anderer im Frontend mit Zahlungsweg
+  als erstattet markieren (Reiter Offen/Erstattet), dieselben Vorlagen, Rechte und Aktionen wie im Backend
+- Rechteprüfung im Mandanten des Blocks (`hbaes_rk_erstatten`); sichtbar sind nur genehmigte und erstattete Reisen dieses
+  Mandanten, nicht archiviert, eigene nur mit „Vier-Augen-Prinzip aufheben“
+- Test `tests/test_bloecke.php` erweitert
 
 ### 2.1.0
 - Gutenberg-Block „Reisekosten: Genehmigung“ mit Mandantenauswahl: eingereichte Reisen anderer im Frontend prüfen,
