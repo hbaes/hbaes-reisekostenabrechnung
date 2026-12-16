@@ -435,3 +435,212 @@ code.hbaes-rk-pfad {
 	font-size: 1.2em;
 	line-height: 1;
 }
+
+/* ---------------------------------------------------------------------------
+ * Dashboard
+ * Farben: die ersten vier Plätze der geprüften Referenzpalette (Kostenarten in
+ * fester Reihenfolge), Monatsbalken in Platz 1. Beschriftungen in Textfarben.
+ * ------------------------------------------------------------------------- */
+.hbaes-rk-dashboard {
+	--hbaes-rk-serie-1: #257de0;
+	--hbaes-rk-serie-2: #f47230;
+	--hbaes-rk-serie-3: #00b894;
+	--hbaes-rk-serie-4: #f2a600;
+	--hbaes-rk-text-2: #646970;
+	--hbaes-rk-linie: #dcdcde;
+}
+
+.hbaes-rk-jahrwahl {
+	align-items: center;
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.hbaes-rk-kacheln {
+	display: grid;
+	gap: 16px;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	margin: 16px 0;
+}
+
+.hbaes-rk-kacheln .hbaes-rk-kachel {
+	margin: 0;
+}
+
+.hbaes-rk-kachel-titel {
+	color: var(--hbaes-rk-text-2);
+	font-size: 13px;
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.hbaes-rk-kachel-zahl {
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.2;
+	margin: 0;
+}
+
+.hbaes-rk-kachel-text {
+	color: var(--hbaes-rk-text-2);
+	margin: 4px 0 0;
+}
+
+.hbaes-rk-kachel-link {
+	margin: 8px 0 0;
+}
+
+.hbaes-rk-kachel--genehmigen,
+.hbaes-rk-kachel--erstatten {
+	border-left: 4px solid var(--hbaes-rk-serie-1);
+}
+
+/* Monatsdiagramm */
+.hbaes-rk-diagramm {
+	display: block;
+	height: auto;
+	max-width: 100%;
+	width: 100%;
+}
+
+.hbaes-rk-diagramm .raster {
+	stroke: var(--hbaes-rk-linie);
+	stroke-dasharray: 2 3;
+	stroke-width: 1;
+}
+
+.hbaes-rk-diagramm .achse {
+	stroke: #a7aaad;
+	stroke-width: 1;
+}
+
+.hbaes-rk-diagramm text {
+	fill: var(--hbaes-rk-text-2);
+	font-size: 12px;
+}
+
+.hbaes-rk-diagramm .beschriftung {
+	fill: #1d2327;
+	font-weight: 600;
+}
+
+.hbaes-rk-diagramm .treffer {
+	fill: transparent;
+}
+
+.hbaes-rk-diagramm .wert {
+	fill: var(--hbaes-rk-serie-1);
+}
+
+.hbaes-rk-balken:hover .treffer,
+.hbaes-rk-balken:focus .treffer {
+	fill: rgba(37, 125, 224, 0.08);
+}
+
+.hbaes-rk-balken:focus {
+	outline: none;
+}
+
+.hbaes-rk-balken:focus .monat {
+	fill: #1d2327;
+	font-weight: 600;
+}
+
+.hbaes-rk-tabellenansicht {
+	margin-top: 8px;
+}
+
+.hbaes-rk-tabellenansicht summary {
+	cursor: pointer;
+}
+
+/* Kostenarten: schmaler Anteilsbalken mit Liste */
+.hbaes-rk-anteile {
+	display: block;
+	margin: 8px 0 12px;
+}
+
+.hbaes-rk-anteile rect {
+	stroke: #fff;
+	stroke-width: 2;
+}
+
+.hbaes-rk-serie--fahrtkosten {
+	background: var(--hbaes-rk-serie-1);
+	fill: var(--hbaes-rk-serie-1);
+}
+
+.hbaes-rk-serie--verpflegung {
+	background: var(--hbaes-rk-serie-2);
+	fill: var(--hbaes-rk-serie-2);
+}
+
+.hbaes-rk-serie--uebernachtungen {
+	background: var(--hbaes-rk-serie-3);
+	fill: var(--hbaes-rk-serie-3);
+}
+
+.hbaes-rk-serie--spesen {
+	background: var(--hbaes-rk-serie-4);
+	fill: var(--hbaes-rk-serie-4);
+}
+
+.hbaes-rk-anteil-liste {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.hbaes-rk-anteil-liste li {
+	align-items: center;
+	border-bottom: 1px solid #f0f0f1;
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	padding: 6px 0;
+}
+
+.hbaes-rk-farbfeld {
+	border-radius: 3px;
+	display: inline-block;
+	flex: 0 0 auto;
+	height: 12px;
+	width: 12px;
+}
+
+.hbaes-rk-anteil-name {
+	flex: 1 1 auto;
+}
+
+.hbaes-rk-anteil-prozent {
+	color: var(--hbaes-rk-text-2);
+	min-width: 3.5em;
+}
+
+/* Letzte Aktivitäten */
+.hbaes-rk-verlauf {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.hbaes-rk-verlauf li {
+	align-items: baseline;
+	border-bottom: 1px solid #f0f0f1;
+	display: flex;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+}
+
+.hbaes-rk-verlauf li > .hbaes-rk-status {
+	flex: 0 0 auto;
+	min-width: 6.5em;
+	text-align: center;
+}
+
+.hbaes-rk-verlauf-text {
+	display: flex;
+	flex-direction: column;
+}

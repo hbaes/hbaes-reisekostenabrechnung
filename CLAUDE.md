@@ -201,7 +201,8 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
 - **Blöcke** (`Frontend\Bloecke`, `blocks/`): `hbaes-reisekosten/erfassung` (Startansicht `neu`),
   `hbaes-reisekosten/meine-reisen` (Startansicht `liste`) sowie die Listen-Blöcke `hbaes-reisekosten/genehmigung`
   (`ReisenSeite::START_GENEHMIGEN`), `hbaes-reisekosten/abrechnung` (`START_ERSTATTEN`), `hbaes-reisekosten/uebersicht`
-  (`START_UEBERSICHT`) und `hbaes-reisekosten/archiv` (`START_ARCHIV`). Das Recht je Block prüft `ReisenSeite::darf_block()`
+  (`START_UEBERSICHT`), `hbaes-reisekosten/archiv` (`START_ARCHIV`) und `hbaes-reisekosten/dashboard` (`START_DASHBOARD`, nur die
+  Übersicht, ohne Links ins Backend). Das Recht je Block prüft `ReisenSeite::darf_block()`
   (Genehmigung/Abrechnung: `CAP_GENEHMIGEN` bzw. `CAP_ERSTATTEN` aus `LISTEN_BLOECKE`, Übersicht/Archiv: `darf_uebersicht()`,
   sonst `CAP_ERFASSEN`), Kategorie `Bloecke::KATEGORIE` (`hbaes-reisekosten`, Filter `block_categories_all`, in jeder
   `block.json` als `category`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
@@ -233,6 +234,13 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `blocks/frontend.css`), nur Klassen `hbaes-rk-…`, keine Inline-Styles. Status immer über `$this->status_marke( $reise )`,
   Abschnitte als `<section class="hbaes-rk-karte">` mit `hbaes-rk-karte-kopf`, Beträge mit `class="num"`. Listen- und
   Positionstabellen tragen `hbaes-rk-tabelle` und an jeder Zelle `data-label` (Beschriftung in der mobilen Kartenansicht)
+- **Dashboard** (ab 2.7.0): `page=hbaes-reisekosten` **ohne** `aktion` ist das Dashboard (`ReisenSeite::dashboard()`, Vorlage
+  `reisen-seite/dashboard.php`), „Meine Reisen“ hat den eigenen Slug `ReisenSeite::SLUG_MEINE`; `ReisenSeite::url()` ohne
+  `aktion` zeigt deshalb auf „Meine Reisen“, `aktion=liste` bleibt gültig, `menue_markieren()` (Filter `submenu_file`) markiert
+  bei Detailseiten den passenden Menüpunkt. Zahlen nur über `Reisen\Kennzahlen` (fremde Reisen über `sichtbarkeit_sql()`,
+  Arbeitslisten wie die Menüzähler mit `listen_ausschluss()`, Aktivitäten aus dem Protokoll Bereich `status` mit
+  `darf_ansehen()` je Reise). Diagramme als SVG in der Vorlage, Farben der Kostenarten über `hbaes-rk-serie--<art>`
+  (Palette in `reisekosten.css`). Test: `tests/test_dashboard.php`
 - `Admin\Uebersicht`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den
   GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged` (im Block mit Präfix, siehe Blöcke). Der CSV-Link
   trägt den Mandanten (`mandant`), `csv_export()` prüft das Recht in diesem Mandanten. Daten über `ReiseRepository::suchen()` und

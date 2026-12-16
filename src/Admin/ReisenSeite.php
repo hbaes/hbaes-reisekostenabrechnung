@@ -14,6 +14,7 @@ use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Berechnung;
 use Hbaes\Reisekosten\Reisen\Fehler;
+use Hbaes\Reisekosten\Reisen\Kennzahlen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Reisen\Spesenarten;
@@ -34,9 +35,19 @@ final class ReisenSeite {
 	use Vorlagen;
 
 	/**
-	 * Slug der Hauptseite (Liste/Detail).
+	 * Slug der Hauptseite: ohne Parameter das Dashboard, mit aktion=… Detail, Bearbeiten und Positionen.
 	 */
 	public const SLUG = 'hbaes-reisekosten';
+
+	/**
+	 * Slug der Seite „Meine Reisen“ (bis 2.6.0 die Hauptseite ohne Parameter).
+	 */
+	public const SLUG_MEINE = 'hbaes-reisekosten-meine';
+
+	/**
+	 * Startansicht des Blocks „Dashboard“.
+	 */
+	public const START_DASHBOARD = 'dashboard';
 
 	/**
 	 * Slug der Seite „Neue Reise“.
@@ -138,6 +149,7 @@ final class ReisenSeite {
 	 * @param Kontext         $kontext     Aktiver Mandant (im Block: der Mandant des Blocks).
 	 * @param Anzeige         $anzeige     Mandantenname in Überschriften.
 	 * @param Uebersicht      $uebersicht  Übersicht (Liste im Block „Übersicht“).
+	 * @param Kennzahlen      $kennzahlen  Zahlen für das Dashboard.
 	 */
 	public function __construct(
 		private readonly Berechtigungen $rechte,
@@ -150,6 +162,7 @@ final class ReisenSeite {
 		private readonly Kontext $kontext,
 		private readonly Anzeige $anzeige,
 		private readonly Uebersicht $uebersicht,
+		private readonly Kennzahlen $kennzahlen,
 	) {}
 
 	/**
@@ -157,6 +170,31 @@ final class ReisenSeite {
 	 */
 	public function registrieren(): void {
 		add_action( 'admin_enqueue_scripts', array( $this, 'skripte_laden' ) );
+		add_filter( 'submenu_file', array( $this, 'menue_markieren' ), 10, 2 );
+	}
+
+	/**
+	 * Markiert im Menü bei Detail-, Bearbeiten- und Positionsseiten (Hauptseite mit aktion=…) den passenden Punkt statt
+	 * „Dashboard“: „Zu genehmigen“ bzw. „Zu erstatten“ bei von=…, sonst „Meine Reisen“.
+	 *
+	 * @param string|null $submenu_file Markierter Untermenüpunkt.
+	 * @param string      $parent_file  Hauptmenü.
+	 * @return string|null
+	 */
+	public function menue_markieren( $submenu_file, $parent_file ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
+		$seite  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$aktion = isset( $_GET['aktion'] ) ? sanitize_key( wp_unslash( $_GET['aktion'] ) ) : '';
+		$von    = isset( $_GET['von'] ) ? sanitize_key( wp_unslash( $_GET['von'] ) ) : '';
+		// phpcs:enable
+		if ( self::SLUG !== $parent_file || self::SLUG !== $seite || '' === $aktion ) {
+			return $submenu_file;
+		}
+
+		return array(
+			'genehmigen' => self::SLUG_GENEHMIGEN,
+			'erstatten'  => self::SLUG_ERSTATTEN,
+		)[ $von ] ?? self::SLUG_MEINE;
 	}
 
 	/**
@@ -182,7 +220,7 @@ final class ReisenSeite {
 	}
 
 	/**
-	 * Hauptseite: Liste, Detail, Bearbeiten oder Position bearbeiten.
+	 * Hauptseite: Dashboard, Detail, Bearbeiten oder Position bearbeiten.
 	 */
 	public function seite_ausgeben(): void {
 		$this->darf_erfassen_oder_sterben();
@@ -198,6 +236,12 @@ final class ReisenSeite {
 		$this->meldungen_ausgeben();
 
 		if ( '' === $aktion ) {
+			$this->dashboard();
+			echo '</div>';
+			return;
+		}
+		// Alte Links auf die Liste (bis 2.6.0 die Hauptseite).
+		if ( 'liste' === $aktion ) {
 			$this->liste();
 			echo '</div>';
 			return;
@@ -205,6 +249,18 @@ final class ReisenSeite {
 
 		$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
 
+		echo '</div>';
+	}
+
+	/**
+	 * Seite „Meine Reisen“.
+	 */
+	public function seite_meine(): void {
+		$this->darf_erfassen_oder_sterben();
+
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->liste();
 		echo '</div>';
 	}
 
@@ -231,6 +287,12 @@ final class ReisenSeite {
 			$pos_id   = absint( $this->anfrage( 'pos' ) );
 
 			$this->meldungen_ausgeben();
+
+			// Block „Dashboard“: nur die Übersicht, keine weiteren Ansichten.
+			if ( self::START_DASHBOARD === $start ) {
+				$this->dashboard();
+				return;
+			}
 
 			// Blöcke „Genehmigung“ und „Abrechnung“: nur Liste und Detailseite (Entscheiden bzw. Erstatten), kein Erfassen
 			// oder Bearbeiten.
@@ -483,6 +545,65 @@ final class ReisenSeite {
 	 */
 	private function reiter(): string {
 		return sanitize_key( $this->anfrage( 'reiter' ) );
+	}
+
+	/**
+	 * Dashboard des aktiven Mandanten: Kacheln, Erstattungen je Monat und Kostenart, letzte Statuswechsel. Im Block ohne
+	 * Links auf andere Seiten (dort gibt es nur die Ansicht des Blocks).
+	 */
+	private function dashboard(): void {
+		$uid      = get_current_user_id();
+		$mandant  = $this->mandant();
+		$jahre    = $this->kennzahlen->jahre( $uid, $mandant );
+		$jahr     = (int) $this->anfrage( 'jahr' );
+		$jahr     = in_array( $jahr, $jahre, true ) ? $jahr : $jahre[0];
+		$kacheln  = $this->kennzahlen->kacheln( $uid, $mandant, $jahr );
+		$daten    = $this->kennzahlen->jahr( $uid, $mandant, $jahr );
+		$verlauf  = $this->kennzahlen->aktivitaeten( $uid, $mandant );
+		$alle     = $this->rechte->darf_uebersicht( $uid, $mandant );
+		$frontend = null !== $this->frontend;
+		$titel    = $this->anzeige->ueberschrift( __( 'Reisekosten – Dashboard', 'hbaes-reisekostenabrechnung' ), $mandant );
+
+		// Links der Kacheln (nur im Backend).
+		$links = array();
+		if ( ! $frontend ) {
+			$links = array(
+				'entwurf'     => self::url(),
+				'eingereicht' => self::url(),
+				'genehmigen'  => admin_url( 'admin.php?page=' . self::SLUG_GENEHMIGEN ),
+				'erstatten'   => admin_url( 'admin.php?page=' . self::SLUG_ERSTATTEN ),
+				'erstattet'   => $alle ? add_query_arg( 'status', Status::ERSTATTET, admin_url( 'admin.php?page=' . Uebersicht::SLUG ) ) : self::url(),
+			);
+		}
+
+		$monate = array();
+		foreach ( $daten['monate'] as $nr => $betrag ) {
+			$monate[ $nr ] = array(
+				'kurz'   => date_i18n( 'M', mktime( 0, 0, 0, $nr, 1, $jahr ) ),
+				'lang'   => date_i18n( 'F Y', mktime( 0, 0, 0, $nr, 1, $jahr ) ),
+				'betrag' => $betrag,
+			);
+		}
+		$kostenarten = array();
+		foreach ( $daten['kostenarten'] as $art => $betrag ) {
+			$kostenarten[ $art ] = array(
+				'name'   => $this->reisen->positionsname( $art ),
+				'betrag' => $betrag,
+				'anteil' => $daten['summe'] > 0 ? $betrag / $daten['summe'] * 100 : 0.0,
+			);
+		}
+
+		// Jahresauswahl (GET): Parameter der Seite als versteckte Felder, damit sie erhalten bleiben.
+		$jahr_feld = $frontend ? self::FRONTEND_PARAMETER['jahr'] : 'jahr';
+		$jahr_ziel = $frontend ? (string) strtok( (string) $this->frontend, '?' ) : admin_url( 'admin.php' );
+		$versteckt = array( 'page' => self::SLUG );
+		if ( $frontend ) {
+			$versteckt = array();
+			wp_parse_str( (string) wp_parse_url( (string) $this->frontend, PHP_URL_QUERY ), $versteckt );
+			$versteckt = array_diff_key( $versteckt, array_flip( self::FRONTEND_PARAMETER ) );
+		}
+
+		$this->vorlage( 'reisen-seite/dashboard', get_defined_vars() );
 	}
 
 	/**
@@ -1105,6 +1226,9 @@ final class ReisenSeite {
 	 * @return string
 	 */
 	public static function url( array $parameter = array() ): string {
-		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $parameter ), admin_url( 'admin.php' ) );
+		// Ohne Aktion: „Meine Reisen“ (die Hauptseite ohne Parameter ist das Dashboard).
+		$seite = empty( $parameter['aktion'] ) ? self::SLUG_MEINE : self::SLUG;
+
+		return add_query_arg( array_merge( array( 'page' => $seite ), $parameter ), admin_url( 'admin.php' ) );
 	}
 }

@@ -300,10 +300,10 @@ $r = $html( 'gadm', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten' );
 $t( 'Seite Mandanten für globalen Admin', 200 === wp_remote_retrieve_response_code( $r ) && str_contains( wp_remote_retrieve_body( $r ), 'RKTEST Mandant A2' ) );
 $r = $html( 'n1', '/wp-admin/admin.php?page=hbaes-reisekosten-mandanten' );
 $t( 'Seite Mandanten für Nutzer gesperrt', 200 !== wp_remote_retrieve_response_code( $r ) );
-$r = $html( 'na', '/wp-admin/admin.php?page=hbaes-reisekosten' );
+$r = $html( 'na', '/wp-admin/admin.php?page=hbaes-reisekosten-meine' );
 $b = wp_remote_retrieve_body( $r );
 $t( 'Meine Reisen mit Umschalter (zwei Mandanten)', 200 === wp_remote_retrieve_response_code( $r ) && str_contains( $b, 'hbaes-rk-mandant-wahl' ) && str_contains( $b, 'RKTEST Reise A' ) );
-$r = $html( 'n1', '/wp-admin/admin.php?page=hbaes-reisekosten' );
+$r = $html( 'n1', '/wp-admin/admin.php?page=hbaes-reisekosten-meine' );
 $b = wp_remote_retrieve_body( $r );
 $t( 'Nutzer des Standards: kein Umschalter, keine Reise aus A', 200 === wp_remote_retrieve_response_code( $r ) && ! str_contains( $b, 'hbaes-rk-mandant-wahl' ) && ! str_contains( $b, 'RKTEST Reise A' ) );
 

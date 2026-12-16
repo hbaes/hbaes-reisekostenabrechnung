@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.6.0.
+Stand: Version 2.7.0.
 
 ## Erledigt
 
@@ -205,6 +205,14 @@ Stand: Version 2.6.0.
 - [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
 - [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
 
+### 2.7.0 – Modernes Backend, Etappe 2: Dashboard
+
+- [x] Dashboard als Startseite: Kacheln, Erstattungen je Monat (SVG), Kostenarten, letzte Aktivitäten, Jahr wählbar
+- [x] Nur Daten, die der Benutzer im aktiven Mandanten sehen darf (`sichtbarkeit_sql()`, Arbeitslisten wie die Menüzähler, `darf_ansehen()`)
+- [x] „Meine Reisen“ als eigener Menüpunkt, alte Links bleiben gültig
+- [x] Block „Reisekosten: Dashboard“ mit Mandantenauswahl
+- [x] Test `tests/test_dashboard.php`
+
 ### 2.5.1 – Rollen-Mapping in der Benutzertabelle
 
 - [x] Je Rolle die Gruppen anzeigen, aus denen das Mapping sie vergibt, Spalte „Gruppen im Mapping“
@@ -240,7 +248,7 @@ Stand: Version 2.6.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Modernes Backend: Etappe 2 Dashboard, Etappe 3 Bedienung ohne Neuladen (REST-API), Etappe 4 React-App (offen)
+- [ ] Modernes Backend: Etappe 3 Bedienung ohne Neuladen (REST-API), Etappe 4 React-App (offen)
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
 - [ ] Füge eine Seite Über in Backend hinzu, daten aus ReadMe.md zusammengefasste Leistungsübersicht
   

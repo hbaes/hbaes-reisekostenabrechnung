@@ -149,13 +149,23 @@ final class Admin {
 		);
 
 		// Erster Unterpunkt mit gleichem Slug benennt den automatischen Eintrag um.
+		// Erster Untermenüpunkt = Hauptseite: das Dashboard.
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Reisekosten – Dashboard', 'hbaes-reisekostenabrechnung' ),
+			__( 'Dashboard', 'hbaes-reisekostenabrechnung' ),
+			self::CAPABILITY,
+			self::MENU_SLUG,
+			array( $this->reisen_seite, 'seite_ausgeben' )
+		);
+
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
 			__( 'Meine Reisen', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
-			self::MENU_SLUG,
-			array( $this->reisen_seite, 'seite_ausgeben' )
+			ReisenSeite::SLUG_MEINE,
+			array( $this->reisen_seite, 'seite_meine' )
 		);
 
 		add_submenu_page(

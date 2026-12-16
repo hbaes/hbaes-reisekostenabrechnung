@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-reisekosten/dashboard",
+	"title": "Reisekosten: Dashboard",
+	"category": "hbaes-reisekosten",
+	"icon": "chart-bar",
+	"description": "Kennzahlen des Mandanten: eigene offene Reisen, Arbeitslisten (je nach Recht), Erstattungen je Monat und Kostenart sowie die letzten Statuswechsel. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“ im gewählten Mandanten; gezeigt wird nur, was der Benutzer sehen darf.",
+	"keywords": [ "Reise", "Reisekosten", "Dashboard", "Kennzahlen", "Auswertung" ],
+	"textdomain": "hbaes-reisekostenabrechnung",
+	"attributes": {
+		"mandant": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "hbaes-rk-bloecke",
+	"viewScript": "hbaes-rk-reisen",
+	"style": "hbaes-rk-frontend"
+}

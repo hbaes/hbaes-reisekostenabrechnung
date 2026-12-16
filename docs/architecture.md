@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.6.0, Schema-Version 14.
+Stand: Version 2.7.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -80,6 +80,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Reisen\Validierung` | Prüfung und Normalisierung der Eingaben |
 | | `Reisen\ReiseService` | Schreiben: Reise anlegen, ändern, löschen, Statuswechsel, Verpflegungstage |
 | | `Reisen\PositionService` | Schreiben: Fahrten, Übernachtungen, Spesen, gestellte Mahlzeiten |
+| | `Reisen\Kennzahlen` | Lesen: Kacheln, Erstattungen je Monat und Kostenart, letzte Statuswechsel für das Dashboard (nach Sichtbarkeit) |
 | | `Reisen\Archiv` | Jahresabschluss, Archivjahr öffnen |
 | | `Reisen\Papierkorb` | gelöschte Reisen auflisten, wiederherstellen, nach der Frist endgültig löschen |
 | | `Reisen\Fehler` | einheitliche `WP_Error`, verweigerte Zugriffe ins Protokoll |
@@ -98,7 +99,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Installation\Speicherort` | verschiebt Beleg-/Backup-Ordner bei geänderten Pfaden |
 | | `Installation\Wartung` | täglicher Cron: alte Backups, Protokolleinträge, Papierkorb und Rollen-Abgleich |
 | Oberfläche | `Admin\Admin` | Menü „Reisekosten“ |
-| | `Admin\ReisenSeite` | Meine Reisen, Neue Reise, Detail, Positionen, Zu genehmigen, Zu erstatten |
+| | `Admin\ReisenSeite` | Dashboard, Meine Reisen, Neue Reise, Detail, Positionen, Zu genehmigen, Zu erstatten |
 | | `Admin\ReisenAktionen` | alle `admin-post.php`-Handler für Reisen, Positionen, Belege und PDF |
 | | `Admin\Uebersicht` | Übersicht, Archiv, Jahresabschluss, CSV-Export |
 | | `Admin\Einstellungen` | Pauschalen und km-Sätze |
@@ -107,7 +108,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Admin\PapierkorbSeite` | gelöschte Reisen ansehen und wiederherstellen |
 | | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
-| Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“ und „Archiv“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
+| Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“, „Archiv“ und „Dashboard“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
 
 Regeln:
 

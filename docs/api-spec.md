@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.6.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.7.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -54,7 +54,8 @@ Basis-URL: `admin_url( 'admin.php' )`. Seiten ohne passende Capability sind nich
 
 | `page` | Weitere Parameter | Inhalt | Recht |
 |---|---|---|---|
-| `hbaes-reisekosten` | – | Meine Reisen | `hbaes_rk_erfassen` |
+| `hbaes-reisekosten` | `[jahr]` | Dashboard (ab 2.7.0): Kacheln, Erstattungen je Monat und Kostenart, letzte Statuswechsel | `hbaes_rk_erfassen` |
+| `hbaes-reisekosten-meine` | – | Meine Reisen (bis 2.6.0 `hbaes-reisekosten` ohne Parameter; `aktion=liste` gilt weiter) | `hbaes_rk_erfassen` |
 | `hbaes-reisekosten` | `aktion=ansehen&reise=<id>[&von=genehmigen\|erstatten]` | Detailseite (`von` steuert nur den Zurück-Link) | `darf_ansehen()` |
 | `hbaes-reisekosten` | `aktion=bearbeiten&reise=<id>` | Kopfdaten bearbeiten | `darf_bearbeiten()` |
 | `hbaes-reisekosten` | `aktion=position&reise=<id>&typ=<typ>[&pos=<id>]` | Position anlegen/bearbeiten, `typ` = `fahrtkosten`, `uebernachtungen`, `spesen` | `darf_bearbeiten()` |
@@ -85,6 +86,7 @@ URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise
 | `hbaes-reisekosten/genehmigung` („Reisekosten: Genehmigung“, ab 2.1.0) | Liste „Reisen genehmigen“ (Reiter Offen/Erledigt) | angemeldet und `hbaes_rk_genehmigen` |
 | `hbaes-reisekosten/abrechnung` („Reisekosten: Abrechnung“, ab 2.2.0) | Liste „Reisen erstatten“ (Reiter Offen/Erstattet) | angemeldet und `hbaes_rk_erstatten` |
 | `hbaes-reisekosten/uebersicht` („Reisekosten: Übersicht“, ab 2.3.0) | Übersicht aller sichtbaren Reisen mit Filtern | angemeldet und `hbaes_rk_genehmigen`, `hbaes_rk_erstatten` oder `hbaes_rk_verwalten` |
+| `hbaes-reisekosten/dashboard` („Reisekosten: Dashboard“, ab 2.7.0) | Dashboard wie im Backend, ohne Links ins Backend; Jahr über `rk_jahr` | angemeldet und `hbaes_rk_erfassen` |
 | `hbaes-reisekosten/archiv` („Reisekosten: Archiv“, ab 2.4.0) | Jahresabschluss, archivierte Jahre, archivierte Reisen mit Filtern | wie „Übersicht“ (Jahresabschluss: `darf_archivieren()`, Wieder öffnen: `darf_archiv_oeffnen()`) |
 
 Alle stehen im Inserter in der Kategorie „Reisekosten“ (`hbaes-reisekosten`, ab 2.4.1) und sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
@@ -309,6 +311,7 @@ Konstruktor-Injektion, der Container erzeugt eine geteilte Instanz je Klasse. Sc
 | `MandantRepository::alle()`, `holen( int $id )`, `name( int $id )` | Mandanten |
 | `Kontext::aktiv( int $benutzer_id )`, `mandanten_fuer( int $benutzer_id )` | aktiver Mandant, Mandanten mit Rechten |
 | `Archiv::archiv_kandidaten()`, `archivjahre()` | Jahre für den Jahresabschluss |
+| `Kennzahlen::kacheln()`, `jahr()`, `jahre()`, `aktivitaeten()` (Benutzer, Mandant) | Zahlen des Dashboards, bereits nach Sichtbarkeit gefiltert |
 
 Lesemethoden prüfen **keine** Rechte. Vor der Ausgabe an einen Benutzer `Berechtigungen::darf_ansehen()` aufrufen bzw. in
 Listen `sichtbarkeit_sql()` verwenden (das macht `suchen()` selbst).

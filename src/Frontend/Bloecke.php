@@ -40,6 +40,7 @@ final class Bloecke {
 		'hbaes-reisekosten/abrechnung'   => ReisenSeite::START_ERSTATTEN,
 		'hbaes-reisekosten/uebersicht'   => ReisenSeite::START_UEBERSICHT,
 		'hbaes-reisekosten/archiv'       => ReisenSeite::START_ARCHIV,
+		'hbaes-reisekosten/dashboard'    => ReisenSeite::START_DASHBOARD,
 	);
 
 	/**
@@ -182,6 +183,10 @@ final class Bloecke {
 			ReisenSeite::START_ARCHIV     => array(
 				__( 'Bitte melde dich an, um das Archiv der Reisen zu sehen.', 'hbaes-reisekostenabrechnung' ),
 				__( 'Keine Berechtigung: Du darfst das Archiv der Reisen nicht sehen.', 'hbaes-reisekostenabrechnung' ),
+			),
+			ReisenSeite::START_DASHBOARD  => array(
+				__( 'Bitte melde dich an, um das Reisekosten-Dashboard zu sehen.', 'hbaes-reisekostenabrechnung' ),
+				__( 'Keine Berechtigung: Du darfst keine Reisekosten erfassen.', 'hbaes-reisekostenabrechnung' ),
 			),
 			default                       => array(
 				__( 'Bitte melde dich an, um deine Reisekosten zu erfassen.', 'hbaes-reisekostenabrechnung' ),

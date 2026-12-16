@@ -224,7 +224,7 @@ $r         = $post(
 $t( 'Ungültiger Nonce → abgewiesen', ( in_array( $code( $r ), array( '403', '200' ), true ) && str_contains( wp_remote_retrieve_body( $r ), 'link you followed has expired' ) ) || '403' === $code( $r ), 'HTTP ' . $code( $r ) );
 
 // 10. Liste.
-$html = wp_remote_retrieve_body( $get( '/wp-admin/admin.php?page=hbaes-reisekosten' ) );
+$html = wp_remote_retrieve_body( $get( '/wp-admin/admin.php?page=hbaes-reisekosten-meine' ) );
 $t( 'Liste zeigt Reise mit Summe und Status', str_contains( $html, 'RKHTTP Kunde' ) && str_contains( $html, 'Eingereicht' ) && str_contains( $html, '62,90 €' ) );
 
 // 11. Fremde Reise ansehen → verweigert.

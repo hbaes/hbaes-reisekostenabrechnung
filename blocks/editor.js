@@ -1,5 +1,6 @@
 /**
- * Editor der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“ und „Archiv“.
+ * Editor der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“, „Archiv“ und
+ * „Dashboard“.
  *
  * Alle Blöcke sind dynamisch (Ausgabe in PHP, Frontend\Bloecke). Im Editor erscheint nur ein Platzhalter, weil der Inhalt
  * vom angemeldeten Benutzer abhängt. Ohne Build-Schritt geschrieben (wp.element.createElement statt JSX).
@@ -17,6 +18,7 @@
 		'hbaes-reisekosten/abrechnung': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen erstatten“ die genehmigten Reisen anderer (Reiter Offen/Erstattet). Ein Klick öffnet die Detailansicht, dort wird die Reise mit Zahlungsweg als erstattet markiert.', 'hbaes-reisekostenabrechnung' ),
 		'hbaes-reisekosten/uebersicht': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen genehmigen“, „Reisen erstatten“ oder „Reisekosten verwalten“ alle Reisen, die sie einsehen dürfen (ohne archivierte), mit Filtern, Gesamtsumme und CSV-Export. Ein Klick öffnet die Detailansicht auf dieser Seite.', 'hbaes-reisekostenabrechnung' ),
 		'hbaes-reisekosten/archiv': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen genehmigen“, „Reisen erstatten“ oder „Reisekosten verwalten“ das Archiv: Jahresabschluss (Abrechnung und Reisekosten-Admin), archivierte Jahre (Wieder öffnen nur Reisekosten-Admin) und archivierte Reisen mit Filtern, CSV-Export und Detailansicht.', 'hbaes-reisekostenabrechnung' ),
+		'hbaes-reisekosten/dashboard': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisekosten erfassen“ die Kennzahlen des Mandanten: eigene offene Reisen, Arbeitslisten (je nach Recht), Erstattungen je Monat und Kostenart und die letzten Statuswechsel. Nur Anzeige, ohne Links auf andere Seiten.', 'hbaes-reisekostenabrechnung' ),
 	};
 
 	// Mandanten aus PHP (Frontend\Bloecke), 0 = aktiver Mandant des Besuchers.

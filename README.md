@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.6.0 |
+| Version | 2.7.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -18,6 +18,10 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 ## Funktionen
 
+- **Dashboard:** Startseite unter *Reisekosten* (Menüpunkt „Dashboard“) und Block „Reisekosten: Dashboard“. Kacheln für
+  eigene Entwürfe und eingereichte Reisen, je nach Recht „Zu genehmigen“ und „Zu erstatten“ sowie die Erstattungen des
+  Jahres; Balkendiagramm der Erstattungen je Monat (mit Tabellenansicht), Aufteilung nach Kostenart und die letzten
+  Statuswechsel. Alles im aktiven Mandanten und nur mit dem, was der Benutzer sehen darf (dieselbe Regel wie die Übersicht)
 - **Mandanten:** Mehrere Vereine, Abteilungen oder Firmen in einer Installation, sauber getrennt: eigene Reisen,
   Einstellungen (Pauschalen, km-Sätze, Kürzungen, Spesenarten, Schalter, E-Mails), Rollen und Rechte, Belegordner und
   Backups je Mandant. Unter *Reisekosten → Mandanten* legt der Admin aller Mandanten Mandanten an, benennt sie um (der
@@ -194,6 +198,15 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.7.0
+- Modernes Backend, Etappe 2: Dashboard als Startseite von *Reisekosten* mit Kacheln (eigene Entwürfe und eingereichte
+  Reisen, Zu genehmigen, Zu erstatten, Erstattet im Jahr), Erstattungen je Monat als Balkendiagramm (SVG, ohne Bibliothek,
+  mit Tabellenansicht), Aufteilung nach Kostenart und letzten Aktivitäten; Jahr wählbar
+- „Meine Reisen“ ist ein eigener Menüpunkt (`page=hbaes-reisekosten-meine`); Links mit `aktion=…` (E-Mails, Detailseiten)
+  bleiben gültig, `aktion=liste` zeigt weiterhin die Liste
+- Neuer Block „Reisekosten: Dashboard“ mit Mandantenauswahl (Recht „Reisekosten erfassen“), ohne Links ins Backend
+- Test `tests/test_dashboard.php`
 
 ### 2.6.0
 - Modernes Aussehen (Etappe 1) im Backend und in den Blöcken: Status als farbige Badges, Detailseite in Karten

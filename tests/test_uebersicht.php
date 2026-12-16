@@ -258,12 +258,12 @@ $fremd_vorher  = $fremd_archiv();
 $sum = fn( array $ids ) => array_sum( array_map( fn( $id ) => rk( \Hbaes\Reisekosten\Reisen\ReiseRepository::class )->summen( $id )['gesamt'], $ids ) );
 
 // Menü und Zugriff.
-$h = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten' );
+$h = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten-meine' );
 $t( 'Nutzer: kein Menü Übersicht/Archiv', ! str_contains( $h, 'page=hbaes-reisekosten-uebersicht' ) && ! str_contains( $h, 'page=hbaes-reisekosten-archiv' ) );
 $v = $get( 'anna', $U );
 $t( 'Nutzer: Übersicht nicht erreichbar, keine Daten', ! str_contains( wp_remote_retrieve_body( $v ), 'RKTEST Bert' ) && in_array( wp_remote_retrieve_response_code( $v ), array( 403, 404 ), true ), 'HTTP ' . wp_remote_retrieve_response_code( $v ) );
 foreach ( array( 'gen', 'abr', 'adm' ) as $wer ) {
-	$h = $html( $wer, '/wp-admin/admin.php?page=hbaes-reisekosten' );
+	$h = $html( $wer, '/wp-admin/admin.php?page=hbaes-reisekosten-meine' );
 	$t( "$wer: Menüpunkte Übersicht und Archiv", str_contains( $h, 'page=hbaes-reisekosten-uebersicht' ) && str_contains( $h, 'page=hbaes-reisekosten-archiv' ) );
 }
 
@@ -343,7 +343,7 @@ $h = $html( 'abr', $A . '&jahr=2025' );
 $t( 'Archivliste (Abrechnung): nur r1, nicht die abgelehnte', $hat( $h, $r1 ) && ! $hat( $h, $r2 ) );
 $h = $html( 'gen', '/wp-admin/admin.php?page=hbaes-reisekosten-genehmigen&reiter=erledigt' );
 $t( 'Genehmiger-Reiter „Erledigt“ ohne archivierte', ! str_contains( $h, 'RKTEST Anna 2025 erstattet' ) && ! str_contains( $h, 'RKTEST Bert 2025 abgelehnt' ) && str_contains( $h, 'RKTEST Anna 2025 genehmigt' ) );
-$h = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten' );
+$h = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten-meine' );
 $t( 'Meine Reisen: Badges „Erstattet“ und „archiviert“', str_contains( $h, '<span class="hbaes-rk-status hbaes-rk-status--erstattet">Erstattet</span><span class="hbaes-rk-status hbaes-rk-status--archiviert">archiviert</span>' ) );
 $d = $html( 'anna', '/wp-admin/admin.php?page=hbaes-reisekosten&aktion=ansehen&reise=' . $r1 );
 $t( 'Detail: Hinweis und Zeile „Archiviert“', str_contains( $d, 'Diese Reise ist archiviert' ) && str_contains( $d, 'RKTEST Abr' ) );
