@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.2.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.3.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -18,13 +18,13 @@ Stand: Version 2.2.0, Schema-Version 14. Das Datenbankschema steht in [architect
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt vier dynamische Blöcke fürs
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt fünf dynamische Blöcke fürs
 Frontend, die Formulare laufen aber wie im Backend über `admin-post.php`:
 
 | Art | Einstieg | Antwort |
 |---|---|---|
 | Seiten | `wp-admin/admin.php?page=hbaes-reisekosten…` (GET) | HTML |
-| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen`, `…/genehmigung` bzw. `…/abrechnung`, Parameter `rk_…` (GET) | HTML |
+| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen`, `…/genehmigung`, `…/abrechnung` bzw. `…/uebersicht`, Parameter `rk_…` (GET) | HTML |
 | Schreibende Aktionen | `wp-admin/admin-post.php` (POST, `action=hbaes_rk_…`) | Redirect (302) zurück auf eine Seite |
 | Downloads | `wp-admin/admin-post.php` (GET mit Nonce) | Datei (PDF, Beleg, CSV) |
 | Erweiterung | Actions `hbaes_reisekosten_…` | – |
@@ -84,6 +84,7 @@ URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise
 | `hbaes-reisekosten/meine-reisen` („Reisekosten: Meine Reisen“) | Liste der eigenen Reisen | angemeldet und `hbaes_rk_erfassen` |
 | `hbaes-reisekosten/genehmigung` („Reisekosten: Genehmigung“, ab 2.1.0) | Liste „Reisen genehmigen“ (Reiter Offen/Erledigt) | angemeldet und `hbaes_rk_genehmigen` |
 | `hbaes-reisekosten/abrechnung` („Reisekosten: Abrechnung“, ab 2.2.0) | Liste „Reisen erstatten“ (Reiter Offen/Erstattet) | angemeldet und `hbaes_rk_erstatten` |
+| `hbaes-reisekosten/uebersicht` („Reisekosten: Übersicht“, ab 2.3.0) | Übersicht aller sichtbaren Reisen mit Filtern | angemeldet und `hbaes_rk_genehmigen`, `hbaes_rk_erstatten` oder `hbaes_rk_verwalten` |
 
 Alle sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
 Auswahl im Editor in der Seitenleiste). Das Recht wird in diesem Mandanten geprüft, neue Reisen landen dort. Nicht angemeldet: Hinweis mit Link auf
@@ -91,7 +92,9 @@ Auswahl im Editor in der Seitenleiste). Das Recht wird in diesem Mandanten gepr�
 nur **eigene** Reisen sichtbar, auch für Genehmiger und Admins. „Genehmigung“ und „Abrechnung“ zeigen nur ihre Liste und
 die Detailansicht (andere Ansichten führen zur Liste) für Reisen des Block-Mandanten, nicht archiviert, eigene nur mit
 `hbaes_rk_vier_augen_aufheben`: „Genehmigung“ ab „eingereicht“ (Genehmigen, Ablehnen), „Abrechnung“ nur genehmigte und
-erstattete (Erstatten mit Zahlungsweg). Welche Buttons erscheinen, entscheidet wie im Backend `darf_wechseln()`. Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
+erstattete (Erstatten mit Zahlungsweg). „Übersicht“ zeigt dieselbe Liste wie die Backend-Seite (Sichtbarkeit nach
+`sichtbarkeit_sql()`, eigene Reisen eingeschlossen, ohne archivierte) mit Filtern, Seitennavigation und CSV-Export, die
+Detailansicht ohne Bearbeiten. Welche Buttons erscheinen, entscheidet wie im Backend `darf_wechseln()`. Seiten mit einem der Blöcke senden `nocache_headers()` und setzen
 `DONOTCACHEPAGE`.
 
 Ansichten über GET-Parameter auf der Seite des Blocks (Präfix `rk_` gegen Kollisionen mit WordPress-Query-Variablen):
@@ -103,6 +106,7 @@ Ansichten über GET-Parameter auf der Seite des Blocks (Präfix `rk_` gegen Koll
 | `rk_typ` | `fahrtkosten`, `uebernachtungen`, `spesen` | `typ` |
 | `rk_pos` | Positions-ID | `pos` |
 | `rk_reiter` | `erledigt` (Block „Genehmigung“) bzw. `erstattet` (Block „Abrechnung“), leer = Offen | `reiter` |
+| `rk_status`, `rk_jahr`, `rk_antragsteller`, `rk_seite` | Filter und Seite (Block „Übersicht“) | `status`, `jahr`, `antragsteller`, `paged` |
 
 Beispiel: `https://example.org/reisekosten/?rk_aktion=ansehen&rk_reise=12`.
 
@@ -193,7 +197,7 @@ GET-Links, die Nonce steckt in `_wpnonce` (über `wp_nonce_url()` erzeugt).
 |---|---|---|---|
 | `hbaes_rk_pdf` | `reise=<id>` | `hbaes_rk_pdf_<id>` | `application/pdf`, Abrechnung mit Belegen als Anlage, nur mit `darf_ansehen()` |
 | `hbaes_rk_beleg_herunterladen` | `beleg=<id>` | `hbaes_rk_beleg_<id>` | Belegdatei mit gespeichertem MIME-Typ, nur mit `darf_ansehen()` der Reise |
-| `hbaes_rk_csv` | `bereich=uebersicht\|archiv`, Filter wie die Seite (`status`, `jahr`, `antragsteller`) | `hbaes_rk_csv` | `text/csv`, UTF-8 mit BOM, Semikolon, Dezimalkomma, alle Treffer des aktiven Mandanten ohne Seitenbegrenzung, Spalte „Mandant“ |
+| `hbaes_rk_csv` | `bereich=uebersicht\|archiv`, `mandant` (ab 2.3.0; fehlt er, gilt der aktive Mandant), Filter wie die Seite (`status`, `jahr`, `antragsteller`) | `hbaes_rk_csv` | `text/csv`, UTF-8 mit BOM, Semikolon, Dezimalkomma, alle Treffer des Mandanten ohne Seitenbegrenzung, Spalte „Mandant“; Recht `darf_uebersicht()` in diesem Mandanten |
 
 CSV: Freitext läuft durch `csv_text()` (Schutz vor CSV-Injection), jeder Export wird protokolliert (Bereich `export`).
 

@@ -1,5 +1,5 @@
 /**
- * Frontend der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“.
+ * Frontend der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“.
  *
  * Die Vorlagen sind dieselben wie im Backend und nutzen dessen Klassen (form-table, widefat, button, notice …).
  * Hier bekommen sie ein schlichtes Aussehen, das Farben und Schrift vom Theme übernimmt.
@@ -205,4 +205,35 @@
 .hbaes-rk-frontend ul.subsubsub a.current {
 	font-weight: 600;
 	text-decoration: none;
+}
+
+/* Block „Übersicht“: Filter und Seitennavigation */
+.hbaes-rk-frontend .screen-reader-text {
+	border: 0;
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal !important;
+}
+
+.hbaes-rk-frontend .hbaes-rk-filter select {
+	margin: 0 0.4em 0.4em 0;
+}
+
+.hbaes-rk-frontend .button-small {
+	font-size: 0.9em;
+	padding: 0.1em 0.6em;
+}
+
+.hbaes-rk-frontend .tablenav-pages .page-numbers {
+	display: inline-block;
+	padding: 0.1em 0.5em;
+}
+
+.hbaes-rk-frontend .tablenav-pages .page-numbers.current {
+	font-weight: 600;
 }

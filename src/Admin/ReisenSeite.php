@@ -60,7 +60,11 @@ final class ReisenSeite {
 		'reise'  => 'rk_reise',
 		'typ'    => 'rk_typ',
 		'pos'    => 'rk_pos',
-		'reiter' => 'rk_reiter',
+		'reiter'        => 'rk_reiter',
+		'status'        => 'rk_status',
+		'jahr'          => 'rk_jahr',
+		'antragsteller' => 'rk_antragsteller',
+		'paged'         => 'rk_seite',
 	);
 
 	/**
@@ -74,7 +78,13 @@ final class ReisenSeite {
 	public const START_ERSTATTEN = 'erstatten';
 
 	/**
-	 * Listen-Blöcke: Startansicht => Recht, das der Benutzer im Mandanten des Blocks braucht.
+	 * Startansicht des Blocks „Übersicht“ (Übersicht aller sichtbaren Reisen mit Filtern, Ausgabe über Uebersicht).
+	 */
+	public const START_UEBERSICHT = 'uebersicht';
+
+	/**
+	 * Listen-Blöcke mit genau einem Recht: Startansicht => Recht, das der Benutzer im Mandanten des Blocks braucht.
+	 * Der Block „Übersicht“ braucht eines von mehreren Rechten (darf_uebersicht()), siehe darf_block().
 	 */
 	public const LISTEN_BLOECKE = array(
 		self::START_GENEHMIGEN => Rollen::CAP_GENEHMIGEN,
@@ -100,7 +110,7 @@ final class ReisenSeite {
 	private ?string $frontend = null;
 
 	/**
-	 * In einem Listen-Block („Genehmigung“ bzw. „Abrechnung“) dessen Startansicht (Schlüssel aus LISTEN_BLOECKE), sonst ''.
+	 * In einem Listen-Block („Genehmigung“, „Abrechnung“, „Übersicht“) dessen Startansicht, sonst ''.
 	 */
 	private string $frontend_liste = '';
 
@@ -116,6 +126,7 @@ final class ReisenSeite {
 	 * @param Spesenarten     $spesenarten Vordefinierte Spesenarten.
 	 * @param Kontext         $kontext     Aktiver Mandant (im Block: der Mandant des Blocks).
 	 * @param Anzeige         $anzeige     Mandantenname in Überschriften.
+	 * @param Uebersicht      $uebersicht  Übersicht (Liste im Block „Übersicht“).
 	 */
 	public function __construct(
 		private readonly Berechtigungen $rechte,
@@ -127,6 +138,7 @@ final class ReisenSeite {
 		private readonly Spesenarten $spesenarten,
 		private readonly Kontext $kontext,
 		private readonly Anzeige $anzeige,
+		private readonly Uebersicht $uebersicht,
 	) {}
 
 	/**
@@ -198,7 +210,7 @@ final class ReisenSeite {
 	 */
 	public function frontend_ausgeben( string $start, string $basis, int $mandant = 0 ): void {
 		$this->frontend            = $basis;
-		$this->frontend_liste      = isset( self::LISTEN_BLOECKE[ $start ] ) ? $start : '';
+		$this->frontend_liste      = isset( self::LISTEN_BLOECKE[ $start ] ) || self::START_UEBERSICHT === $start ? $start : '';
 		$this->kontext->vorgabe_setzen( $mandant > 0 ? $mandant : null );
 
 		try {
@@ -214,6 +226,8 @@ final class ReisenSeite {
 			if ( '' !== $this->frontend_liste ) {
 				if ( 'ansehen' === $aktion ) {
 					$this->ansicht( $aktion, $reise_id, $typ, $pos_id );
+				} elseif ( self::START_UEBERSICHT === $this->frontend_liste ) {
+					$this->uebersicht->frontend_ausgeben( $basis );
 				} elseif ( self::START_ERSTATTEN === $this->frontend_liste ) {
 					$this->erstatten_liste();
 				} else {
@@ -511,7 +525,7 @@ final class ReisenSeite {
 	private function detail( object $reise ): void {
 		$uid         = get_current_user_id();
 		$id          = (int) $reise->id;
-		$bearbeitbar = $this->rechte->darf_bearbeiten( $reise, $uid );
+		$bearbeitbar = '' === $this->frontend_liste && $this->rechte->darf_bearbeiten( $reise, $uid ); // Listen-Blöcke: nur ansehen.
 		$status      = Status::bezeichnungen();
 		$belege      = $this->belege->fuer_reise( $id );
 		$summen      = $this->reisen->summen( $id );
@@ -533,7 +547,14 @@ final class ReisenSeite {
 	 */
 	private function zurueck_url(): string {
 		if ( null !== $this->frontend ) {
-			return $this->frontend;
+			// Block „Übersicht“: Filter und Seite der Liste wiederherstellen.
+			$parameter = array();
+			if ( self::START_UEBERSICHT === $this->frontend_liste ) {
+				foreach ( Uebersicht::FILTER as $name ) {
+					$parameter[ $name ] = sanitize_key( $this->anfrage( $name ) );
+				}
+			}
+			return $this->seiten_url( $parameter );
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Navigation.
@@ -765,9 +786,10 @@ final class ReisenSeite {
 
 	/**
 	 * Zusätzliche Leseregel im Frontend (im Backend immer true). Die Blöcke „Erfassung“ und „Meine Reisen“ zeigen nur
-	 * eigene Reisen. Die Blöcke „Genehmigung“ und „Abrechnung“ zeigen nur, was auch in ihrer Liste stehen kann: Reisen des
-	 * Block-Mandanten mit einem Status aus LISTEN_STATUS (Genehmigung ab „eingereicht“, Abrechnung genehmigt/erstattet),
-	 * nicht archiviert, mit dem Recht aus LISTEN_BLOECKE im Mandanten, eigene nur mit CAP_VIER_AUGEN_AUFHEBEN.
+	 * eigene Reisen. Die Listen-Blöcke zeigen nur, was auch in ihrer Liste stehen kann: Reisen des Block-Mandanten, nicht
+	 * archiviert, mit dem Recht des Blocks (darf_block()) im Mandanten. „Genehmigung“ und „Abrechnung“ zusätzlich nur mit
+	 * einem Status aus LISTEN_STATUS und eigene nur mit CAP_VIER_AUGEN_AUFHEBEN; „Übersicht“ wie die Übersicht im Backend
+	 * (darf_ansehen() bzw. sichtbarkeit_sql(), eigene Reisen eingeschlossen).
 	 *
 	 * @param object $reise Reise.
 	 * @param int    $uid   Benutzer.
@@ -782,12 +804,32 @@ final class ReisenSeite {
 		}
 
 		$mandant = Berechtigungen::mandant_von( $reise );
+		if ( $mandant !== $this->mandant() || Status::ist_archiviert( $reise ) || ! $this->darf_block( $this->frontend_liste, $uid, $mandant ) ) {
+			return false;
+		}
+		if ( self::START_UEBERSICHT === $this->frontend_liste ) {
+			return true;
+		}
 
-		return $mandant === $this->mandant()
-			&& in_array( $reise->status, self::LISTEN_STATUS[ $this->frontend_liste ], true )
-			&& ! Status::ist_archiviert( $reise )
-			&& $this->rechte->kann( $uid, self::LISTEN_BLOECKE[ $this->frontend_liste ], $mandant )
+		return in_array( $reise->status, self::LISTEN_STATUS[ $this->frontend_liste ], true )
 			&& (int) $reise->benutzer_id !== $this->rechte->listen_ausschluss( $uid, $mandant );
+	}
+
+	/**
+	 * Darf der Benutzer einen Block mit dieser Startansicht im Mandanten nutzen? Erfassung/Meine Reisen: erfassen,
+	 * Genehmigung/Abrechnung: das Recht aus LISTEN_BLOECKE, Übersicht: genehmigen, erstatten oder verwalten.
+	 *
+	 * @param string $start   Startansicht des Blocks.
+	 * @param int    $uid     Benutzer.
+	 * @param int    $mandant Mandant des Blocks.
+	 * @return bool
+	 */
+	public function darf_block( string $start, int $uid, int $mandant ): bool {
+		if ( self::START_UEBERSICHT === $start ) {
+			return $this->rechte->darf_uebersicht( $uid, $mandant );
+		}
+
+		return $this->rechte->kann( $uid, self::LISTEN_BLOECKE[ $start ] ?? Rollen::CAP_ERFASSEN, $mandant );
 	}
 
 	/**
@@ -915,7 +957,7 @@ final class ReisenSeite {
 	/**
 	 * Wert eines Seitenparameters (im Frontend mit Präfix rk_, siehe FRONTEND_PARAMETER).
 	 *
-	 * @param string $name Backend-Name (aktion, reise, typ, pos, reiter).
+	 * @param string $name Backend-Name (Schlüssel aus FRONTEND_PARAMETER).
 	 * @return string
 	 */
 	private function anfrage( string $name ): string {
@@ -928,7 +970,7 @@ final class ReisenSeite {
 	/**
 	 * URL einer Ansicht: im Backend die Hauptseite, im Frontend die Seite des Blocks.
 	 *
-	 * @param array<string, mixed> $parameter Backend-Parameter (aktion, reise, typ, pos, reiter).
+	 * @param array<string, mixed> $parameter Backend-Parameter (Schlüssel aus FRONTEND_PARAMETER).
 	 * @return string
 	 */
 	public function seiten_url( array $parameter = array() ): string {

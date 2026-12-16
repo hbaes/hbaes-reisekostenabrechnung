@@ -1,7 +1,7 @@
 <?php
 /**
- * Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“ (dynamisch, Ausgabe über
- * ReisenSeite).
+ * Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“ (dynamisch,
+ * Ausgabe über ReisenSeite).
  *
  * @package HbaesReisekosten
  */
@@ -11,8 +11,6 @@ namespace Hbaes\Reisekosten\Frontend;
 use Hbaes\Reisekosten\Admin\ReisenSeite;
 use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
-use Hbaes\Reisekosten\Rechte\Berechtigungen;
-use Hbaes\Reisekosten\Rechte\Rollen;
 use WP_Post;
 
 // Direkten Aufruf der Datei verhindern.
@@ -25,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * „Erfassung“ und „Meine Reisen“ zeigen dieselbe Frontend-Ansicht der eigenen Reisen (Liste, Neue Reise, Detail,
  * Bearbeiten, Positionen) und unterscheiden sich nur in der Startansicht. „Genehmigung“ bzw. „Abrechnung“ zeigen die
- * Liste „Reisen genehmigen“ bzw. „Reisen erstatten“ und deren Detailseiten. Formulare gehen wie im Backend an admin-post.php (gleiche Nonces, Rechte und
+ * Liste „Reisen genehmigen“ bzw. „Reisen erstatten“ und deren Detailseiten, „Übersicht“ die gefilterte Übersicht aller
+ * sichtbaren Reisen (Uebersicht) und deren Detailseiten. Formulare gehen wie im Backend an admin-post.php (gleiche Nonces, Rechte und
  * Dienste), das Feld rk_ziel führt danach zurück auf die Seite des Blocks.
  */
 final class Bloecke {
@@ -38,19 +37,18 @@ final class Bloecke {
 		'hbaes-reisekosten/meine-reisen' => 'liste',
 		'hbaes-reisekosten/genehmigung'  => ReisenSeite::START_GENEHMIGEN,
 		'hbaes-reisekosten/abrechnung'   => ReisenSeite::START_ERSTATTEN,
+		'hbaes-reisekosten/uebersicht'   => ReisenSeite::START_UEBERSICHT,
 	);
 
 	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
-	 * @param ReisenSeite       $seite     Ansichten der Reisen (Vorlagen wie im Backend).
-	 * @param Berechtigungen    $rechte    Rechte im Mandanten des Blocks.
+	 * @param ReisenSeite       $seite     Ansichten der Reisen (Vorlagen wie im Backend) und Rechte je Block.
 	 * @param Kontext           $kontext   Aktiver Mandant (wenn der Block keinen festlegt).
 	 * @param MandantRepository $mandanten Mandanten (Auswahl im Editor).
 	 */
 	public function __construct(
 		private readonly ReisenSeite $seite,
-		private readonly Berechtigungen $rechte,
 		private readonly Kontext $kontext,
 		private readonly MandantRepository $mandanten,
 	) {}
@@ -118,7 +116,7 @@ final class Bloecke {
 	/**
 	 * Ausgabe eines Blocks mit Rechteprüfung.
 	 *
-	 * @param string $start   Startansicht (liste, neu, genehmigen oder erstatten).
+	 * @param string $start   Startansicht (liste, neu, genehmigen, erstatten oder uebersicht).
 	 * @param int    $mandant Mandant des Blocks, 0 = aktiver Mandant des Benutzers.
 	 * @return string HTML.
 	 */
@@ -134,6 +132,10 @@ final class Bloecke {
 			ReisenSeite::START_ERSTATTEN  => array(
 				__( 'Bitte melde dich an, um Reisen zu erstatten.', 'hbaes-reisekostenabrechnung' ),
 				__( 'Keine Berechtigung: Du darfst keine Reisen erstatten.', 'hbaes-reisekostenabrechnung' ),
+			),
+			ReisenSeite::START_UEBERSICHT => array(
+				__( 'Bitte melde dich an, um die Übersicht der Reisen zu sehen.', 'hbaes-reisekostenabrechnung' ),
+				__( 'Keine Berechtigung: Du darfst die Übersicht der Reisen nicht sehen.', 'hbaes-reisekostenabrechnung' ),
 			),
 			default                       => array(
 				__( 'Bitte melde dich an, um deine Reisekosten zu erfassen.', 'hbaes-reisekostenabrechnung' ),
@@ -152,9 +154,8 @@ final class Bloecke {
 			$uid     = get_current_user_id();
 			$mandant = $mandant > 0 ? $mandant : $this->kontext->aktiv( $uid );
 
-			$recht   = ReisenSeite::LISTEN_BLOECKE[ $start ] ?? Rollen::CAP_ERFASSEN;
 
-			if ( ! $this->mandanten->existiert( $mandant ) || ! $this->rechte->kann( $uid, $recht, $mandant ) ) {
+			if ( ! $this->mandanten->existiert( $mandant ) || ! $this->seite->darf_block( $start, $uid, $mandant ) ) {
 				printf(
 					'<div class="notice notice-error"><p>%s</p></div>',
 					esc_html( $texte[1] )

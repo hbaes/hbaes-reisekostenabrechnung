@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<tr><td colspan="7"><?php esc_html_e( 'Keine Reisen gefunden.', 'hbaes-reisekostenabrechnung' ); ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $ergebnis['reisen'] as $reise ) : ?>
-		<?php $link = add_query_arg( array_merge( array( 'page' => ReisenSeite::SLUG, 'aktion' => 'ansehen', 'reise' => (int) $reise->id, 'von' => $von ), $durchreichen ), admin_url( 'admin.php' ) ); ?>
+		<?php $link = $this->detail_url( (int) $reise->id, $von, $durchreichen ); ?>
 		<tr>
 			<td><?php echo esc_html( '#' . $reise->id ); ?></td>
 			<td><?php echo esc_html( $this->benutzername( (int) $reise->benutzer_id ) ); ?></td>
@@ -49,7 +49,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( $seiten > 1 ) {
 	$links = paginate_links(
 		array(
-			'base'      => add_query_arg( array_merge( array( 'page' => $slug ), array_diff_key( $durchreichen, array( 'paged' => 1 ) ), array( 'paged' => '%#%' ) ), admin_url( 'admin.php' ) ),
+			'base'      => $this->liste_url( $slug, array_merge( array_diff_key( $durchreichen, array( 'paged' => 1 ) ), array( 'paged' => '%#%' ) ) ),
 			'format'    => '',
 			'current'   => max( 1, (int) $filter['paged'] ),
 			'total'     => $seiten,

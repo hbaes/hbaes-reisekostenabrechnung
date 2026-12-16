@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.2.0.
+Stand: Version 2.3.0.
 
 ## Erledigt
 
@@ -170,6 +170,13 @@ Stand: Version 2.2.0.
 - [x] Nur genehmigte und erstattete Reisen des Block-Mandanten, nicht archiviert; eigene nur für Supervisoren
 - [x] Test `tests/test_bloecke.php` erweitert
 
+### 2.3.0 – Block „Übersicht“
+
+- [x] Gutenberg-Block „Reisekosten: Übersicht“ mit Rechteprüfung (genehmigen, erstatten oder verwalten im Mandanten des Blocks) und Mandantenauswahl
+- [x] Filter nach Status, Jahr und Antragsteller, Gesamtsumme, Seitennavigation, CSV-Export und Detailansicht im Frontend
+- [x] CSV-Export mit Mandant im Link
+- [x] Test `tests/test_bloecke.php` erweitert
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -179,11 +186,6 @@ Stand: Version 2.2.0.
 - [x] `.gitignore` für lokale Claude-Code-Einstellungen
 
 ## Offen
-
-- [ ] Mandanten können aus allen Taxometrien kommen (manuelles Mapping, ..), oder manuell angelegt sein.
-- [ ] Modernes Backend
-- [ ] Gruppiere Gutenberg Blöcke unter "Reisekosten"
-
 
 ### Vor dem Livegang
 
@@ -204,7 +206,11 @@ Stand: Version 2.2.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Frontpage Gutenberg Block für Reisekostenübersicht mit Rechte Überprüfung. Auswahl für welchen Mandant.
 - [ ] Frontpage Gutenberg Block für Reisekosten archiv mit Rechte Überprüfung. Auswahl für welchen Mandant.
+- [ ] Mandanten können aus allen Taxometrien, Listen, ... kommen (manuelles/automatisches Mapping, ..), oder manuell angelegt sein.
+- [ ] Modernes Backend
+- [ ] Gruppiere Gutenberg Blöcke unter "Reisekosten"
+- [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
 
+  
 

@@ -1,5 +1,5 @@
 /**
- * Editor der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“.
+ * Editor der Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“.
  *
  * Alle Blöcke sind dynamisch (Ausgabe in PHP, Frontend\Bloecke). Im Editor erscheint nur ein Platzhalter, weil der Inhalt
  * vom angemeldeten Benutzer abhängt. Ohne Build-Schritt geschrieben (wp.element.createElement statt JSX).
@@ -15,6 +15,7 @@
 		'hbaes-reisekosten/meine-reisen': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisekosten erfassen“ ihre eigenen Reisen mit Status und Summe. Ein Klick öffnet die Detailansicht auf dieser Seite.', 'hbaes-reisekostenabrechnung' ),
 		'hbaes-reisekosten/genehmigung': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen genehmigen“ die eingereichten Reisen anderer (Reiter Offen/Erledigt). Ein Klick öffnet die Detailansicht mit Genehmigen und Ablehnen auf dieser Seite.', 'hbaes-reisekostenabrechnung' ),
 		'hbaes-reisekosten/abrechnung': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen erstatten“ die genehmigten Reisen anderer (Reiter Offen/Erstattet). Ein Klick öffnet die Detailansicht, dort wird die Reise mit Zahlungsweg als erstattet markiert.', 'hbaes-reisekostenabrechnung' ),
+		'hbaes-reisekosten/uebersicht': __( 'Zeigt angemeldeten Benutzern mit dem Recht „Reisen genehmigen“, „Reisen erstatten“ oder „Reisekosten verwalten“ alle Reisen, die sie einsehen dürfen (ohne archivierte), mit Filtern, Gesamtsumme und CSV-Export. Ein Klick öffnet die Detailansicht auf dieser Seite.', 'hbaes-reisekostenabrechnung' ),
 	};
 
 	// Mandanten aus PHP (Frontend\Bloecke), 0 = aktiver Mandant des Besuchers.

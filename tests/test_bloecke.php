@@ -1,6 +1,7 @@
 <?php
 /**
- * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“ und „Abrechnung“: Registrierung,
+ * Test der Gutenberg-Blöcke „Reisekosten: Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“ und „Übersicht“:
+ * Registrierung,
  * Rechteprüfung,
  * Umleitung der Formulare zurück ins Frontend und kompletter Ablauf über HTTP.
  *
@@ -453,5 +454,58 @@ $html = $body( $get( $url_abrechnung, $keks_a ) );
 $t( 'Liste: Erfolgsmeldung, Reise nicht mehr offen', str_contains( $html, 'als erstattet markiert' ) && ! str_contains( $html, esc_url( $detail_a ) ) );
 $html = $body( $get( ReisenSeite::frontend_url( $url_abrechnung, array( 'reiter' => 'erstattet' ) ), $keks_a ) );
 $t( 'Reiter „Erstattet“: Reise mit Zahlungsweg', str_contains( $html, esc_url( $detail_a ) ) && str_contains( $html, 'Überweisung' ) );
+
+// 11. Block „Übersicht“ (Reise des Nutzers erstattet, eigene des Genehmigers eingereicht, fremde ist Entwurf).
+$uebersicht_block = $registry->get_registered( 'hbaes-reisekosten/uebersicht' );
+$t( 'Übersicht: registriert, dynamisch, mit Mandant-Attribut', null !== $uebersicht_block && $uebersicht_block->is_dynamic() && isset( $uebersicht_block->attributes['mandant'] ) );
+$t( 'Filter im Frontend mit Präfix (paged → rk_seite)', ReisenSeite::frontend_url( $seite, array( 'status' => 'erstattet', 'paged' => 2 ) ) === $seite . '?rk_status=erstattet&rk_seite=2' );
+
+wp_set_current_user( 0 );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/uebersicht /-->' );
+$t( 'Übersicht ohne Anmeldung: Anmelde-Link, keine Liste', str_contains( $html, 'wp-login.php' ) && str_contains( $html, 'Übersicht der Reisen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $nutzer );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/uebersicht /-->' );
+$t( 'Übersicht als Nutzer: „Keine Berechtigung“, keine Liste', str_contains( $html, 'Übersicht der Reisen nicht sehen' ) && ! str_contains( $html, '<table' ) );
+wp_set_current_user( $abrechner );
+$html = do_blocks( '<!-- wp:hbaes-reisekosten/uebersicht /-->' );
+$t( 'Übersicht als Abrechnung: Liste mit Filterformular', str_contains( $html, 'Übersicht aller Reisen' ) && str_contains( $html, 'name="rk_status"' ) );
+wp_set_current_user( 0 );
+
+$seite_uebersicht = wp_insert_post(
+	array(
+		'post_title'   => 'RKTEST Blöcke Übersicht',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:hbaes-reisekosten/uebersicht /-->',
+	)
+);
+$url_uebersicht   = get_permalink( $seite_uebersicht );
+$filter_nutzer    = array( 'antragsteller' => $nutzer );
+$liste_nutzer     = ReisenSeite::frontend_url( $url_uebersicht, $filter_nutzer );
+$detail_u         = ReisenSeite::frontend_url( $url_uebersicht, array( 'aktion' => 'ansehen', 'reise' => $id, 'antragsteller' => $nutzer, 'paged' => 1 ) );
+
+$html = $body( $get( $liste_nutzer, $keks_g ) );
+$t( 'Gefiltert nach Antragsteller: Reise mit Detail-Link samt Filter', str_contains( $html, 'RKTEST Block' ) && str_contains( $html, esc_url( $detail_u ) ) && ! str_contains( $html, 'page=hbaes-reisekosten&amp;aktion' ) );
+$t( 'Filterformular: Felder mit Präfix, Ziel ist die Seite, kein Backend', str_contains( $html, 'name="rk_antragsteller"' ) && ! str_contains( $html, 'name="antragsteller"' ) && str_contains( $html, 'action="' . esc_url( strtok( $url_uebersicht, '?' ) ) . '"' ) && ! str_contains( $html, 'name="page" value="hbaes-reisekosten-uebersicht"' ) );
+$t( 'Filter zurücksetzen führt auf die Seite des Blocks', str_contains( $html, 'href="' . esc_url( $url_uebersicht ) . '">' ) );
+preg_match( '/href="([^"]*action=hbaes_rk_csv[^"]*)"/', $html, $m );
+$csv_url = html_entity_decode( $m[1] ?? '' );
+$t( 'CSV-Link mit Mandant und Filter', str_contains( $csv_url, 'mandant=1' ) && str_contains( $csv_url, 'antragsteller=' . $nutzer ), $csv_url );
+$r = $get( $csv_url, $keks_g );
+$t( 'CSV-Export aus dem Block', '200' === $code( $r ) && str_contains( (string) wp_remote_retrieve_header( $r, 'content-type' ), 'text/csv' ) && str_contains( $body( $r ), 'RKTEST Block' ), 'HTTP ' . $code( $r ) );
+
+$html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'antragsteller' => $andere ) ), $keks_g ) );
+$t( 'Fremder Entwurf erscheint nicht', ! str_contains( $html, 'RKTEST Block fremd' ) && str_contains( $html, 'Keine Reisen gefunden' ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'antragsteller' => $genehmiger ) ), $keks_g ) );
+$t( 'Eigene eingereichte Reise erscheint (wie im Backend)', str_contains( $html, 'RKTEST Block eigene' ) );
+
+$html = $body( $get( $detail_u, $keks_g ) );
+$t( 'Detail: Positionen, keine Bearbeitung', str_contains( $html, 'Linz – Wien' ) && ! str_contains( $html, 'value="hbaes_rk_position_speichern"' ) && ! str_contains( $html, 'rk_aktion=bearbeiten' ) );
+$t( 'Detail: Zurück-Link behält den Filter', str_contains( $html, esc_url( ReisenSeite::frontend_url( $url_uebersicht, array( 'antragsteller' => $nutzer, 'paged' => 1 ) ) ) ) );
+
+$html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'aktion' => 'ansehen', 'reise' => $eigene ) ), $keks_g ) );
+$t( 'Detail eigene Reise: sichtbar, ohne Genehmigen (Vier-Augen-Prinzip)', str_contains( $html, 'Salzburg' ) && ! str_contains( $html, 'value="genehmigt"' ) );
+$html = $body( $get( ReisenSeite::frontend_url( $url_uebersicht, array( 'aktion' => 'ansehen', 'reise' => $fremd ) ), $keks_g ) );
+$t( 'Detail fremder Entwurf: nicht sichtbar', str_contains( $html, 'keine Berechtigung' ) && ! str_contains( $html, 'Graz' ) );
 
 echo PHP_EOL . ( 0 === $fehler ? 'Alle Prüfungen bestanden' : $fehler . ' FEHLER' ) . PHP_EOL;

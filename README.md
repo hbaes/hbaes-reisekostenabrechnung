@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.2.0 |
+| Version | 2.3.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -76,7 +76,9 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Genehmigung“ zeigt die Liste „Reisen genehmigen“ (Reiter Offen/Erledigt) mit Detailansicht, Genehmigen und Ablehnen,
   nur für Benutzer mit dem Recht „Reisen genehmigen“ im Mandanten des Blocks. „Reisekosten: Abrechnung“ zeigt die Liste
   „Reisen erstatten“ (Reiter Offen/Erstattet) mit Detailansicht und Erstatten samt Zahlungsweg, nur mit dem Recht „Reisen
-  erstatten“. In beiden Listen-Blöcken erscheinen eigene Reisen nur für Supervisoren. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
+  erstatten“. In diesen beiden Blöcken erscheinen eigene Reisen nur für Supervisoren. „Reisekosten: Übersicht“ zeigt die
+  Übersicht aller sichtbaren, nicht archivierten Reisen mit Filtern, Gesamtsumme, Seitennavigation, CSV-Export und
+  Detailansicht (für Genehmiger, Abrechnung und Reisekosten-Admins). Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
   Hinweis. Mandant je Block wählbar. Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
 - **Backup:** Je Mandant unter `<Backup-Ordner>/m<ID>/<Zeitstempel>/`. Beim Deinstallieren werden alle Mandanten
   gesichert und bei einer Neuinstallation je Mandant wiederhergestellt (nur in Mandanten ohne Reisen). Unter *Mandanten*
@@ -183,6 +185,15 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.3.0
+- Gutenberg-Block „Reisekosten: Übersicht“ mit Mandantenauswahl: alle sichtbaren, nicht archivierten Reisen mit Filtern
+  nach Status, Jahr und Antragsteller, Gesamtsumme, Seitennavigation, CSV-Export und Detailansicht (ohne Bearbeiten)
+- Rechteprüfung wie die Übersicht im Backend (genehmigen, erstatten oder verwalten im Mandanten des Blocks)
+- Filter im Frontend als `rk_status`, `rk_jahr`, `rk_antragsteller`, `rk_seite`; der Zurück-Link behält sie
+- CSV-Export mit dem Mandanten im Link (Recht in diesem Mandanten), damit ein Block mit festem Mandanten dessen Daten
+  exportiert
+- Test `tests/test_bloecke.php` erweitert
 
 ### 2.2.0
 - Gutenberg-Block „Reisekosten: Abrechnung“ mit Mandantenauswahl: genehmigte Reisen anderer im Frontend mit Zahlungsweg

@@ -9,6 +9,7 @@ namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Mandanten\Anzeige;
+use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
 use Hbaes\Reisekosten\Rechte\Berechtigungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
@@ -50,6 +51,12 @@ final class Uebersicht {
 	public const FILTER = array( 'status', 'jahr', 'antragsteller', 'paged' );
 
 	/**
+	 * Adresse der Seite mit dem Block „Übersicht“, solange er ausgegeben wird (null = Backend). Im Frontend heißen die
+	 * Filter wie in ReisenSeite::FRONTEND_PARAMETER (rk_status, rk_jahr, rk_antragsteller, rk_seite).
+	 */
+	private ?string $frontend = null;
+
+	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
 	 * @param Log             $log    Protokoll.
@@ -58,6 +65,7 @@ final class Uebersicht {
 	 * @param Archiv          $archiv Jahresabschluss.
 	 * @param Anzeige         $anzeige Aktiver Mandant und Überschriften.
 	 * @param MandantRepository $mandanten Mandanten (Name im CSV).
+	 * @param Kontext         $kontext Mandant des CSV-Exports (aus dem Link).
 	 */
 	public function __construct(
 		private readonly Log $log,
@@ -66,6 +74,7 @@ final class Uebersicht {
 		private readonly Archiv $archiv,
 		private readonly Anzeige $anzeige,
 		private readonly MandantRepository $mandanten,
+		private readonly Kontext $kontext,
 	) {}
 
 	/**
@@ -98,17 +107,40 @@ final class Uebersicht {
 	public function seite_uebersicht(): void {
 		$this->darf_uebersicht_oder_sterben();
 
+		echo '<div class="wrap">';
+		$this->meldungen_ausgeben();
+		$this->uebersicht_inhalt();
+		echo '</div>';
+	}
+
+	/**
+	 * Ausgabe im Block „Übersicht“: dieselbe Liste wie im Backend, Links und Filter auf der Seite des Blocks. Rechte
+	 * (darf_uebersicht() im Mandanten des Blocks) und Mandant (Vorgabe im Kontext) setzt der Aufrufer
+	 * (ReisenSeite::frontend_ausgeben()).
+	 *
+	 * @param string $basis Adresse der Seite mit dem Block (ohne rk_-Parameter).
+	 */
+	public function frontend_ausgeben( string $basis ): void {
+		$this->frontend = $basis;
+		try {
+			$this->uebersicht_inhalt();
+		} finally {
+			$this->frontend = null;
+		}
+	}
+
+	/**
+	 * Inhalt der Übersicht (Backend-Seite und Block): Überschrift, Filter, Ergebnis.
+	 */
+	private function uebersicht_inhalt(): void {
 		$uid    = get_current_user_id();
 		$filter = $this->filter();
 
-		echo '<div class="wrap">';
-		$this->meldungen_ausgeben();
 		printf( '<h1>%s</h1>', esc_html( $this->anzeige->ueberschrift( __( 'Übersicht aller Reisen', 'hbaes-reisekostenabrechnung' ) ) ) );
 		echo '<p class="description">' . esc_html__( 'Alle Reisen, die du einsehen darfst. Archivierte Reisen findest du im Archiv.', 'hbaes-reisekostenabrechnung' ) . '</p>';
 
 		$this->filterformular( self::SLUG, $filter, $this->reisen->filter_werte( $uid, false ), array_keys( Status::bezeichnungen() ) );
 		$this->ergebnis( $this->reisen->suchen( $filter, $uid, false, (int) $filter['paged'], self::PRO_SEITE ), 'uebersicht', $filter, self::SLUG );
-		echo '</div>';
 	}
 
 	/**
@@ -214,6 +246,7 @@ final class Uebersicht {
 						array(
 							'action'  => 'hbaes_rk_csv',
 							'bereich' => $von,
+							'mandant' => $this->anzeige->aktiv(),
 						),
 						array_diff_key( $durchreichen, array( 'paged' => 1 ) )
 					),
@@ -267,6 +300,13 @@ final class Uebersicht {
 	 */
 	public function csv_export(): void {
 		check_admin_referer( 'hbaes_rk_csv' );
+
+		// Mandant aus dem Link (ein Block kann einen anderen Mandanten zeigen als den aktiven), Recht in diesem Mandanten.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce oben geprüft.
+		$link_mandant = isset( $_GET['mandant'] ) ? absint( $_GET['mandant'] ) : 0;
+		if ( $link_mandant > 0 && $this->mandanten->existiert( $link_mandant ) ) {
+			$this->kontext->vorgabe_setzen( $link_mandant );
+		}
 		$this->darf_uebersicht_oder_sterben();
 
 		$bereich = isset( $_GET['bereich'] ) && 'archiv' === $_GET['bereich'] ? 'archiv' : 'uebersicht';
@@ -411,16 +451,102 @@ final class Uebersicht {
 	 * @return array{status: string, jahr: int, antragsteller: int, paged: int}
 	 */
 	private function filter(): array {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
-		$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+		$status = sanitize_key( $this->parameter( 'status' ) );
 
 		return array(
 			'status'        => Status::ist_gueltig( $status ) ? $status : '',
-			'jahr'          => isset( $_GET['jahr'] ) ? absint( $_GET['jahr'] ) : 0,
-			'antragsteller' => isset( $_GET['antragsteller'] ) ? absint( $_GET['antragsteller'] ) : 0,
-			'paged'         => isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1,
+			'jahr'          => absint( $this->parameter( 'jahr' ) ),
+			'antragsteller' => absint( $this->parameter( 'antragsteller' ) ),
+			'paged'         => max( 1, absint( $this->parameter( 'paged' ) ) ),
 		);
-		// phpcs:enable
+	}
+
+	/**
+	 * Wert eines Filterparameters aus der URL (im Block mit Präfix rk_).
+	 *
+	 * @param string $name Backend-Name (status, jahr, antragsteller, paged).
+	 * @return string
+	 */
+	private function parameter( string $name ): string {
+		$schluessel = $this->feldname( $name );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
+		return isset( $_GET[ $schluessel ] ) && is_scalar( $_GET[ $schluessel ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ $schluessel ] ) ) : '';
+	}
+
+	/**
+	 * Name eines Filterfelds bzw. -parameters: im Backend der Backend-Name, im Block der Name mit Präfix rk_.
+	 *
+	 * @param string $name Backend-Name.
+	 * @return string
+	 */
+	public function feldname( string $name ): string {
+		return null !== $this->frontend ? ( ReisenSeite::FRONTEND_PARAMETER[ $name ] ?? $name ) : $name;
+	}
+
+	/**
+	 * URL der Liste mit Parametern: im Backend die Seite $slug, im Block die Seite des Blocks.
+	 *
+	 * @param string               $slug      Seiten-Slug (Backend).
+	 * @param array<string, mixed> $parameter Filter (Backend-Namen).
+	 * @return string
+	 */
+	public function liste_url( string $slug, array $parameter = array() ): string {
+		if ( null !== $this->frontend ) {
+			return ReisenSeite::frontend_url( $this->frontend, $parameter );
+		}
+
+		return add_query_arg( array_merge( array( 'page' => $slug ), $parameter ), admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * URL der Detailseite einer Reise mit den Filtern der Liste (für den Zurück-Link).
+	 *
+	 * @param int                  $reise_id Reise-ID.
+	 * @param string               $von      Herkunft (uebersicht|archiv), nur im Backend.
+	 * @param array<string, mixed> $filter   Filter (Backend-Namen).
+	 * @return string
+	 */
+	public function detail_url( int $reise_id, string $von, array $filter ): string {
+		$parameter = array_merge(
+			array(
+				'aktion' => 'ansehen',
+				'reise'  => $reise_id,
+			),
+			$filter
+		);
+		if ( null !== $this->frontend ) {
+			return ReisenSeite::frontend_url( $this->frontend, $parameter );
+		}
+
+		return ReisenSeite::url( array_merge( $parameter, array( 'von' => $von ) ) );
+	}
+
+	/**
+	 * Ziel des Filterformulars (GET). Im Block die Seite ohne Query (ein GET-Formular verwirft die Query der Adresse).
+	 *
+	 * @return string
+	 */
+	public function formular_ziel(): string {
+		return null !== $this->frontend ? strtok( $this->frontend, '?' ) : admin_url( 'admin.php' );
+	}
+
+	/**
+	 * Versteckte Felder des Filterformulars: im Backend die Seite, im Block die Query der Seite (z. B. page_id).
+	 *
+	 * @param string $slug Seiten-Slug (Backend).
+	 */
+	public function formular_felder( string $slug ): void {
+		$felder = array( 'page' => $slug );
+		if ( null !== $this->frontend ) {
+			parse_str( (string) wp_parse_url( $this->frontend, PHP_URL_QUERY ), $felder );
+		}
+
+		foreach ( $felder as $name => $wert ) {
+			if ( is_scalar( $wert ) ) {
+				printf( '<input type="hidden" name="%s" value="%s">', esc_attr( (string) $name ), esc_attr( (string) $wert ) );
+			}
+		}
 	}
 
 	/**
