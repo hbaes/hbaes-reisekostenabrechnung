@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.9.0.
+Stand: Version 3.0.0.
 
 ## Erledigt
 
@@ -205,6 +205,14 @@ Stand: Version 2.9.0.
 - [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
 - [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
 
+### 3.0.0 – Modernes Backend, Etappe 4: neue Oberfläche
+
+- [x] Arbeitsbereich als React-App ohne Build-Schritt (`wp.element`, `wp.components`): Dashboard, Meine Reisen, Neue Reise, Detail, Zu genehmigen, Zu erstatten, Übersicht, Archiv
+- [x] REST-API um Listen, Detail, Kopfdaten, Dashboard und Jahresabschluss erweitert (`Rest\AppApi`)
+- [x] Gleiche Adressen wie die klassischen Seiten, Wechsel ohne Neuladen, Menü und Zurück-Taste
+- [x] Klassische Seiten als Rückfall: ohne JavaScript, je Benutzer per Link, je Mandant per Schalter
+- [x] Test `tests/test_app.php`, Browsertest in Edge (ganzer Ablauf mit drei Rollen)
+
 ### 2.9.0 – Seite „Über“ und Blättern
 
 - [x] Seite *Reisekosten → Über*: Leistungsübersicht aus der README zusammengefasst, Ablauf, Rollen, eigene Rechte, Neuerungen aus dem Changelog
@@ -262,7 +270,7 @@ Stand: Version 2.9.0.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Modernes Backend: Etappe 4 React-App (offen; die REST-API müsste dafür um Listen und Lesen erweitert werden)
+- [ ] Neue Oberfläche auch für Einstellungen, Mandanten, Protokoll und Papierkorb sowie in den Blöcken
   
 
   

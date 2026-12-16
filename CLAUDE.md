@@ -250,6 +250,20 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Formulare einrichten, müssen über `window.hbaesRkFormulare( wurzel )` erneut aufrufbar sein (`reisen.js`). Eingebunden über
   `RestApi::skript_einbinden()` (Hauptseite im Backend, Blöcke). Erfolgsmeldungen von Statuswechseln in `Status::wechsel_meldung()`.
   Test: `tests/test_rest.php`
+- **Neue Oberfläche** (ab 3.0.0): React-App `admin/js/app/app.js` **ohne Build** (`wp.element.createElement`,
+  `wp.components`, `wp.apiFetch`, `wp.i18n`; kein JSX, kein npm) für den Arbeitsbereich: Dashboard, Meine Reisen, Neue Reise,
+  Detail, Zu genehmigen, Zu erstatten, Übersicht, Archiv. `Admin\App::aktiv()` entscheidet: Schalter `neue_oberflaeche` des
+  aktiven Mandanten (`Saetze::neue_oberflaeche()`, Standard an) und User-Meta `hbaes_reisekosten_klassisch` ≠ 1 (Umschalten per
+  GET `hbaes_rk_ansicht=klassisch|neu` mit Nonce `hbaes_rk_ansicht`, `App::umschalt_url()`). Die Seiten-Methoden in
+  `ReisenSeite`/`Uebersicht` geben dann nur die Hülle aus (`App::ausgeben( $ansicht )` → `#hbaes-rk-app` mit `data-ansicht`,
+  noscript-Link auf die klassische Ansicht) und laden `reisen.js`/`ohne-neuladen.js` nicht. Die Ansicht steht in der URL wie
+  bei den klassischen Seiten (`page`, `aktion`, `reise`, `von`, `reiter`, Filter), gewechselt wird per `history.pushState`.
+  Lesen und Kopfdaten über `Rest\AppApi` (`/kontext`, `/reisen?ansicht=…`, `/reisen/<id>/detail`, `POST|PUT|DELETE /reisen`,
+  `/dashboard`, `/archiv/<jahr>`), Positionen/Mahlzeiten/Belege/Status über `Rest\RestApi`. Wie dort **keine Fachlogik**:
+  Rechte über `Berechtigungen`, Listen wie die klassischen Seiten (`nach_status()` + `listen_ausschluss()`, `suchen()`). Links
+  mit Nonce für JSON über `AppApi::nonce_url()` (nicht `wp_nonce_url()`, das `&amp;` liefert). Neue Funktionen des
+  Arbeitsbereichs brauchen beides: klassische Vorlage **und** App. Blöcke bleiben klassisch. `tests/bootstrap.php` markiert
+  neue Testbenutzer als klassisch (Tests prüfen das HTML der klassischen Seiten); `tests/test_app.php` testet die App-API
 - **Blättern** (ab 2.9.0): Einträge je Seite über `Admin\Seitenweise::pro_seite()` (User-Meta `hbaes_reisekosten_pro_seite`,
   Feld unter „Ansicht anpassen“ auf allen Reisekosten-Seiten außer Einstellungen/Über, gespeichert über den Filter
   `set_screen_option_…`). Protokoll (`Log::suchen()`, `bereiche()`), Übersicht und Archiv blättern serverseitig, alle

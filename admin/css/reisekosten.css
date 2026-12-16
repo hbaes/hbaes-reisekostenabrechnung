@@ -827,3 +827,93 @@ form[aria-busy="true"] {
 .hbaes-rk-blaettern-stand {
 	margin: 0 6px;
 }
+
+/* ------------------------------------------------------------------
+ * Neue Oberfläche (React-App, ab 3.0.0)
+ * ------------------------------------------------------------------ */
+
+.hbaes-rk-app-laden {
+	align-items: center;
+	color: #646970;
+	display: flex;
+	gap: 6px;
+}
+
+.hbaes-rk-app-laden .components-spinner {
+	margin: 0;
+}
+
+.hbaes-rk-app-meldung .notice {
+	margin: 12px 0;
+}
+
+.hbaes-rk-app .hbaes-rk-seitenkopf .components-spinner,
+.hbaes-rk-app .hbaes-rk-filter .components-spinner,
+.hbaes-rk-app .hbaes-rk-aktionen .components-spinner {
+	margin: 0 0 0 4px;
+}
+
+.hbaes-rk-app-marken {
+	align-items: center;
+	display: inline-flex;
+	gap: 6px;
+}
+
+.hbaes-rk-app-formular {
+	max-width: 960px;
+}
+
+.hbaes-rk-app-positionsformular {
+	background: #f6f7f7;
+	border: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	border-radius: 6px;
+	margin: 12px 0;
+	padding: 8px 16px;
+}
+
+.hbaes-rk-app-positionsformular h3 {
+	margin: 8px 0;
+}
+
+.hbaes-rk-app-felder {
+	display: grid;
+	gap: 4px 16px;
+	grid-template-columns: repeat( auto-fill, minmax( 220px, 1fr ) );
+}
+
+.hbaes-rk-app-feld {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 4px 0;
+}
+
+.hbaes-rk-app-feld label {
+	font-weight: 600;
+}
+
+.hbaes-rk-app-feld input[type="text"],
+.hbaes-rk-app-feld input[type="date"],
+.hbaes-rk-app-feld select {
+	max-width: 100%;
+}
+
+.hbaes-rk-modal-knoepfe {
+	display: flex;
+	gap: 8px;
+	justify-content: flex-end;
+	margin-top: 16px;
+}
+
+.hbaes-rk-app-fuss {
+	border-top: 1px solid var(--hbaes-rk-rand, #dcdcde);
+	color: #646970;
+	margin-top: 24px;
+	padding-top: 8px;
+	text-align: right;
+}
+
+.hbaes-rk-ansicht-wechsel {
+	margin: 8px 20px 0 2px;
+	text-align: right;
+}

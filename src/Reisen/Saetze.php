@@ -83,6 +83,7 @@ final class Saetze {
 			'mail_pdf_abrechner'           => 0.0,
 			// Schalter: Name des Mandanten in den Überschriften anzeigen.
 			'mandant_in_ueberschrift'      => 1.0,
+			'neue_oberflaeche'             => 1.0,
 		);
 	}
 
@@ -154,6 +155,16 @@ final class Saetze {
 	 */
 	public function mandant_in_ueberschrift( int $mandant ): bool {
 		return $this->alle( $mandant )['mandant_in_ueberschrift'] > 0;
+	}
+
+	/**
+	 * Schalter: Arbeitsbereich im Backend als neue Oberfläche (React-App, ab 3.0.0) statt der klassischen Seiten.
+	 *
+	 * @param int $mandant Mandant.
+	 * @return bool
+	 */
+	public function neue_oberflaeche( int $mandant ): bool {
+		return $this->alle( $mandant )['neue_oberflaeche'] > 0;
 	}
 
 	/**

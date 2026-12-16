@@ -234,6 +234,14 @@ final class Einstellungen {
 				'hinweis'   => __( 'Z. B. „Meine Reisen – Musterverein“. Den Namen ändert der Admin aller Mandanten unter Reisekosten → Mandanten.', 'hbaes-reisekostenabrechnung' ),
 				'typ'       => 'schalter',
 			),
+			'neue_oberflaeche'            => array(
+				'label'     => __( 'Neue Oberfläche', 'hbaes-reisekostenabrechnung' ),
+				'abschnitt' => 'mandant',
+				'einheit'   => __( 'Arbeitsbereich im Backend als neue Oberfläche ohne Neuladen anzeigen', 'hbaes-reisekostenabrechnung' ),
+				'max'       => null,
+				'hinweis'   => __( 'Dashboard, Meine Reisen, Neue Reise, Detailseite, Arbeitslisten, Übersicht und Archiv. Aus: klassische Seiten. Jeder Benutzer kann über „Klassische Ansicht“ selbst zurückschalten.', 'hbaes-reisekostenabrechnung' ),
+				'typ'       => 'schalter',
+			),
 			'spesen_nur_im_reisezeitraum' => array(
 				'label'     => __( 'Datum im Reisezeitraum', 'hbaes-reisekostenabrechnung' ),
 				'abschnitt' => 'spesen',

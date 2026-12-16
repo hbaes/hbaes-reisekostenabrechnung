@@ -28,6 +28,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Hbaes\\Reisekosten\\Admin\\Admin' => __DIR__ . '/../..' . '/src/Admin/Admin.php',
+        'Hbaes\\Reisekosten\\Admin\\App' => __DIR__ . '/../..' . '/src/Admin/App.php',
         'Hbaes\\Reisekosten\\Admin\\Einstellungen' => __DIR__ . '/../..' . '/src/Admin/Einstellungen.php',
         'Hbaes\\Reisekosten\\Admin\\MandantenSeite' => __DIR__ . '/../..' . '/src/Admin/MandantenSeite.php',
         'Hbaes\\Reisekosten\\Admin\\PapierkorbSeite' => __DIR__ . '/../..' . '/src/Admin/PapierkorbSeite.php',
@@ -79,6 +80,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
         'Hbaes\\Reisekosten\\Reisen\\Berechnung' => __DIR__ . '/../..' . '/src/Reisen/Berechnung.php',
         'Hbaes\\Reisekosten\\Reisen\\Fehler' => __DIR__ . '/../..' . '/src/Reisen/Fehler.php',
         'Hbaes\\Reisekosten\\Reisen\\Kennzahlen' => __DIR__ . '/../..' . '/src/Reisen/Kennzahlen.php',
+        'Hbaes\\Reisekosten\\Rest\\AppApi' => __DIR__ . '/../..' . '/src/Rest/AppApi.php',
         'Hbaes\\Reisekosten\\Rest\\RestApi' => __DIR__ . '/../..' . '/src/Rest/RestApi.php',
         'Hbaes\\Reisekosten\\Reisen\\Papierkorb' => __DIR__ . '/../..' . '/src/Reisen/Papierkorb.php',
         'Hbaes\\Reisekosten\\Reisen\\PositionService' => __DIR__ . '/../..' . '/src/Reisen/PositionService.php',

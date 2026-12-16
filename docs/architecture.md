@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.9.0, Schema-Version 14.
+Stand: Version 3.0.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -110,6 +110,8 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | Trait `Admin\SeitenHilfen` | Meldungen, Weiterleitung, Geld-/Datumsformat, Einträge je Seite |
 | | `Admin\Seitenweise` | Einträge je Seite (Ansicht anpassen, User-Meta), Texte der Seitennavigation |
 | | Trait `Admin\Vorlagen` | bindet `templates/admin/<seite>/<methode>.php` im Kontext der Seite ein |
+| Oberfläche | `Admin\App` | neue Oberfläche (ab 3.0.0): entscheidet, ob die React-App die Seiten des Arbeitsbereichs ersetzt, Umschalten auf die klassische Ansicht, bindet `admin/js/app/app.js` ein |
+| REST | `Rest\AppApi` | Lesen und Kopfdaten für die neue Oberfläche: Kontext, Listen, Detail, Dashboard, Jahresabschluss (ruft nur Repository und Dienste auf) |
 | REST | `Rest\RestApi` | REST-API `hbaes-reisekosten/v1` für die Detailseite ohne Neuladen (ruft nur die Dienste auf), bindet `admin/js/ohne-neuladen.js` ein |
 | Frontend | `Frontend\Bloecke` | Blöcke „Erfassung“, „Meine Reisen“, „Genehmigung“, „Abrechnung“, „Übersicht“, „Archiv“ und „Dashboard“: Registrierung, Rechteprüfung, Ausgabe über `ReisenSeite::frontend_ausgeben()`, kein Cache |
 
@@ -409,6 +411,7 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`, `mandant_id (
 | `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten des Standard-Mandanten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“; andere Mandanten: `…_spesenarten_m<id>` |
 | User-Meta `hbaes_reisekosten_mandant` | aktiver Mandant des Benutzers (fehlt: erster Mandant mit Rechten) |
 | `hbaes_reisekosten_zuordnung_m<id>` | Herkunft (`quelle`, `schluessel`), Rollen-Mapping (`regeln`) und letzter Abgleich eines Mandanten (ab 2.5.0, auch für Mandant 1 mit `_m1`) |
+| User-Meta `hbaes_reisekosten_klassisch` | `1` = Benutzer hat die klassische Ansicht gewählt (ab 3.0.0, fehlt: neue Oberfläche) |
 | User-Meta `hbaes_reisekosten_pro_seite` | Einträge je Seite aller Reisekosten-Tabellen (Ansicht anpassen, 5–500, fehlt: 20) |
 | User-Meta `hbaes_reisekosten_zugeordnet` | vom Rollen-Mapping vergebene Rollen des Benutzers (nur diese werden wieder entzogen) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
@@ -440,6 +443,7 @@ Standardwerte von `hbaes_reisekosten_saetze` (`Saetze::standard()`):
 | `mail_erstattet` | 1 (an) | erstattet → Antragsteller |
 | `mail_pdf_antragsteller` | 0 (aus) | erstattet → Antragsteller mit dem PDF der Abrechnung (auch wenn `mail_erstattet` aus ist) |
 | `mail_pdf_abrechner` | 0 (aus) | erstattet → der Abrechner selbst mit dem PDF der Abrechnung |
+| `neue_oberflaeche` | 1 (an) | Schalter: Arbeitsbereich als React-App (ab 3.0.0); aus = klassische Seiten für den ganzen Mandanten |
 
 Sätze werden beim Speichern in die Position übernommen (`km_satz`, `pauschale`), spätere Änderungen der Einstellungen
 wirken deshalb nicht rückwirkend.
@@ -539,6 +543,7 @@ Die Leseregel steht zweimal im Code und muss gemeinsam geändert werden: `Berech
 | Bibliotheken | `vendor-prefixed/setasign/` | FPDF/FPDI per Composer, durch `tools/vendor-praefixieren.php` präfixiert, vom Autoloader erst bei der PDF-Erzeugung geladen |
 | Vorlagen | `templates/admin/` | HTML der Admin-Seiten (auch für die Blöcke im Frontend) |
 | Blöcke | `blocks/` | `block.json` je Block, Editor-Skript `editor.js` (ohne Build), Stil `frontend.css` (Anpassung ans Theme) |
+| App | `admin/js/app/app.js` | neue Oberfläche (React aus WordPress, ohne Build), nur im Backend |
 | Stylesheet | `admin/css/reisekosten.css` | gemeinsames Aussehen von Backend und Blöcken (Badges, Karten, mobile Tabellen), Handle `hbaes-rk-basis` |
 | E-Mails | `templates/mail/` | HTML der Benachrichtigungen |
 

@@ -65,6 +65,7 @@ final class Uebersicht {
 	 * @param Anzeige         $anzeige Aktiver Mandant und Überschriften.
 	 * @param MandantRepository $mandanten Mandanten (Name im CSV).
 	 * @param Kontext         $kontext Mandant des CSV-Exports (aus dem Link).
+	 * @param App             $app     Neue Oberfläche (React-App).
 	 */
 	public function __construct(
 		private readonly Log $log,
@@ -74,6 +75,7 @@ final class Uebersicht {
 		private readonly Anzeige $anzeige,
 		private readonly MandantRepository $mandanten,
 		private readonly Kontext $kontext,
+		private readonly App $app,
 	) {}
 
 	/**
@@ -105,6 +107,9 @@ final class Uebersicht {
 	 */
 	public function seite_uebersicht(): void {
 		$this->darf_uebersicht_oder_sterben();
+		if ( $this->app->ausgeben( 'uebersicht' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -152,6 +157,9 @@ final class Uebersicht {
 	 */
 	public function seite_archiv(): void {
 		$this->darf_uebersicht_oder_sterben();
+		if ( $this->app->ausgeben( 'archiv' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();

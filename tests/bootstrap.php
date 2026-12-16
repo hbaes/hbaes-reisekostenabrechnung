@@ -56,6 +56,16 @@ add_action(
 	}
 );
 
+// Testbenutzer sehen die klassischen Seiten (ab 3.0.0 ist die neue Oberfläche Standard): Die meisten Tests prüfen das
+// HTML der klassischen Seiten über HTTP. Die Markierung hängt am Benutzer und verschwindet mit ihm; test_app.php nimmt
+// sie für seine Benutzer wieder weg. Der Schlüssel steht hier direkt (Admin\App::META_KLASSISCH), siehe oben.
+add_action(
+	'user_register',
+	static function ( int $uid ): void {
+		update_user_meta( $uid, 'hbaes_reisekosten_klassisch', '1' );
+	}
+);
+
 if ( null !== $GLOBALS['rk_sicherung']['saetze'] ) {
 	update_option( 'hbaes_reisekosten_saetze', array_merge( is_array( $rk_saetze ) ? $rk_saetze : array(), array( 'mail_aktiv' => 0.0 ) ) );
 }

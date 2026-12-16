@@ -151,6 +151,7 @@ final class ReisenSeite {
 	 * @param Anzeige         $anzeige     Mandantenname in Überschriften.
 	 * @param Uebersicht      $uebersicht  Übersicht (Liste im Block „Übersicht“).
 	 * @param Kennzahlen      $kennzahlen  Zahlen für das Dashboard.
+	 * @param App             $app         Neue Oberfläche (React-App).
 	 */
 	public function __construct(
 		private readonly Berechtigungen $rechte,
@@ -164,6 +165,7 @@ final class ReisenSeite {
 		private readonly Anzeige $anzeige,
 		private readonly Uebersicht $uebersicht,
 		private readonly Kennzahlen $kennzahlen,
+		private readonly App $app,
 	) {}
 
 	/**
@@ -207,6 +209,10 @@ final class ReisenSeite {
 		if ( 'toplevel_page_' . self::SLUG !== $hook_suffix && ! str_ends_with( $hook_suffix, '_page_' . self::SLUG_NEU ) ) {
 			return;
 		}
+		// Die neue Oberfläche bringt eigene Formulare mit.
+		if ( $this->app->aktiv() ) {
+			return;
+		}
 
 		wp_enqueue_script(
 			'hbaes-rk-reisen',
@@ -238,6 +244,11 @@ final class ReisenSeite {
 		$pos_id   = isset( $_GET['pos'] ) ? absint( $_GET['pos'] ) : 0;
 		// phpcs:enable
 
+		// Neue Oberfläche: die App liest Ansicht (aktion) und Reise selbst aus der URL.
+		if ( $this->app->ausgeben( 'dashboard' ) ) {
+			return;
+		}
+
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
 
@@ -263,6 +274,9 @@ final class ReisenSeite {
 	 */
 	public function seite_meine(): void {
 		$this->darf_erfassen_oder_sterben();
+		if ( $this->app->ausgeben( 'meine' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -375,6 +389,9 @@ final class ReisenSeite {
 	 */
 	public function seite_neu(): void {
 		$this->darf_erfassen_oder_sterben();
+		if ( $this->app->ausgeben( 'neu' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -387,6 +404,9 @@ final class ReisenSeite {
 	 */
 	public function seite_genehmigen(): void {
 		$this->darf_oder_sterben( Rollen::CAP_GENEHMIGEN );
+		if ( $this->app->ausgeben( 'genehmigen' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();
@@ -444,6 +464,9 @@ final class ReisenSeite {
 	 */
 	public function seite_erstatten(): void {
 		$this->darf_oder_sterben( Rollen::CAP_ERSTATTEN );
+		if ( $this->app->ausgeben( 'erstatten' ) ) {
+			return;
+		}
 
 		echo '<div class="wrap">';
 		$this->meldungen_ausgeben();

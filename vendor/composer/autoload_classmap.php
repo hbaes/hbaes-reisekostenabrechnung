@@ -8,6 +8,7 @@ $baseDir = dirname($vendorDir);
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
     'Hbaes\\Reisekosten\\Admin\\Admin' => $baseDir . '/src/Admin/Admin.php',
+    'Hbaes\\Reisekosten\\Admin\\App' => $baseDir . '/src/Admin/App.php',
     'Hbaes\\Reisekosten\\Admin\\Einstellungen' => $baseDir . '/src/Admin/Einstellungen.php',
     'Hbaes\\Reisekosten\\Admin\\MandantenSeite' => $baseDir . '/src/Admin/MandantenSeite.php',
     'Hbaes\\Reisekosten\\Admin\\PapierkorbSeite' => $baseDir . '/src/Admin/PapierkorbSeite.php',
@@ -59,6 +60,7 @@ return array(
     'Hbaes\\Reisekosten\\Reisen\\Berechnung' => $baseDir . '/src/Reisen/Berechnung.php',
     'Hbaes\\Reisekosten\\Reisen\\Fehler' => $baseDir . '/src/Reisen/Fehler.php',
     'Hbaes\\Reisekosten\\Reisen\\Kennzahlen' => $baseDir . '/src/Reisen/Kennzahlen.php',
+    'Hbaes\\Reisekosten\\Rest\\AppApi' => $baseDir . '/src/Rest/AppApi.php',
     'Hbaes\\Reisekosten\\Rest\\RestApi' => $baseDir . '/src/Rest/RestApi.php',
     'Hbaes\\Reisekosten\\Reisen\\Papierkorb' => $baseDir . '/src/Reisen/Papierkorb.php',
     'Hbaes\\Reisekosten\\Reisen\\PositionService' => $baseDir . '/src/Reisen/PositionService.php',

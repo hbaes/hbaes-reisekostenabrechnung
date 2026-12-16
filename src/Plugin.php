@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten;
 
 use Hbaes\Reisekosten\Admin\Admin;
+use Hbaes\Reisekosten\Admin\App;
 use Hbaes\Reisekosten\Frontend\Bloecke;
 use Hbaes\Reisekosten\Infrastruktur\Ereignisse;
 use Hbaes\Reisekosten\Installation\Deinstallation;
@@ -21,6 +22,7 @@ use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Reisen\Benachrichtigungen;
 use Hbaes\Reisekosten\Reisen\ReiseService;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Rest\AppApi;
 use Hbaes\Reisekosten\Rest\RestApi;
 use wpdb;
 
@@ -153,9 +155,11 @@ final class Plugin {
 
 		// REST-API für die Detailseite ohne Neuladen (Backend und Blöcke).
 		$this->holen( RestApi::class )->registrieren();
+		$this->holen( AppApi::class )->registrieren();
 
 		if ( is_admin() ) {
 			$this->holen( Admin::class )->registrieren();
+			$this->holen( App::class )->registrieren();
 		}
 	}
 

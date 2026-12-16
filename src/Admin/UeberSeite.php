@@ -150,7 +150,9 @@ final class UeberSeite {
 				'icon'   => 'update',
 				'titel'  => __( 'Bedienung', 'hbaes-reisekostenabrechnung' ),
 				'punkte' => array(
+					__( 'Neue Oberfläche: Arbeitsbereich als App, Ansichten wechseln ohne Neuladen', 'hbaes-reisekostenabrechnung' ),
 					__( 'Detailseite ohne Neuladen: Positionen in der Karte bearbeiten, Belege per Drag & Drop', 'hbaes-reisekostenabrechnung' ),
+					__( 'Klassische Ansicht jederzeit per Link oder je Mandant in den Einstellungen', 'hbaes-reisekostenabrechnung' ),
 					__( 'Filter über allen Listen, Tabellen auf dem Handy als Karten', 'hbaes-reisekostenabrechnung' ),
 				),
 			),

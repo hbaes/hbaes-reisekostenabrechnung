@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.9.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.0.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -246,6 +246,25 @@ Antwort bei Erfolg (HTTP 200):
 `reise` ist `null`, wenn der Benutzer die Reise nach der Aktion nicht mehr sehen darf. Fehler kommen im üblichen
 WordPress-Format (`code`, `message`, `data.status`) mit den [Fehlercodes](#fehlercodes): `rk_zugriff` → 403,
 `rk_nicht_gefunden` → 404, `rk_konflikt` → 409, `rk_datenbank` → 500, alle anderen → 400.
+
+### Endpunkte der neuen Oberfläche (ab 3.0.0)
+
+`Rest\AppApi`, gleiche Anmeldung und dasselbe Grundrecht. Gelesen wird immer im **aktiven Mandanten** des Benutzers
+(wie die klassischen Seiten); eine einzelne Reise im Mandanten der Reise. Lesemethoden prüfen das Recht der Ansicht selbst.
+
+| Methode | Route | Parameter / Felder | Antwort |
+|---|---|---|---|
+| GET | `/kontext` | – | aktiver Mandant, Rechte (`erfassen`, `genehmigen`, `erstatten`, `uebersicht`, `archivieren`, `archiv_oeffnen`), Überschriften je Ansicht, Wertelisten (Status, Erstattungswege, Verkehrsmittel), Einträge je Seite |
+| GET | `/reisen` | `ansicht` = `meine` \| `genehmigen` \| `erstatten` \| `uebersicht` \| `archiv`; `reiter` (`erledigt` bzw. `erstattet`); bei Übersicht/Archiv `status`, `jahr`, `antragsteller`, `seite` | `reisen[]`, `anzahl`, `summe`; Arbeitslisten zusätzlich `offen`, Übersicht/Archiv `seite`, `seiten`, `filter`, `optionen`, `csv`; Archiv `abschluss` (Kandidaten, Archivjahre, Rechte). Ohne Recht der Ansicht 403 |
+| POST | `/reisen` | Kopffelder wie `hbaes_rk_reise_speichern` (`zweck`, `reiseziel`, `mitreisende`, `beginn`, `ende`, `bemerkung`) | 201, `{ meldung, id, reise }` (`ReiseService::anlegen()` im aktiven Mandanten) |
+| PUT, PATCH | `/reisen/<id>` | Kopffelder | `ReiseService::aktualisieren()` |
+| DELETE | `/reisen/<id>` | – | `ReiseService::loeschen()` (Papierkorb), `reise` = `null` |
+| GET | `/reisen/<id>/detail` | – | alles für die Detailseite: Kopfdaten, Summen, erlaubte Aktionen (`darf_wechseln()`), Hinweise, Positionen je Kostenart, Belege mit Download-Link, PDF-Link, Formularwerte (Zeitraum, km-Sätze, Spesenarten, Schalter). Ohne `darf_ansehen()` 404 |
+| GET | `/dashboard` | `jahr` | Kacheln, Erstattungen je Monat, Kostenarten, letzte Statuswechsel (`Kennzahlen`) |
+| POST | `/archiv/<jahr>` | – | `Archiv::archivieren()`, `{ meldung, anzahl }` |
+| DELETE | `/archiv/<jahr>` | – | `Archiv::archiv_oeffnen()` |
+
+Links mit Nonce (PDF, Belege, CSV) kommen nicht HTML-kodiert (`&` statt `&amp;`).
 
 ## Downloads
 

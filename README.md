@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.9.0 |
+| Version | 3.0.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -18,6 +18,13 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 ## Funktionen
 
+- **Neue Oberfläche (ab 3.0.0):** Der Arbeitsbereich unter *Reisekosten* (Dashboard, Meine Reisen, Neue Reise,
+  Detailseite, Zu genehmigen, Zu erstatten, Übersicht und Archiv) ist eine App auf Basis von React aus WordPress
+  (`wp.element`, `wp.components`, ohne Build-Schritt). Wechsel zwischen den Ansichten ohne Neuladen, Menü, Adressen,
+  Zurück-Taste und Links aus E-Mails funktionieren wie gewohnt. Daten über die REST-API `hbaes-reisekosten/v1` mit
+  denselben Rechten, Prüfungen und Protokolleinträgen. Die klassischen Seiten bleiben: ohne JavaScript, per Link
+  „Klassische Ansicht“ (je Benutzer gemerkt) oder für den ganzen Mandanten über den Schalter *Einstellungen → Neue
+  Oberfläche*. Einstellungen, Mandanten, Protokoll, Papierkorb, Über und die Blöcke im Frontend bleiben klassisch
 - **Bedienung ohne Neuladen:** Auf der Detailseite einer Reise (Backend und Blöcke) werden Positionen in ihrer Karte
   angelegt, bearbeitet und gelöscht, gestellte Mahlzeiten gespeichert, Belege per Drag & Drop mit Fortschrittsanzeige
   hochgeladen und Statuswechsel (Einreichen, Zurückziehen, Genehmigen, Ablehnen, Erstatten) ausgeführt, ohne dass die
@@ -60,7 +67,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 - **Erstatten:** *Reisekosten → Zu erstatten* listet die genehmigten Reisen mit Gesamtsumme. Nach der Auszahlung markiert
   man sie als erstattet. Der Reiter *Erstattet* zeigt die abgeschlossenen Reisen
 - **Übersicht:** *Reisekosten → Übersicht* zeigt alle Reisen, die man einsehen darf, mit Status und Summe. Filter nach Status,
-  Jahr (Reisebeginn) und Antragsteller, Gesamtsumme der Treffer, 50 Einträge je Seite
+  Jahr (Reisebeginn) und Antragsteller, Gesamtsumme der Treffer, Einträge je Seite unter *Ansicht anpassen*
 - **CSV-Export:** Der Button *CSV exportieren* in Übersicht und Archiv lädt alle Treffer der aktuellen Filter herunter
   (für deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma; Beträge getrennt nach Fahrtkosten, Verpflegung, Übernachtung und Spesen).
   Freitext, der mit `= + - @` beginnt, bekommt ein `'` vorangestellt (Schutz vor CSV-Injection). Jeder Export wird protokolliert
@@ -212,6 +219,18 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 3.0.0
+- **Neue Oberfläche** (Modernes Backend, Etappe 4): Dashboard, Meine Reisen, Neue Reise, Detailseite, Zu genehmigen, Zu
+  erstatten, Übersicht und Archiv als React-App ohne Build-Schritt (Komponenten aus WordPress). Ansichten wechseln ohne
+  Neuladen, Adressen bleiben dieselben (Lesezeichen, E-Mail-Links, Zurück-Taste), das Menü wird mitmarkiert
+- Detailseite der App: Kopfdaten bearbeiten, Positionen in der Karte anlegen, ändern und löschen, Mahlzeiten, Belege per
+  Drag & Drop, Statuswechsel mit Rückfrage; Meldungen erscheinen erst, wenn die neuen Beträge angezeigt werden
+- Übersicht und Archiv mit Filtern, Blättern und CSV-Export, Jahresabschluss und Wieder öffnen aus der App
+- REST-API erweitert (`Rest\AppApi`): Kontext, Listen, Detail, Reise anlegen/ändern/löschen, Dashboard, Jahresabschluss
+- Klassische Seiten bleiben als Rückfall: ohne JavaScript, per Link „Klassische Ansicht“ (je Benutzer) oder je Mandant
+  über *Einstellungen → Neue Oberfläche*
+- Test `tests/test_app.php`; Testbenutzer der übrigen Tests sehen die klassischen Seiten
 
 ### 2.9.0
 - Blättern in allen Tabellen: Anzahl je Seite pro Benutzer unter *Ansicht anpassen* (Standard 20). Protokoll seitenweise
