@@ -31,11 +31,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			'hbaes-rk-protokoll',
 			array(
 				'stufe'   => array(
-					'alle'  => __( 'Alle Stufen', 'hbaes-reisekostenabrechnung' ),
+					'alle'  => __( 'Stufe: alle', 'hbaes-reisekostenabrechnung' ),
 					'werte' => $stufen,
 				),
 				'bereich' => array(
-					'alle'  => __( 'Alle Bereiche', 'hbaes-reisekostenabrechnung' ),
+					'alle'  => __( 'Bereich: alle', 'hbaes-reisekostenabrechnung' ),
 					'werte' => array_combine( $bereiche, $bereiche ),
 				),
 			)

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T12:36:26+00:00\n"
+"POT-Creation-Date: 2026-12-16T12:43:59+00:00\n"
 "Project-Id-Version: Reisekostenabrechnung 2.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
@@ -758,7 +758,7 @@ msgstr ""
 
 #: src/Admin/TabellenFilter.php:59
 #: templates/admin/uebersicht/filterformular.php:23
-msgid "Alle Status"
+msgid "Status: alle"
 msgstr ""
 
 #: src/Admin/Uebersicht.php:145
@@ -1781,7 +1781,7 @@ msgid "Nach Rolle filtern"
 msgstr ""
 
 #: templates/admin/mandanten-seite/bearbeiten.php:87
-msgid "Alle Benutzer"
+msgid "Rolle: alle"
 msgstr ""
 
 #: templates/admin/mandanten-seite/bearbeiten.php:88
@@ -1805,7 +1805,7 @@ msgid "Nach Gruppe filtern"
 msgstr ""
 
 #: templates/admin/mandanten-seite/bearbeiten.php:100
-msgid "Alle Gruppen"
+msgid "Gruppe: alle"
 msgstr ""
 
 #. translators: 1: sichtbare Benutzer, 2: alle Benutzer. Marker werden per JavaScript ersetzt.
@@ -2094,11 +2094,11 @@ msgid "Die neuesten %d Einträge."
 msgstr ""
 
 #: templates/admin/protokoll/seite-ausgeben.php:34
-msgid "Alle Stufen"
+msgid "Stufe: alle"
 msgstr ""
 
 #: templates/admin/protokoll/seite-ausgeben.php:38
-msgid "Alle Bereiche"
+msgid "Bereich: alle"
 msgstr ""
 
 #: templates/admin/protokoll/seite-ausgeben.php:48
@@ -2588,11 +2588,11 @@ msgid "Keine Reisen gefunden."
 msgstr ""
 
 #: templates/admin/uebersicht/filterformular.php:31
-msgid "Alle Jahre"
+msgid "Jahr: alle"
 msgstr ""
 
 #: templates/admin/uebersicht/filterformular.php:39
-msgid "Alle Antragsteller"
+msgid "Antragsteller: alle"
 msgstr ""
 
 #: templates/admin/uebersicht/filterformular.php:45

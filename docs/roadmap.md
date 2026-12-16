@@ -243,7 +243,7 @@ Stand: Version 2.6.0.
 - [ ] Modernes Backend: Etappe 2 Dashboard, Etappe 3 Bedienung ohne Neuladen (REST-API), Etappe 4 React-App (offen)
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
 - [ ] Füge eine Seite Über in Backend hinzu, daten aus ReadMe.md zusammengefasste Leistungsübersicht
-- [ ] 
+  
 
   
 

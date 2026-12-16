@@ -56,7 +56,7 @@ trait TabellenFilter {
 	 */
 	protected function status_auswahl(): array {
 		return array(
-			'alle'  => __( 'Alle Status', 'hbaes-reisekostenabrechnung' ),
+			'alle'  => __( 'Status: alle', 'hbaes-reisekostenabrechnung' ),
 			'werte' => Status::bezeichnungen(),
 		);
 	}

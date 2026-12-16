@@ -84,7 +84,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<input type="search" id="hbaes-rk-filter-text" class="regular-text" data-filter="text" placeholder="<?php esc_attr_e( 'Name oder Login suchen …', 'hbaes-reisekostenabrechnung' ); ?>">
 			<label class="screen-reader-text" for="hbaes-rk-filter-rolle"><?php esc_html_e( 'Nach Rolle filtern', 'hbaes-reisekostenabrechnung' ); ?></label>
 			<select id="hbaes-rk-filter-rolle" data-filter="rolle">
-				<option value=""><?php esc_html_e( 'Alle Benutzer', 'hbaes-reisekostenabrechnung' ); ?></option>
+				<option value=""><?php esc_html_e( 'Rolle: alle', 'hbaes-reisekostenabrechnung' ); ?></option>
 				<option value="_mit"><?php esc_html_e( 'mit Rolle in diesem Mandanten', 'hbaes-reisekostenabrechnung' ); ?></option>
 				<option value="_ohne"><?php esc_html_e( 'ohne Rolle in diesem Mandanten', 'hbaes-reisekostenabrechnung' ); ?></option>
 				<option value="_mapping"><?php esc_html_e( 'Rolle vom Mapping vergeben', 'hbaes-reisekostenabrechnung' ); ?></option>
@@ -97,7 +97,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php if ( ! empty( $mapping_gruppen ) ) : ?>
 				<label class="screen-reader-text" for="hbaes-rk-filter-gruppe"><?php esc_html_e( 'Nach Gruppe filtern', 'hbaes-reisekostenabrechnung' ); ?></label>
 				<select id="hbaes-rk-filter-gruppe" data-filter="gruppe">
-					<option value=""><?php esc_html_e( 'Alle Gruppen', 'hbaes-reisekostenabrechnung' ); ?></option>
+					<option value=""><?php esc_html_e( 'Gruppe: alle', 'hbaes-reisekostenabrechnung' ); ?></option>
 					<?php foreach ( $mapping_gruppen as $gruppe_name ) : ?>
 						<option value="<?php echo esc_attr( $gruppe_name ); ?>"><?php echo esc_html( $gruppe_name ); ?></option>
 					<?php endforeach; ?>
