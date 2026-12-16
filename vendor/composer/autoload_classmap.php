@@ -57,6 +57,7 @@ return array(
     'Hbaes\\Reisekosten\\Reisen\\Berechnung' => $baseDir . '/src/Reisen/Berechnung.php',
     'Hbaes\\Reisekosten\\Reisen\\Fehler' => $baseDir . '/src/Reisen/Fehler.php',
     'Hbaes\\Reisekosten\\Reisen\\Kennzahlen' => $baseDir . '/src/Reisen/Kennzahlen.php',
+    'Hbaes\\Reisekosten\\Rest\\RestApi' => $baseDir . '/src/Rest/RestApi.php',
     'Hbaes\\Reisekosten\\Reisen\\Papierkorb' => $baseDir . '/src/Reisen/Papierkorb.php',
     'Hbaes\\Reisekosten\\Reisen\\PositionService' => $baseDir . '/src/Reisen/PositionService.php',
     'Hbaes\\Reisekosten\\Reisen\\ReiseRepository' => $baseDir . '/src/Reisen/ReiseRepository.php',

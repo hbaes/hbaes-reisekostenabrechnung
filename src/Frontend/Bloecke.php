@@ -12,6 +12,7 @@ use Hbaes\Reisekosten\Admin\Admin;
 use Hbaes\Reisekosten\Admin\ReisenSeite;
 use Hbaes\Reisekosten\Mandanten\Kontext;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Rest\RestApi;
 use WP_Post;
 
 // Direkten Aufruf der Datei verhindern.
@@ -214,6 +215,7 @@ final class Bloecke {
 			} else {
 				wp_enqueue_script( 'hbaes-rk-reisen' );
 				wp_enqueue_script( 'hbaes-rk-tabellenfilter' );
+				RestApi::skript_einbinden();
 				$this->seite->frontend_ausgeben( $start, $this->basis(), $mandant );
 			}
 		}

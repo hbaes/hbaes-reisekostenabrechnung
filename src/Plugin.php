@@ -21,6 +21,7 @@ use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Reisen\Benachrichtigungen;
 use Hbaes\Reisekosten\Reisen\ReiseService;
 use Hbaes\Reisekosten\Reisen\Saetze;
+use Hbaes\Reisekosten\Rest\RestApi;
 use wpdb;
 
 // Direkten Aufruf der Datei verhindern.
@@ -149,6 +150,9 @@ final class Plugin {
 
 		// Gutenberg-Blöcke „Erfassung“ und „Meine Reisen“ (Frontend, Formulare laufen über admin-post.php).
 		$this->holen( Bloecke::class )->registrieren();
+
+		// REST-API für die Detailseite ohne Neuladen (Backend und Blöcke).
+		$this->holen( RestApi::class )->registrieren();
 
 		if ( is_admin() ) {
 			$this->holen( Admin::class )->registrieren();

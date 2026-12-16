@@ -241,6 +241,15 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   Arbeitslisten wie die Menüzähler mit `listen_ausschluss()`, Aktivitäten aus dem Protokoll Bereich `status` mit
   `darf_ansehen()` je Reise). Diagramme als SVG in der Vorlage, Farben der Kostenarten über `hbaes-rk-serie--<art>`
   (Palette in `reisekosten.css`). Test: `tests/test_dashboard.php`
+- **Ohne Neuladen** (ab 2.8.0): REST-API `Rest\RestApi` (`hbaes-reisekosten/v1`, Routen unter `/reisen/<id>/…` für Status,
+  Positionen, Mahlzeiten, Belege) ruft wie `ReisenAktionen` nur die Dienste auf, keine Fachlogik; Fehlercodes → HTTP-Status
+  in `RestApi::HTTP_STATUS`. `admin/js/ohne-neuladen.js` fängt Formulare innerhalb von `.hbaes-rk-detail` ab (Route über das
+  versteckte Feld `action`), schickt sie ohne `_wpnonce` (WordPress zieht das Feld dem Header `X-WP-Nonce` vor) und lädt danach
+  dieselbe Seite im Hintergrund, um nur `.hbaes-rk-detail` zu ersetzen. Neue Formulare der Detailseite brauchen deshalb einen
+  Eintrag in `route()` im Skript und eine Route in `RestApi`, sonst laufen sie normal über `admin-post.php`. Skripte, die
+  Formulare einrichten, müssen über `window.hbaesRkFormulare( wurzel )` erneut aufrufbar sein (`reisen.js`). Eingebunden über
+  `RestApi::skript_einbinden()` (Hauptseite im Backend, Blöcke). Erfolgsmeldungen von Statuswechseln in `Status::wechsel_meldung()`.
+  Test: `tests/test_rest.php`
 - `Admin\Uebersicht`: Seiten *Übersicht* (`hbaes-reisekosten-uebersicht`) und *Archiv* (`hbaes-reisekosten-archiv`) mit den
   GET-Filtern `status`, `jahr` (Reisebeginn), `antragsteller` und `paged` (im Block mit Präfix, siehe Blöcke). Der CSV-Link
   trägt den Mandanten (`mandant`), `csv_export()` prüft das Recht in diesem Mandanten. Daten über `ReiseRepository::suchen()` und

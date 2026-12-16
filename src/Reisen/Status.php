@@ -71,6 +71,28 @@ final class Status {
 	}
 
 	/**
+	 * Erfolgsmeldung nach einem Statuswechsel (Formular und REST-API).
+	 *
+	 * @param string $neu   Neuer Status.
+	 * @param string $zweck Reisezweck.
+	 * @return string
+	 */
+	public static function wechsel_meldung( string $neu, string $zweck ): string {
+		$texte = array(
+			self::EINGEREICHT => __( 'Reise eingereicht.', 'hbaes-reisekostenabrechnung' ),
+			self::ENTWURF     => __( 'Reise zurückgezogen – sie kann wieder bearbeitet werden.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			self::GENEHMIGT   => __( 'Reise „%s“ genehmigt.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			self::ABGELEHNT   => __( 'Reise „%s“ abgelehnt.', 'hbaes-reisekostenabrechnung' ),
+			/* translators: %s: Reisezweck. */
+			self::ERSTATTET   => __( 'Reise „%s“ als erstattet markiert.', 'hbaes-reisekostenabrechnung' ),
+		);
+
+		return sprintf( $texte[ $neu ] ?? __( 'Status geändert.', 'hbaes-reisekostenabrechnung' ), $zweck );
+	}
+
+	/**
 	 * Prüft, ob ein Status-Wert gültig ist.
 	 *
 	 * @param string $status Status-Wert.

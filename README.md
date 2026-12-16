@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.7.0 |
+| Version | 2.8.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -18,6 +18,12 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 ## Funktionen
 
+- **Bedienung ohne Neuladen:** Auf der Detailseite einer Reise (Backend und Blöcke) werden Positionen in ihrer Karte
+  angelegt, bearbeitet und gelöscht, gestellte Mahlzeiten gespeichert, Belege per Drag & Drop mit Fortschrittsanzeige
+  hochgeladen und Statuswechsel (Einreichen, Zurückziehen, Genehmigen, Ablehnen, Erstatten) ausgeführt, ohne dass die
+  Seite neu lädt; Summen, Status und Buttons werden sofort aktualisiert. Dahinter steht die REST-API
+  `hbaes-reisekosten/v1` mit denselben Rechten, Prüfungen und Protokolleinträgen wie die Formulare. Ohne JavaScript
+  funktioniert alles wie bisher
 - **Dashboard:** Startseite unter *Reisekosten* (Menüpunkt „Dashboard“) und Block „Reisekosten: Dashboard“. Kacheln für
   eigene Entwürfe und eingereichte Reisen, je nach Recht „Zu genehmigen“ und „Zu erstatten“ sowie die Erstattungen des
   Jahres; Balkendiagramm der Erstattungen je Monat (mit Tabellenansicht), Aufteilung nach Kostenart und die letzten
@@ -198,6 +204,15 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.8.0
+- Modernes Backend, Etappe 3: Detailseite ohne Neuladen (Backend und Blöcke). Positionen anlegen, in der Karte bearbeiten
+  und löschen, Mahlzeiten speichern, Belege per Drag & Drop mit Fortschritt hochladen und löschen, Statuswechsel
+- REST-API `hbaes-reisekosten/v1` (Klasse `Rest\RestApi`): ruft dieselben Dienste auf wie die Formulare, Fehler mit
+  passendem HTTP-Status; nach einer Aktion lädt `admin/js/ohne-neuladen.js` dieselbe Seite im Hintergrund und tauscht
+  nur den Bereich der Detailseite aus
+- Ohne JavaScript, bei abgelaufener Sitzung oder Netzwerkfehlern laufen die Formulare wie bisher über `admin-post.php`
+- Test `tests/test_rest.php`
 
 ### 2.7.0
 - Modernes Backend, Etappe 2: Dashboard als Startseite von *Reisekosten* mit Kacheln (eigene Entwürfe und eingereichte

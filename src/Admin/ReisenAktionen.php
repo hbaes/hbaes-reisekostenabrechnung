@@ -187,17 +187,7 @@ final class ReisenAktionen {
 			);
 		}
 
-		$texte = array(
-			Status::EINGEREICHT => __( 'Reise eingereicht.', 'hbaes-reisekostenabrechnung' ),
-			Status::ENTWURF     => __( 'Reise zurückgezogen – sie kann wieder bearbeitet werden.', 'hbaes-reisekostenabrechnung' ),
-			/* translators: %s: Reisezweck. */
-			Status::GENEHMIGT   => __( 'Reise „%s“ genehmigt.', 'hbaes-reisekostenabrechnung' ),
-			/* translators: %s: Reisezweck. */
-			Status::ABGELEHNT   => __( 'Reise „%s“ abgelehnt.', 'hbaes-reisekostenabrechnung' ),
-			/* translators: %s: Reisezweck. */
-			Status::ERSTATTET   => __( 'Reise „%s“ als erstattet markiert.', 'hbaes-reisekostenabrechnung' ),
-		);
-		$this->merken( 'success', sprintf( $texte[ $neu ] ?? __( 'Status geändert.', 'hbaes-reisekostenabrechnung' ), $zweck ) );
+		$this->merken( 'success', Status::wechsel_meldung( $neu, (string) $zweck ) );
 
 		if ( 'genehmigen' === $von ) {
 			$this->weiter( admin_url( 'admin.php?page=' . ReisenSeite::SLUG_GENEHMIGEN ) );

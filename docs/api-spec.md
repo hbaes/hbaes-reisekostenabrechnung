@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.7.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.8.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -9,23 +9,26 @@ Stand: Version 2.7.0, Schema-Version 14. Das Datenbankschema steht in [architect
 2. [Seiten im Backend (GET)](#seiten-im-backend-get)
 3. [Blöcke im Frontend](#blöcke-im-frontend)
 4. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
-5. [Downloads](#downloads)
-6. [Fehlercodes](#fehlercodes)
-7. [WordPress-Hooks](#wordpress-hooks)
-8. [Optionen](#optionen)
-9. [PHP-Dienste](#php-dienste)
-10. [Rechte (Capabilities)](#rechte-capabilities)
+5. [REST-API](#rest-api)
+6. [Downloads](#downloads)
+7. [Fehlercodes](#fehlercodes)
+8. [WordPress-Hooks](#wordpress-hooks)
+9. [Optionen](#optionen)
+10. [PHP-Dienste](#php-dienste)
+11. [Rechte (Capabilities)](#rechte-capabilities)
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Es gibt sechs dynamische Blöcke fürs
-Frontend, die Formulare laufen aber wie im Backend über `admin-post.php`:
+Das Plugin hat **keine AJAX-Endpunkte (`admin-ajax.php`) und keine Shortcodes**. Es gibt sieben dynamische Blöcke fürs
+Frontend, die Formulare laufen wie im Backend über `admin-post.php`. Ab 2.8.0 schickt `admin/js/ohne-neuladen.js` die
+Formulare der Detailseite stattdessen an die [REST-API](#rest-api) (ohne JavaScript bleibt es bei `admin-post.php`):
 
 | Art | Einstieg | Antwort |
 |---|---|---|
 | Seiten | `wp-admin/admin.php?page=hbaes-reisekosten…` (GET) | HTML |
-| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen`, `…/genehmigung`, `…/abrechnung`, `…/uebersicht` bzw. `…/archiv`, Parameter `rk_…` (GET) | HTML |
+| Blöcke | Seite mit `hbaes-reisekosten/erfassung`, `…/meine-reisen`, `…/genehmigung`, `…/abrechnung`, `…/uebersicht`, `…/archiv` bzw. `…/dashboard`, Parameter `rk_…` (GET) | HTML |
 | Schreibende Aktionen | `wp-admin/admin-post.php` (POST, `action=hbaes_rk_…`) | Redirect (302) zurück auf eine Seite |
+| REST-API | `wp-json/hbaes-reisekosten/v1/…` (Cookie-Anmeldung, Header `X-WP-Nonce`) | JSON |
 | Downloads | `wp-admin/admin-post.php` (GET mit Nonce) | Datei (PDF, Beleg, CSV) |
 | Erweiterung | Actions `hbaes_reisekosten_…` | – |
 | PHP | `Plugin::instanz()->holen( Klasse::class )` | Rückgabewert oder `WP_Error` |
@@ -200,6 +203,46 @@ Die Ansicht „Mandanten übernehmen“ ist `admin.php?page=hbaes-reisekosten-ma
 (GET); die Textliste kommt per POST mit Feld `liste` und Nonce `hbaes_rk_mandanten_liste`, weil sie für eine URL zu lang sein kann.
 Kennungen der Quellen: `azure` (Rollen `azure_…`), `rollen` (übrige Rollen ohne Administrator und Reisekosten-Rollen),
 `taxonomie:<Name>` (Taxonomien mit `show_ui`), `liste` sowie eigene Quellen.
+
+## REST-API
+
+Namespace `hbaes-reisekosten/v1` (ab 2.8.0, `Rest\RestApi`). Gedacht für die Detailseite ohne Neuladen, nicht als
+allgemeine Schnittstelle: Es gibt nur die Aktionen dieser Seite und das Lesen ihres Stands.
+
+- **Anmeldung:** Cookie der WordPress-Anmeldung plus REST-Nonce im Header `X-WP-Nonce` (`wp_create_nonce( 'wp_rest' )`,
+  das Skript bekommt sie in `window.hbaesRkRest`). **Kein** Feld `_wpnonce` mitschicken: WordPress zieht es dem Header vor.
+- **Grundrecht** (`permission_callback`): angemeldet und in irgendeinem Mandanten `hbaes_rk_erfassen`, sonst 401/403.
+- **Fachliche Rechte, Prüfung und Protokoll** wie bei den Formularen: die Endpunkte rufen dieselben Dienste auf.
+- **Eingaben** wie die Formularfelder (siehe [Aktionen über admin-post.php](#aktionen-über-admin-postphp)), als
+  Formulardaten (`multipart/form-data` oder `application/x-www-form-urlencoded`) oder JSON.
+
+| Methode | Route | Felder | Dienst |
+|---|---|---|---|
+| GET | `/reisen/<id>` | – | Stand der Reise (nur mit `darf_ansehen()`, sonst 404) |
+| POST | `/reisen/<id>/status` | `neu`, `grund`, `erstattet_auf`, `erstattung_bemerkung` | `ReiseService::status_wechseln()` |
+| POST | `/reisen/<id>/positionen/<typ>` | Felder je Typ | `PositionService::position_speichern()` (neu) |
+| POST, PUT, PATCH | `/reisen/<id>/positionen/<typ>/<pos>` | Felder je Typ | `PositionService::position_speichern()` (ändern) |
+| DELETE | `/reisen/<id>/positionen/<typ>/<pos>` | – | `PositionService::position_loeschen()` |
+| POST, PUT, PATCH | `/reisen/<id>/mahlzeiten` | `mahlzeiten[<YYYY-MM-DD>][fruehstueck\|mittagessen\|abendessen]=1` | `PositionService::mahlzeiten_speichern()` |
+| POST | `/reisen/<id>/belege` | Datei `beleg` (`multipart/form-data`), `beschreibung` | `BelegService::hochladen()` |
+| DELETE | `/reisen/<id>/belege/<beleg>` | – | `BelegService::loeschen()` |
+
+Antwort bei Erfolg (HTTP 200):
+
+```json
+{
+  "meldung": "Position gespeichert.",
+  "reise": {
+    "id": 12, "mandant": 1, "zweck": "Lehrgang", "status": "entwurf", "status_text": "Entwurf",
+    "archiviert": false, "bearbeitbar": true, "belege": 2,
+    "summen": { "fahrtkosten": 30, "verpflegung": 28, "uebernachtungen": 0, "spesen": 20, "gesamt": 78 }
+  }
+}
+```
+
+`reise` ist `null`, wenn der Benutzer die Reise nach der Aktion nicht mehr sehen darf. Fehler kommen im üblichen
+WordPress-Format (`code`, `message`, `data.status`) mit den [Fehlercodes](#fehlercodes): `rk_zugriff` → 403,
+`rk_nicht_gefunden` → 404, `rk_konflikt` → 409, `rk_datenbank` → 500, alle anderen → 400.
 
 ## Downloads
 

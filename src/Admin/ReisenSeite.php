@@ -15,6 +15,7 @@ use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Berechnung;
 use Hbaes\Reisekosten\Reisen\Fehler;
 use Hbaes\Reisekosten\Reisen\Kennzahlen;
+use Hbaes\Reisekosten\Rest\RestApi;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Reisen\Spesenarten;
@@ -217,6 +218,11 @@ final class ReisenSeite {
 				'strategy'  => 'defer',
 			)
 		);
+
+		// Detailseite ohne Neuladen (nur die Hauptseite: Detail-, Bearbeiten- und Positionsansicht).
+		if ( 'toplevel_page_' . self::SLUG === $hook_suffix ) {
+			RestApi::skript_einbinden();
+		}
 	}
 
 	/**
@@ -666,7 +672,10 @@ final class ReisenSeite {
 		$zeige_verpflegung     = $this->saetze->verpflegung_abrechnen( $mandant ) || $summen['verpflegung'] > 0;
 		$zeige_uebernachtungen = $this->saetze->uebernachtungen_abrechnen( $mandant ) || $summen['uebernachtungen'] > 0;
 
+		// Bereich, den ohne-neuladen.js nach einer Aktion durch den neuen Stand derselben Seite ersetzt.
+		printf( '<div class="hbaes-rk-detail" data-reise="%d">', (int) $id );
 		$this->vorlage( 'reisen-seite/detail', get_defined_vars() );
+		echo '</div>';
 	}
 
 	/**

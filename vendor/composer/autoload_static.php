@@ -77,6 +77,7 @@ class ComposerStaticInit83a7ddb145571a29e4f0ac0d9b5a8157
         'Hbaes\\Reisekosten\\Reisen\\Berechnung' => __DIR__ . '/../..' . '/src/Reisen/Berechnung.php',
         'Hbaes\\Reisekosten\\Reisen\\Fehler' => __DIR__ . '/../..' . '/src/Reisen/Fehler.php',
         'Hbaes\\Reisekosten\\Reisen\\Kennzahlen' => __DIR__ . '/../..' . '/src/Reisen/Kennzahlen.php',
+        'Hbaes\\Reisekosten\\Rest\\RestApi' => __DIR__ . '/../..' . '/src/Rest/RestApi.php',
         'Hbaes\\Reisekosten\\Reisen\\Papierkorb' => __DIR__ . '/../..' . '/src/Reisen/Papierkorb.php',
         'Hbaes\\Reisekosten\\Reisen\\PositionService' => __DIR__ . '/../..' . '/src/Reisen/PositionService.php',
         'Hbaes\\Reisekosten\\Reisen\\ReiseRepository' => __DIR__ . '/../..' . '/src/Reisen/ReiseRepository.php',
