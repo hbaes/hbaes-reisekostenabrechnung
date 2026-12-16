@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.4.0 |
+| Version | 2.4.1 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -81,7 +81,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Detailansicht (für Genehmiger, Abrechnung und Reisekosten-Admins). „Reisekosten: Archiv“ zeigt mit denselben Rechten
   Jahresabschluss (Abrechnung und Reisekosten-Admin), archivierte Jahre mit „Wieder öffnen“ (Reisekosten-Admin) und die
   archivierten Reisen. Ohne Anmeldung zeigt der Block einen Anmelde-Link, ohne das nötige Recht einen
-  Hinweis. Mandant je Block wählbar. Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
+  Hinweis. Alle Blöcke stehen im Inserter unter „Reisekosten“, Mandant je Block wählbar. Seiten mit den Blöcken werden nicht gecacht. Je Seite ein Block
 - **Backup:** Je Mandant unter `<Backup-Ordner>/m<ID>/<Zeitstempel>/`. Beim Deinstallieren werden alle Mandanten
   gesichert und bei einer Neuinstallation je Mandant wiederhergestellt (nur in Mandanten ohne Reisen). Unter *Mandanten*
   lassen sich Backups einzelner Mandanten auch von Hand erstellen und einspielen. Backups älter als 30 Tage werden
@@ -187,6 +187,9 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.4.1
+- Eigene Block-Kategorie „Reisekosten“: alle sechs Blöcke stehen im Block-Inserter gemeinsam in dieser Gruppe
 
 ### 2.4.0
 - Gutenberg-Block „Reisekosten: Archiv“ mit Mandantenauswahl: Jahresabschluss, archivierte Jahre mit „Wieder öffnen“ und

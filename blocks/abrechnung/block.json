@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "hbaes-reisekosten/abrechnung",
 	"title": "Reisekosten: Abrechnung",
-	"category": "widgets",
+	"category": "hbaes-reisekosten",
 	"icon": "money-alt",
 	"description": "Genehmigte Reisen anderer mit Zahlungsweg als erstattet markieren (Reiter Offen/Erstattet). Nur für angemeldete Benutzer mit dem Recht „Reisen erstatten“ im gewählten Mandanten.",
 	"keywords": [ "Reise", "Reisekosten", "Erstatten", "Abrechnung", "Auszahlung" ],

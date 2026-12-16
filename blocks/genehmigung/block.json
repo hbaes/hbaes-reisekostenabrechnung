@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "hbaes-reisekosten/genehmigung",
 	"title": "Reisekosten: Genehmigung",
-	"category": "widgets",
+	"category": "hbaes-reisekosten",
 	"icon": "yes-alt",
 	"description": "Eingereichte Reisen anderer prüfen, genehmigen oder mit Begründung ablehnen (Reiter Offen/Erledigt). Nur für angemeldete Benutzer mit dem Recht „Reisen genehmigen“ im gewählten Mandanten.",
 	"keywords": [ "Reise", "Reisekosten", "Genehmigen", "Freigabe" ],

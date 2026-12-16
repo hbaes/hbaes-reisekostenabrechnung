@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.4.0.
+Stand: Version 2.4.1.
 
 ## Erledigt
 
@@ -184,6 +184,10 @@ Stand: Version 2.4.0.
 - [x] Archivierte Reisen mit Filtern, CSV-Export und Detailansicht
 - [x] Test `tests/test_bloecke.php` erweitert (eigener Test-Mandant)
 
+### 2.4.1 – Block-Kategorie
+
+- [x] Alle Blöcke in der eigenen Kategorie „Reisekosten“ im Block-Inserter
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -215,7 +219,6 @@ Stand: Version 2.4.0.
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
 - [ ] Mandanten können aus allen Taxometrien, Listen, ... kommen (manuelles/automatisches Mapping, ..), oder manuell angelegt sein.
 - [ ] Modernes Backend
-- [ ] Gruppiere Gutenberg Blöcke unter "Reisekosten"
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
 
   

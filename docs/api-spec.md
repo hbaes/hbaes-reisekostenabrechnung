@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.4.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.4.1, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -87,7 +87,7 @@ URLs im Code immer über `ReisenSeite::url( array( 'aktion' => 'ansehen', 'reise
 | `hbaes-reisekosten/uebersicht` („Reisekosten: Übersicht“, ab 2.3.0) | Übersicht aller sichtbaren Reisen mit Filtern | angemeldet und `hbaes_rk_genehmigen`, `hbaes_rk_erstatten` oder `hbaes_rk_verwalten` |
 | `hbaes-reisekosten/archiv` („Reisekosten: Archiv“, ab 2.4.0) | Jahresabschluss, archivierte Jahre, archivierte Reisen mit Filtern | wie „Übersicht“ (Jahresabschluss: `darf_archivieren()`, Wieder öffnen: `darf_archiv_oeffnen()`) |
 
-Alle sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
+Alle stehen im Inserter in der Kategorie „Reisekosten“ (`hbaes-reisekosten`, ab 2.4.1) und sind dynamisch (`supports.multiple = false`) mit dem Attribut `mandant` (Zahl, `0` = aktiver Mandant des Besuchers;
 Auswahl im Editor in der Seitenleiste). Das Recht wird in diesem Mandanten geprüft, neue Reisen landen dort. Nicht angemeldet: Hinweis mit Link auf
 `wp_login_url()` (zurück auf dieselbe Ansicht); ohne Recht: Hinweis „Keine Berechtigung“. In „Erfassung“ und „Meine Reisen“ sind
 nur **eigene** Reisen sichtbar, auch für Genehmiger und Admins. „Genehmigung“ und „Abrechnung“ zeigen nur ihre Liste und

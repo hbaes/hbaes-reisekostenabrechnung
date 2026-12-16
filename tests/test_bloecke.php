@@ -59,6 +59,16 @@ $t( 'Beide Blöcke registriert, dynamisch', null !== $erfassung && null !== $mei
 $t( 'Skripte und Stil registriert', wp_script_is( 'hbaes-rk-bloecke', 'registered' ) && wp_script_is( 'hbaes-rk-reisen', 'registered' ) && wp_style_is( 'hbaes-rk-frontend', 'registered' ) );
 $t( 'Editor-Skript und Frontend-Skript am Block', in_array( 'hbaes-rk-bloecke', (array) $erfassung->editor_script_handles, true ) && in_array( 'hbaes-rk-reisen', (array) $meine->view_script_handles, true ) );
 
+$kategorien = apply_filters( 'block_categories_all', array(), null );
+$alle_in_kategorie = true;
+foreach ( array( 'erfassung', 'meine-reisen', 'genehmigung', 'abrechnung', 'uebersicht', 'archiv' ) as $kurz ) {
+	$typ               = $registry->get_registered( 'hbaes-reisekosten/' . $kurz );
+	$alle_in_kategorie = $alle_in_kategorie && null !== $typ && 'hbaes-reisekosten' === $typ->category;
+}
+$t( 'Kategorie „Reisekosten“ registriert (einmal)', 1 === count( array_keys( array_column( $kategorien, 'slug' ), 'hbaes-reisekosten', true ) ) && in_array( 'Reisekosten', array_column( $kategorien, 'title' ), true ) );
+$t( 'Alle sechs Blöcke in der Kategorie „Reisekosten“', $alle_in_kategorie );
+$t( 'Kategorie wird nicht doppelt angehängt', 1 === count( array_keys( array_column( apply_filters( 'block_categories_all', $kategorien, null ), 'slug' ), 'hbaes-reisekosten', true ) ) );
+
 // 2. Umleitung: Backend-Ziel → Frontend.
 $seite = 'https://beispiel.invalid/reisen/';
 $t(

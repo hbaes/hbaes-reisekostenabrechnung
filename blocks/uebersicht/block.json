@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "hbaes-reisekosten/uebersicht",
 	"title": "Reisekosten: Übersicht",
-	"category": "widgets",
+	"category": "hbaes-reisekosten",
 	"icon": "list-view",
 	"description": "Übersicht aller sichtbaren, nicht archivierten Reisen mit Filtern nach Status, Jahr und Antragsteller, Gesamtsumme, CSV-Export und Detailansicht. Nur für angemeldete Benutzer mit dem Recht „Reisen genehmigen“, „Reisen erstatten“ oder „Reisekosten verwalten“ im gewählten Mandanten.",
 	"keywords": [ "Reise", "Reisekosten", "Übersicht", "Auswertung", "Filter" ],

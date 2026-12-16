@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "hbaes-reisekosten/erfassung",
 	"title": "Reisekosten: Erfassung",
-	"category": "widgets",
+	"category": "hbaes-reisekosten",
 	"icon": "clipboard",
 	"description": "Neue Reise anlegen und vollständig erfassen: Fahrten, Übernachtungen, Spesen, Mahlzeiten, Belege und Einreichen. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“.",
 	"keywords": [ "Reise", "Reisekosten", "Spesen", "Abrechnung" ],

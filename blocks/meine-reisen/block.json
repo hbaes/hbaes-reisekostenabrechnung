@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "hbaes-reisekosten/meine-reisen",
 	"title": "Reisekosten: Meine Reisen",
-	"category": "widgets",
+	"category": "hbaes-reisekosten",
 	"icon": "list-view",
 	"description": "Liste der eigenen Reisen mit Status und Summe, Detailansicht und Bearbeitung im Frontend. Nur für angemeldete Benutzer mit dem Recht „Reisekosten erfassen“.",
 	"keywords": [ "Reise", "Reisekosten", "Übersicht" ],

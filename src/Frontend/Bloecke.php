@@ -42,6 +42,11 @@ final class Bloecke {
 	);
 
 	/**
+	 * Slug der Block-Kategorie „Reisekosten“ (in jeder block.json als "category").
+	 */
+	public const KATEGORIE = 'hbaes-reisekosten';
+
+	/**
 	 * Abhängigkeiten kommen über den Container.
 	 *
 	 * @param ReisenSeite       $seite     Ansichten der Reisen (Vorlagen wie im Backend) und Rechte je Block.
@@ -60,6 +65,27 @@ final class Bloecke {
 	public function registrieren(): void {
 		add_action( 'init', array( $this, 'bloecke_registrieren' ) );
 		add_action( 'template_redirect', array( $this, 'nicht_cachen' ) );
+		add_filter( 'block_categories_all', array( $this, 'kategorie_registrieren' ) );
+	}
+
+	/**
+	 * Eigene Kategorie „Reisekosten“ im Block-Inserter (einmalig, hinten angehängt).
+	 *
+	 * @param array<int, array<string, mixed>> $kategorien Registrierte Kategorien.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function kategorie_registrieren( array $kategorien ): array {
+		if ( in_array( self::KATEGORIE, array_column( $kategorien, 'slug' ), true ) ) {
+			return $kategorien;
+		}
+
+		$kategorien[] = array(
+			'slug'  => self::KATEGORIE,
+			'title' => __( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
+			'icon'  => null,
+		);
+
+		return $kategorien;
 	}
 
 	/**

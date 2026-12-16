@@ -189,7 +189,8 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   (`ReisenSeite::START_GENEHMIGEN`), `hbaes-reisekosten/abrechnung` (`START_ERSTATTEN`), `hbaes-reisekosten/uebersicht`
   (`START_UEBERSICHT`) und `hbaes-reisekosten/archiv` (`START_ARCHIV`). Das Recht je Block prüft `ReisenSeite::darf_block()`
   (Genehmigung/Abrechnung: `CAP_GENEHMIGEN` bzw. `CAP_ERSTATTEN` aus `LISTEN_BLOECKE`, Übersicht/Archiv: `darf_uebersicht()`,
-  sonst `CAP_ERFASSEN`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
+  sonst `CAP_ERFASSEN`), Kategorie `Bloecke::KATEGORIE` (`hbaes-reisekosten`, Filter `block_categories_all`, in jeder
+  `block.json` als `category`), dynamisch (`render_callback`), ohne Build-Schritt (`blocks/editor.js`
   mit `wp.element.createElement`, im Editor nur ein Platzhalter; Stil `blocks/frontend.css`, Frontend-Skript ist `admin/js/reisen.js`).
   Ausgabe über `ReisenSeite::frontend_ausgeben( $start, $basis )`: **dieselben Vorlagen** wie im Backend. Deshalb in Vorlagen
   Links nur über `$this->seiten_url()` bzw. `neu_url()` (nicht `url()`/`admin_url()`), in jedes Formular `$this->ziel_feld()`

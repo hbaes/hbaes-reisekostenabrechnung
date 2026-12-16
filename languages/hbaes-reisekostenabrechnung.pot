@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T08:28:36+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 2.4.0\n"
+"POT-Creation-Date: 2026-12-16T08:48:18+00:00\n"
+"Project-Id-Version: Reisekostenabrechnung 2.4.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -42,6 +42,7 @@ msgid "https://cdata.de"
 msgstr ""
 
 #: src/Admin/Admin.php:87
+#: src/Frontend/Bloecke.php:84
 #: src/Integration/Members.php:134
 msgid "Reisekosten"
 msgstr ""
@@ -850,47 +851,47 @@ msgstr ""
 msgid "Der Upload ist fehlgeschlagen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:130
+#: src/Frontend/Bloecke.php:156
 msgid "Bitte melde dich an, um Reisen zu genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:131
+#: src/Frontend/Bloecke.php:157
 msgid "Keine Berechtigung: Du darfst keine Reisen genehmigen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:134
+#: src/Frontend/Bloecke.php:160
 msgid "Bitte melde dich an, um Reisen zu erstatten."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:135
+#: src/Frontend/Bloecke.php:161
 msgid "Keine Berechtigung: Du darfst keine Reisen erstatten."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:138
+#: src/Frontend/Bloecke.php:164
 msgid "Bitte melde dich an, um die Übersicht der Reisen zu sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:139
+#: src/Frontend/Bloecke.php:165
 msgid "Keine Berechtigung: Du darfst die Übersicht der Reisen nicht sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:142
+#: src/Frontend/Bloecke.php:168
 msgid "Bitte melde dich an, um das Archiv der Reisen zu sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:143
+#: src/Frontend/Bloecke.php:169
 msgid "Keine Berechtigung: Du darfst das Archiv der Reisen nicht sehen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:146
+#: src/Frontend/Bloecke.php:172
 msgid "Bitte melde dich an, um deine Reisekosten zu erfassen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:147
+#: src/Frontend/Bloecke.php:173
 msgid "Keine Berechtigung: Du darfst keine Reisekosten erfassen."
 msgstr ""
 
-#: src/Frontend/Bloecke.php:156
+#: src/Frontend/Bloecke.php:182
 msgid "Anmelden"
 msgstr ""
 
