@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Reisekostenabrechnung“ nach außen und zwischen den Schichten.
-Stand: Version 2.4.1, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 2.5.0, Schema-Version 14. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -190,6 +190,14 @@ Alle POST, Recht `hbaes_rk_mandanten_verwalten`, Redirect auf *Mandanten*.
 | `hbaes_rk_mandant_rollen` | `hbaes_rk_mandant_rollen_<id>` | `mandant_id`, `benutzer[]`, `rollen[<benutzer_id>][nutzer\|genehmiger\|abrechnung\|admin\|supervisor]=1` | `MandantService::rollen_setzen()` |
 | `hbaes_rk_mandant_backup` | `hbaes_rk_mandant_backup_<id>` | `mandant_id` | `MandantService::backup_erstellen()` |
 | `hbaes_rk_mandant_restore` | `hbaes_rk_mandant_restore_<quelle>_<backup>` | `quelle` (Mandant im Backup-Ordner), `backup` (Ordnername) | `MandantService::backup_wiederherstellen()` |
+| `hbaes_rk_mandanten_uebernehmen` | `hbaes_rk_mandanten_uebernehmen` | `quelle` (Kennung), `liste` (nur Textliste), `eintrag[<i>][schluessel\|aktion\|name\|nutzer]` (`aktion` = `neu`, `ignorieren` oder Mandanten-ID) | `MandantService::uebernehmen()` |
+| `hbaes_rk_mandant_zuordnung` | `hbaes_rk_mandant_zuordnung_<id>` | `mandant_id`, `regeln[<i>][eintrag]` (`<Quelle>\|<Schlüssel>`), `regeln[<i>][art]`, `regeln[<i>][entfernen]` | `MandantService::zuordnung_speichern()` (danach Abgleich) |
+| `hbaes_rk_mandant_abgleichen` | `hbaes_rk_mandant_abgleichen_<id>` | `mandant_id` | `MandantService::abgleichen()` |
+
+Die Ansicht „Mandanten übernehmen“ ist `admin.php?page=hbaes-reisekosten-mandanten&uebernehmen=1&quelle=<Kennung>[&vorauswahl=neu]`
+(GET); die Textliste kommt per POST mit Feld `liste` und Nonce `hbaes_rk_mandanten_liste`, weil sie für eine URL zu lang sein kann.
+Kennungen der Quellen: `azure` (Rollen `azure_…`), `rollen` (übrige Rollen ohne Administrator und Reisekosten-Rollen),
+`taxonomie:<Name>` (Taxonomien mit `show_ui`), `liste` sowie eigene Quellen.
 
 ## Downloads
 
@@ -230,7 +238,8 @@ Schreibende Dienste geben bei Fehlern ein `WP_Error` zurück (`Reisen\Fehler` er
 |---|---|---|
 | `hbaes_reisekosten_status_geaendert` (Action) | `int $reise_id`, `string $alt`, `string $neu`, `int $benutzer_id` | nach jedem erfolgreichen Statuswechsel in `ReiseService::status_wechseln()`. Nutzt `Benachrichtigungen` für die E-Mails |
 | `hbaes_reisekosten_protokolliert` (Action) | `int $log_id`, `string $stufe`, `string $bereich` | nach jedem Eintrag in `hbaes_rk_log` (`info`, `warnung`, `fehler`) |
-| `hbaes_reisekosten_wartung` (Cron, täglich) | – | alte Backups, Protokolleinträge > 90 Tage, Papierkorb > 30 Tage |
+| `hbaes_reisekosten_wartung` (Cron, täglich) | – | alte Backups, Protokolleinträge > 90 Tage, Papierkorb > 30 Tage, Rollen-Abgleich aller Mandanten |
+| `hbaes_reisekosten_mandanten_quellen` (Filter) | `array<string, Quelle> $quellen` (Kennung → Objekt mit `Mandanten\Quellen\Quelle`) | beim Zusammenstellen der Quellen für „Mandanten übernehmen“ und das Rollen-Mapping. Ungültige Einträge werden ignoriert, Kennung `[a-z0-9_:-]{1,64}` |
 
 Beispiel: eigene Reaktion auf eine Genehmigung
 
@@ -260,6 +269,7 @@ add_action(
 | `user_has_cap` | Rechte des aktiven Mandanten als Rechte ohne Kennung (`Kontext::rechte_im_mandanten()`) |
 | `all_admin_notices` | Umschalter des aktiven Mandanten auf den Reisekosten-Seiten |
 | `enqueue_block_editor_assets` | Mandantenliste für die Auswahl in den Blöcken |
+| `hbaes_azuresync_abgeschlossen` | nach jedem Abgleich von Azure-Sync die Rollen aller Mandanten an die Gruppen angleichen (`Zuordnungen::abgleichen()`) |
 | `add_user_role`, `remove_user_role`, `delete_user` | Protokoll von Rollenänderungen und gelöschten Benutzern mit Reisen |
 | `members_register_cap_groups`, `members_register_caps`, `members_register_role_groups` | Gruppe „Reisekosten“ im Rollen-Editor von Members |
 
@@ -269,6 +279,7 @@ add_action(
 |---|---|---|
 | `hbaes_reisekosten_saetze` (Standard-Mandant), `…_saetze_m<id>` | Array Schlüssel → Zahl (Schalter als 1/0), Standardwerte in `Saetze::standard()` | `Saetze::alle()`, `kuerzung()`, `verpflegung_abrechnen()`, `uebernachtungen_abrechnen()`, `spesen_nur_im_reisezeitraum()`, `benachrichtigung( $ereignis )` |
 | `hbaes_reisekosten_spesenarten` (Standard-Mandant), `…_spesenarten_m<id>` | Liste von `array( 'name' => string, 'preis' => float )` | `Spesenarten::alle()`, `finden()` |
+| `hbaes_reisekosten_zuordnung_m<id>` (alle Mandanten, auch 1) | `array( 'quelle', 'schluessel', 'regeln' => array( array( 'quelle', 'schluessel', 'art' ) ), 'abgleich' )` | `Zuordnungen::daten()` |
 | `hbaes_reisekosten_schema_version` | String | `Schema` |
 
 Alle Schlüssel mit Bedeutung: [architecture.md → Optionen und Transients](architecture.md#optionen-und-transients).
@@ -324,6 +335,9 @@ Listen `sichtbarkeit_sql()` verwenden (das macht `suchen()` selbst).
 | `MandantService::rollen_setzen( int $id, int $benutzer, array $arten, int $benutzer_id )` | `true` |
 | `MandantService::backup_erstellen( int $id, int $benutzer_id )` | `string` Name des Backups |
 | `MandantService::backup_wiederherstellen( int $quelle, string $name, int $benutzer_id )` | `int` Mandanten-ID |
+| `MandantService::uebernehmen( string $kennung, array $auswahl, int $benutzer_id, string $text = '' )` | `array{angelegt, verknuepft, fehler}` |
+| `MandantService::zuordnung_speichern( int $id, array $regeln, int $benutzer_id )` | `array{verworfen, vergeben, entzogen, unvollstaendig}` |
+| `MandantService::abgleichen( int $id, int $benutzer_id )`, `Zuordnungen::abgleichen( ?int $nur, string $ausloeser )` (ohne Rechteprüfung, Cron/Azure-Sync) | `array{vergeben, entzogen, unvollstaendig}` |
 
 Beispiel: Reise per Code anlegen und einreichen
 

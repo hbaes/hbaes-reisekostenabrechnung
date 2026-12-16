@@ -17,6 +17,7 @@ use Hbaes\Reisekosten\Installation\Speicherort;
 use Hbaes\Reisekosten\Installation\Wartung;
 use Hbaes\Reisekosten\Integration\Members;
 use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Reisen\Benachrichtigungen;
 use Hbaes\Reisekosten\Reisen\ReiseService;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -133,6 +134,9 @@ final class Plugin {
 		};
 		add_action( 'updated_option', $angleichen, 20, 3 );
 		add_action( 'added_option', fn( $option, $neu ) => $angleichen( $option, null, $neu ), 20, 2 );
+
+		// Rollen-Mapping: nach jedem Abgleich von Azure-Sync die Rollen aller Mandanten an die Gruppen angleichen.
+		add_action( 'hbaes_azuresync_abgeschlossen', fn() => $this->holen( Zuordnungen::class )->abgleichen( null, 'azuresync' ), 20, 0 );
 
 		// Aktiver Mandant: Rechte des aktiven Mandanten als Rechte ohne Kennung (Menüs, current_user_can()).
 		$this->holen( Kontext::class )->registrieren();

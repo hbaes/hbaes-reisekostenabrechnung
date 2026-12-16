@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten\Installation;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
+use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Reisen\Papierkorb;
 
 // Direkten Aufruf der Datei verhindern.
@@ -35,12 +36,14 @@ final class Wartung {
 	 *
 	 * @param Log        $log        Protokoll.
 	 * @param Papierkorb $papierkorb Gelöschte Reisen.
-	 * @param Backup     $backup     Backup und Wiederherstellung.
+	 * @param Backup      $backup      Backup und Wiederherstellung.
+	 * @param Zuordnungen $zuordnungen Rollen-Mapping der Mandanten.
 	 */
 	public function __construct(
 		private readonly Log $log,
 		private readonly Papierkorb $papierkorb,
 		private readonly Backup $backup,
+		private readonly Zuordnungen $zuordnungen,
 	) {}
 
 	/**
@@ -71,5 +74,6 @@ final class Wartung {
 		$this->backup->aufraeumen();
 		$this->log->aufraeumen();
 		$this->papierkorb->papierkorb_leeren();
+		$this->zuordnungen->abgleichen( null, 'cron' );
 	}
 }

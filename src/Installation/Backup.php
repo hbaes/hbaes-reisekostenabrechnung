@@ -13,6 +13,7 @@ use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Infrastruktur\Pfade;
 use Hbaes\Reisekosten\Mandanten\MandantRepository;
+use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\ReiseRepository;
 use Hbaes\Reisekosten\Reisen\Saetze;
@@ -193,6 +194,7 @@ final class Backup {
 			),
 			'saetze'         => get_option( Saetze::option( $mandant ), array() ),
 			'spesenarten'    => get_option( Spesenarten::option( $mandant ), array() ),
+			'zuordnung'      => get_option( Zuordnungen::option( $mandant ), array() ),
 			'tabellen'       => array(),
 			'log_global'     => array(),
 			'benutzer'       => array(),
@@ -431,6 +433,10 @@ final class Backup {
 		}
 		if ( ! empty( $daten['spesenarten'] ) && is_array( $daten['spesenarten'] ) ) {
 			update_option( Spesenarten::option( $mandant ), array_values( $daten['spesenarten'] ), false );
+		}
+		// Herkunft und Rollen-Mapping (ab 2.5.0). Den Abgleich übernimmt der nächste Cron bzw. Azure-Sync.
+		if ( ! empty( $daten['zuordnung'] ) && is_array( $daten['zuordnung'] ) ) {
+			update_option( Zuordnungen::option( $mandant ), $daten['zuordnung'], false );
 		}
 
 		// Rollen des Mandanten anlegen und den Benutzern (nach Login) wieder zuordnen.

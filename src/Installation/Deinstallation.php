@@ -10,6 +10,7 @@ namespace Hbaes\Reisekosten\Installation;
 use Hbaes\Reisekosten\Infrastruktur\Datenbank;
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Mandanten\Zuordnungen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Reisen\Spesenarten;
@@ -92,8 +93,8 @@ final class Deinstallation {
 
 		// Optionen, Rollen und Capabilities entfernen. Der Belegordner liegt bereits im Backup.
 		delete_option( Schema::OPTION_SCHEMA );
-		// Sätze und Spesenarten aller Mandanten (…_saetze, …_saetze_m2 …).
-		foreach ( array( Saetze::OPTION, Spesenarten::OPTION ) as $option ) {
+		// Sätze, Spesenarten und Zuordnungen aller Mandanten (…_saetze, …_saetze_m2 …).
+		foreach ( array( Saetze::OPTION, Spesenarten::OPTION, Zuordnungen::OPTION ) as $option ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$namen = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name = %s OR option_name LIKE %s', $wpdb->options, $option, $wpdb->esc_like( $option . '_m' ) . '%' ) );
 			foreach ( $namen as $name ) {
@@ -101,6 +102,7 @@ final class Deinstallation {
 			}
 		}
 		delete_metadata( 'user', 0, Kontext::META, '', true );
+		delete_metadata( 'user', 0, Zuordnungen::META, '', true );
 		delete_option( Schema::OPTION_SPERRE );
 		delete_option( Backup::OPTION_WARNUNGEN );
 		delete_option( Speicherort::OPTION );

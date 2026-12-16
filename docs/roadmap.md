@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 2.4.1.
+Stand: Version 2.5.0.
 
 ## Erledigt
 
@@ -188,6 +188,13 @@ Stand: Version 2.4.1.
 
 - [x] Alle Blöcke in der eigenen Kategorie „Reisekosten“ im Block-Inserter
 
+### 2.5.0 – Mandanten aus Quellen
+
+- [x] Mandanten aus Azure-Gruppen, WordPress-Rollen, Taxonomien oder einer Textliste (CSV) übernehmen, mit Vorschlag je Eintrag; manuelles Anlegen bleibt
+- [x] Eigene Quellen per Filter `hbaes_reisekosten_mandanten_quellen`
+- [x] Rollen-Mapping je Mandant (Mitglieder einer Gruppe/Rolle → Rolle im Mandanten), Abgleich nach Azure-Sync, täglich und per Button; nur vom Mapping vergebene Rollen werden entzogen
+- [x] Test `tests/test_quellen.php`
+
 ### Dokumentation
 
 - [x] `CLAUDE.md` mit Architektur- und Arbeitsregeln
@@ -219,7 +226,6 @@ Stand: Version 2.4.1.
 ### Ideen (noch nicht entschieden)
 
 - [ ] PDF-Belege mit komprimierter Querverweistabelle direkt einbinden statt als Dateianhang (bräuchte den kostenpflichtigen FPDI-PDF-Parser)
-- [ ] Mandanten können aus allen Taxometrien, Listen, ... kommen (manuelles/automatisches Mapping, ..), oder manuell angelegt sein.
 - [ ] Modernes Backend
 - [ ] erzeuge Word Dokument im Ordner docs/ mit Screenshots und Beschreibung einer Reisebearbeitung vom Anfang bis Ende.
 

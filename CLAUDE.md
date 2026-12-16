@@ -60,7 +60,16 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   `updated_option`/`added_option` mit `mandant_aus_option()`. Überschriften über `Anzeige::ueberschrift()` (Schalter
   `mandant_in_ueberschrift`). Schreiben: `MandantService` (anlegen, umbenennen, nur leere löschen, `rollen_setzen()`,
   Backup/Restore), Seite `Admin\MandantenSeite` (`CAP_MANDANTEN`). Belege unter `m<id>/<Jahr>/…` (`Pfade::mandanten_ordner()`).
-  Test: `tests/test_mandanten.php` (räumt nur Mandanten mit ID über dem Start-Höchstwert und Namen „RKTEST…“ auf)
+  Test: `tests/test_mandanten.php` (räumt nur Mandanten mit ID über dem Start-Höchstwert und Namen „RKTEST…“ auf).
+  **Quellen und Rollen-Mapping** (ab 2.5.0, `src/Mandanten/Quellen/`, `Mandanten\Zuordnungen`): Schnittstelle `Quelle`
+  (Einträge, optional Mitglieder), `Quellen::alle()` mit `azure` (Rollen `azure_…` aus Azure-Sync, Plugin wird nicht
+  aufgerufen), `rollen`, `taxonomie:<name>`, `liste` und Filter `hbaes_reisekosten_mandanten_quellen`. Herkunft, Regeln und
+  letzter Abgleich in der Option `Zuordnungen::option( $m )` (`…_zuordnung_m<id>`, auch für Mandant 1, keine Schemaänderung).
+  `Zuordnungen::abgleichen()` vergibt fehlende Rollen und merkt sie im User-Meta `hbaes_reisekosten_zugeordnet`; entzogen
+  werden **nur** markierte Rollen, und nur wenn alle Quellen des Mandanten lesbar waren (`mitglieder()` = null heißt
+  unbekannt). `rollen_setzen()` entfernt beim Entziehen die Markierung. Abgleich nach `hbaes_azuresync_abgeschlossen`, im
+  Cron und per Button. Schreiben aus der Oberfläche über `MandantService::uebernehmen()`, `zuordnung_speichern()`,
+  `abgleichen()`. Test: `tests/test_quellen.php` (bricht ab, wenn echte Mandanten schon Regeln haben)
 - `Rechte\Rollen`: Rechtegruppen Nutzer (`hbaes_rk_erfassen`), Genehmiger (+`hbaes_rk_genehmigen`), Abrechnung
   (+`hbaes_rk_erstatten`) und Reisekosten-Admin (+`hbaes_rk_verwalten`, bewusst ohne Genehmigen/Erstatten, darf aber alle Reisen
   außer Entwürfen lesen) sowie Supervisor (erfassen, genehmigen, erstatten + `hbaes_rk_vier_augen_aufheben`). Ab 2.0.0 sind das Rollen **je Mandant**

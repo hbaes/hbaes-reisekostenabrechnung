@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Reisekostenabrechnung“ mit dem vollständigen Datenbankschema.
-Stand: Version 2.4.1, Schema-Version 14.
+Stand: Version 2.5.0, Schema-Version 14.
 
 ## Inhalt
 
@@ -65,7 +65,9 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | Mandanten | `Mandanten\MandantRepository` | Mandanten lesen und speichern, Standard-Mandant |
 | | `Mandanten\Kontext` | aktiver Mandant je Benutzer, Rechte des aktiven Mandanten (`user_has_cap`) |
 | | `Mandanten\Anzeige` | Umschalter, Überschriften mit Mandantenname |
-| | `Mandanten\MandantService` | Mandanten anlegen, umbenennen, löschen, Rollen zuordnen, Backup/Restore |
+| | `Mandanten\MandantService` | Mandanten anlegen, umbenennen, löschen, Rollen zuordnen, aus Quellen übernehmen, Rollen-Mapping, Backup/Restore |
+| | `Mandanten\Zuordnungen` | Herkunft und Rollen-Mapping je Mandant (Option), Rollen-Abgleich |
+| | `Mandanten\Quellen\Quellen` | Verzeichnis der Quellen (`RollenQuelle` für Azure-Gruppen und WordPress-Rollen, `TaxonomieQuelle`, `ListenQuelle`, Filter) |
 | Rechte | `Rechte\Rollen` | Rollen und Capabilities (global und je Mandant) |
 | | `Integration\Members` | Rechte- und Rollengruppe „Reisekosten“ im Rollen-Editor des Pflicht-Plugins Members |
 | | `Rechte\Berechtigungen` | Lese-/Schreib-/Workflow-Rechte, Vier-Augen-Prinzip, Sichtbarkeit als SQL |
@@ -94,7 +96,7 @@ Singleton und der Einstieg: `Plugin::instanz()->holen( Klasse::class )`.
 | | `Installation\Backup` | Backup vor dem Uninstall, Wiederherstellung bei der Aktivierung |
 | | `Installation\Deinstallation` | Uninstall: Backup, danach Tabellen, Optionen, Rollen entfernen |
 | | `Installation\Speicherort` | verschiebt Beleg-/Backup-Ordner bei geänderten Pfaden |
-| | `Installation\Wartung` | täglicher Cron: alte Backups, Protokolleinträge und Papierkorb |
+| | `Installation\Wartung` | täglicher Cron: alte Backups, Protokolleinträge, Papierkorb und Rollen-Abgleich |
 | Oberfläche | `Admin\Admin` | Menü „Reisekosten“ |
 | | `Admin\ReisenSeite` | Meine Reisen, Neue Reise, Detail, Positionen, Zu genehmigen, Zu erstatten |
 | | `Admin\ReisenAktionen` | alle `admin-post.php`-Handler für Reisen, Positionen, Belege und PDF |
@@ -402,6 +404,8 @@ Indizes: `PRIMARY (id)`, `zeitpunkt (zeitpunkt)`, `stufe (stufe)`, `mandant_id (
 | `hbaes_reisekosten_saetze` | Pauschalen und km-Sätze des Standard-Mandanten (Array, siehe unten); andere Mandanten: `hbaes_reisekosten_saetze_m<id>` |
 | `hbaes_reisekosten_spesenarten` | vordefinierte Spesenarten des Standard-Mandanten: Liste aus `name` und `preis` (Einzelpreis in €), ohne das fest eingebaute „Sonstige“; andere Mandanten: `…_spesenarten_m<id>` |
 | User-Meta `hbaes_reisekosten_mandant` | aktiver Mandant des Benutzers (fehlt: erster Mandant mit Rechten) |
+| `hbaes_reisekosten_zuordnung_m<id>` | Herkunft (`quelle`, `schluessel`), Rollen-Mapping (`regeln`) und letzter Abgleich eines Mandanten (ab 2.5.0, auch für Mandant 1 mit `_m1`) |
+| User-Meta `hbaes_reisekosten_zugeordnet` | vom Rollen-Mapping vergebene Rollen des Benutzers (nur diese werden wieder entzogen) |
 | `hbaes_reisekosten_speicherorte` | zuletzt genutzte Beleg-/Backup-Ordner (für das automatische Verschieben) |
 | `hbaes_reisekosten_restore_warnungen` | Warnungen der letzten Wiederherstellung (blendet einen Admin-Hinweis ein) |
 | `hbaes_reisekosten_schema_sperre` | Sperre während einer Schema-Aktualisierung (Zeitstempel, nach 5 Minuten verwaist) |

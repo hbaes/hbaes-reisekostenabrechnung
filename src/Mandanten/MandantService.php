@@ -1,6 +1,7 @@
 <?php
 /**
- * Schreibende Aktionen auf Mandanten: anlegen, umbenennen, löschen, Benutzer zuordnen, Backup und Wiederherstellung.
+ * Schreibende Aktionen auf Mandanten: anlegen, umbenennen, löschen, Benutzer zuordnen, aus Quellen übernehmen,
+ * Rollen-Mapping, Backup und Wiederherstellung.
  *
  * @package HbaesReisekosten
  */
@@ -9,6 +10,8 @@ namespace Hbaes\Reisekosten\Mandanten;
 
 use Hbaes\Reisekosten\Infrastruktur\Log;
 use Hbaes\Reisekosten\Installation\Backup;
+use Hbaes\Reisekosten\Mandanten\Quellen\ListenQuelle;
+use Hbaes\Reisekosten\Mandanten\Quellen\Quellen;
 use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Reisen\Spesenarten;
@@ -32,12 +35,16 @@ final class MandantService {
 	 * @param Rollen            $rollen    Rollen der Mandanten.
 	 * @param Log               $log       Protokoll.
 	 * @param Backup            $backup    Backups je Mandant.
+	 * @param Zuordnungen       $zuordnung Herkunft und Rollen-Mapping.
+	 * @param Quellen           $quellen   Quellen für Mandanten und Rollen-Mapping.
 	 */
 	public function __construct(
 		private readonly MandantRepository $mandanten,
 		private readonly Rollen $rollen,
 		private readonly Log $log,
 		private readonly Backup $backup,
+		private readonly Zuordnungen $zuordnung,
+		private readonly Quellen $quellen,
 	) {}
 
 	/**
@@ -153,6 +160,7 @@ final class MandantService {
 		$this->rollen->mandant_entfernen( $id );
 		delete_option( Saetze::option( $id ) );
 		delete_option( Spesenarten::option( $id ) );
+		delete_option( Zuordnungen::option( $id ) );
 		foreach ( get_users(
 			array(
 				'meta_key'   => Kontext::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- Nur beim Löschen eines Mandanten.
@@ -204,6 +212,9 @@ final class MandantService {
 				$user->add_role( $rolle );
 			} elseif ( ! $soll && $hat ) {
 				$user->remove_role( $rolle );
+				// Von Hand entzogen: zählt nicht mehr als vom Mapping vergeben (der nächste Abgleich vergibt sie neu,
+				// solange die Regel gilt).
+				$this->zuordnung->markierung_entfernen( $benutzer, $rolle );
 			}
 		}
 
@@ -228,6 +239,188 @@ final class MandantService {
 		}
 
 		return $mitglieder;
+	}
+
+	/**
+	 * Übernimmt Mandanten aus einer Quelle. Je Eintrag: neuer Mandant, bestehender Mandant oder ignorieren.
+	 *
+	 * Ein neuer oder noch nicht verknüpfter Mandant merkt sich den Eintrag als Herkunft. Mit „nutzer“ (nur bei Quellen
+	 * mit Mitgliedern) bekommt der Mandant die Regel „Mitglieder → Nutzer“, danach folgt der Abgleich.
+	 *
+	 * @param string                              $kennung     Kennung der Quelle.
+	 * @param array<string, array<string, mixed>> $auswahl     Schlüssel des Eintrags => array( 'aktion' => 'neu'|'ignorieren'|<Mandanten-ID>, 'name' => string, 'nutzer' => bool ).
+	 * @param int                                 $benutzer_id Handelnder Benutzer.
+	 * @param string                              $text        Zeilen der Textliste (nur Quelle „liste“).
+	 * @return array{angelegt: int, verknuepft: int, fehler: string[]}|WP_Error
+	 */
+	public function uebernehmen( string $kennung, array $auswahl, int $benutzer_id, string $text = '' ) {
+		if ( ! $this->darf_verwalten( $benutzer_id ) ) {
+			return $this->verweigert( 'uebernehmen', $benutzer_id, 0 );
+		}
+		$quelle = $this->quellen->holen( $kennung, $text );
+		if ( null === $quelle ) {
+			return new WP_Error( 'rk_eingabe', __( 'Diese Quelle gibt es nicht.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$eintraege = $quelle->eintraege();
+		$ergebnis  = array(
+			'angelegt'   => 0,
+			'verknuepft' => 0,
+			'fehler'     => array(),
+		);
+		$betroffen = array();
+
+		foreach ( $auswahl as $schluessel => $wahl ) {
+			$schluessel = (string) $schluessel;
+			$aktion     = (string) ( $wahl['aktion'] ?? 'ignorieren' );
+			if ( 'ignorieren' === $aktion || ! isset( $eintraege[ $schluessel ] ) ) {
+				continue;
+			}
+
+			if ( 'neu' === $aktion ) {
+				$name = trim( (string) ( $wahl['name'] ?? '' ) );
+				$id   = $this->anlegen( '' === $name ? $eintraege[ $schluessel ] : $name, $benutzer_id );
+				if ( is_wp_error( $id ) ) {
+					$ergebnis['fehler'][] = $eintraege[ $schluessel ] . ': ' . $id->get_error_message();
+					continue;
+				}
+				++$ergebnis['angelegt'];
+			} else {
+				$id = absint( $aktion );
+				if ( ! $this->mandanten->existiert( $id ) ) {
+					$ergebnis['fehler'][] = $eintraege[ $schluessel ] . ': ' . __( 'Diesen Mandanten gibt es nicht.', 'hbaes-reisekostenabrechnung' );
+					continue;
+				}
+				++$ergebnis['verknuepft'];
+			}
+
+			$daten = $this->zuordnung->daten( $id );
+			$alt   = $daten;
+			if ( '' === $daten['quelle'] && ListenQuelle::KENNUNG !== $kennung ) {
+				$daten['quelle']     = $kennung;
+				$daten['schluessel'] = $schluessel;
+			}
+			if ( ! empty( $wahl['nutzer'] ) && $quelle->hat_mitglieder() ) {
+				$regel = array(
+					'quelle'     => $kennung,
+					'schluessel' => $schluessel,
+					'art'        => 'nutzer',
+				);
+				if ( ! in_array( $regel, $daten['regeln'], true ) && count( $daten['regeln'] ) < Zuordnungen::MAX_REGELN ) {
+					$daten['regeln'][] = $regel;
+				}
+			}
+			if ( $daten !== $alt ) {
+				$this->zuordnung->speichern( $id, $daten );
+			}
+			$betroffen[] = $id;
+
+			$this->log->info(
+				'mandant',
+				sprintf( 'Mandant „%s“ aus „%s“ übernommen.', $this->mandanten->name( $id ), $this->quellen->bezeichnung( $kennung, $schluessel ) ),
+				array(
+					'mandant_id' => $id,
+					'quelle'     => $kennung,
+					'schluessel' => $schluessel,
+					'nutzer'     => ! empty( $wahl['nutzer'] ) && $quelle->hat_mitglieder(),
+				)
+			);
+		}
+
+		foreach ( array_unique( $betroffen ) as $id ) {
+			$this->zuordnung->abgleichen( $id, 'uebernehmen' );
+		}
+
+		return $ergebnis;
+	}
+
+	/**
+	 * Speichert das Rollen-Mapping eines Mandanten und gleicht danach ab. Ungültige Zeilen (Quelle ohne Mitglieder,
+	 * unbekannter Eintrag, unbekannte Rolle) entfallen, doppelte werden zusammengefasst.
+	 *
+	 * @param int                                   $id          Mandanten-ID.
+	 * @param array<int, array<string, string>>     $regeln      Zeilen mit 'eintrag' (<Quelle>|<Schlüssel>) und 'art'.
+	 * @param int                                   $benutzer_id Handelnder Benutzer.
+	 * @return array{verworfen: int, vergeben: int, entzogen: int, unvollstaendig: bool}|WP_Error
+	 */
+	public function zuordnung_speichern( int $id, array $regeln, int $benutzer_id ) {
+		if ( ! $this->darf_verwalten( $benutzer_id ) ) {
+			return $this->verweigert( 'zuordnung', $benutzer_id, $id );
+		}
+		if ( ! $this->mandanten->existiert( $id ) ) {
+			return new WP_Error( 'rk_nicht_gefunden', __( 'Diesen Mandanten gibt es nicht.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		$quellen   = $this->quellen->mit_mitgliedern();
+		$eintraege = array();
+		$sauber    = array();
+		$verworfen = 0;
+		foreach ( $regeln as $zeile ) {
+			$eintrag = (string) ( $zeile['eintrag'] ?? '' );
+			$art     = (string) ( $zeile['art'] ?? '' );
+			if ( '' === $eintrag ) {
+				continue;
+			}
+			[ $kennung, $schluessel ] = array_pad( explode( '|', $eintrag, 2 ), 2, '' );
+			if ( ! isset( $quellen[ $kennung ] ) ) {
+				++$verworfen;
+				continue;
+			}
+			$eintraege[ $kennung ] ??= $quellen[ $kennung ]->eintraege();
+			if ( ! isset( $eintraege[ $kennung ][ $schluessel ] ) || ! in_array( $art, Rollen::ARTEN, true ) ) {
+				++$verworfen;
+				continue;
+			}
+			$regel = array(
+				'quelle'     => $kennung,
+				'schluessel' => $schluessel,
+				'art'        => $art,
+			);
+			if ( ! in_array( $regel, $sauber, true ) && count( $sauber ) < Zuordnungen::MAX_REGELN ) {
+				$sauber[] = $regel;
+			}
+		}
+
+		$daten = $this->zuordnung->daten( $id );
+		$alt   = $daten['regeln'];
+		if ( $alt !== $sauber ) {
+			$daten['regeln'] = $sauber;
+			$this->zuordnung->speichern( $id, $daten );
+			$text = fn( array $liste ): array => array_map( fn( array $r ): string => $this->quellen->bezeichnung( $r['quelle'], $r['schluessel'] ) . ' → ' . $r['art'], $liste );
+			$this->log->info(
+				'mandant',
+				sprintf( 'Rollen-Mapping des Mandanten „%s“ geändert.', $this->mandanten->name( $id ) ),
+				array(
+					'mandant_id'  => $id,
+					'aenderungen' => array(
+						'regeln' => array(
+							'alt' => $text( $alt ),
+							'neu' => $text( $sauber ),
+						),
+					),
+				)
+			);
+		}
+
+		return array( 'verworfen' => $verworfen ) + $this->zuordnung->abgleichen( $id, 'speichern' );
+	}
+
+	/**
+	 * Rollen eines Mandanten jetzt abgleichen (Button).
+	 *
+	 * @param int $id          Mandanten-ID.
+	 * @param int $benutzer_id Handelnder Benutzer.
+	 * @return array{vergeben: int, entzogen: int, unvollstaendig: bool}|WP_Error
+	 */
+	public function abgleichen( int $id, int $benutzer_id ) {
+		if ( ! $this->darf_verwalten( $benutzer_id ) ) {
+			return $this->verweigert( 'abgleichen', $benutzer_id, $id );
+		}
+		if ( ! $this->mandanten->existiert( $id ) ) {
+			return new WP_Error( 'rk_nicht_gefunden', __( 'Diesen Mandanten gibt es nicht.', 'hbaes-reisekostenabrechnung' ) );
+		}
+
+		return $this->zuordnung->abgleichen( $id, 'button' );
 	}
 
 	/**

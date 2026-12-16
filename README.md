@@ -4,7 +4,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 
 | | |
 |---|---|
-| Version | 2.4.1 |
+| Version | 2.5.0 |
 | Schema-Version | 14 |
 | WordPress | ab 6.7, getestet bis 7.0 |
 | PHP | ab 8.2 |
@@ -25,6 +25,13 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
   Mandanten wieder her. Ein Benutzer kann mehreren Mandanten angehören und wählt oben auf den Reisekosten-Seiten den
   aktiven Mandanten. Der Mandantenname steht in Rollen, Rechten, Überschriften (abschaltbar unter *Einstellungen*),
   E-Mails, PDF und CSV
+- **Mandanten aus Quellen:** Unter *Mandanten → Mandanten übernehmen* werden Mandanten aus Azure-Gruppen (Rollen
+  `azure_…` des Plugins Azure-Sync), WordPress-Rollen, einer Taxonomie oder einer eingefügten Liste (CSV, erste Spalte)
+  angelegt oder bestehenden zugeordnet; je Eintrag mit Vorschlag (bereits übernommen, gleicher Name). Weitere Quellen per
+  Filter `hbaes_reisekosten_mandanten_quellen`. Manuelles Anlegen bleibt möglich
+- **Rollen-Mapping:** Je Mandant Regeln „Mitglieder von <Gruppe/Rolle> bekommen die Rolle Nutzer/Genehmiger/…“. Der
+  Abgleich läuft nach jedem Azure-Sync, täglich und per „Jetzt abgleichen“. Fällt jemand aus der Gruppe, wird nur die vom
+  Mapping vergebene Rolle entzogen, von Hand vergebene bleiben. Ist eine Quelle nicht lesbar, wird nichts entzogen
 - **Reisen erfassen:** Zweck (z. B. Wettkampf, Lehrgang, Tagung), Ziel, Mitreisende (optional), Beginn und Ende. Die Dauer wird daraus
   berechnet und in Minuten gespeichert (`dauer_minuten`), angezeigt auf Detailseite, im PDF und im CSV; im Formular als Vorschau. Dazu Fahrtkosten, Verpflegung, Übernachtungen, Spesen und Belege
 - **Spesen:** Sonstige Kosten mit Datum (im Reisezeitraum) und Betrag. Die Spesenart ist entweder eine vordefinierte Art mit
@@ -187,6 +194,14 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 2.5.0
+- Mandanten aus Quellen übernehmen: Azure-Gruppen, WordPress-Rollen, Taxonomien, Textliste (CSV) und eigene Quellen per
+  Filter, je Eintrag neuer Mandant, bestehender Mandant oder ignorieren; Herkunft wird gespeichert
+- Rollen-Mapping je Mandant mit automatischem Abgleich (nach Azure-Sync, täglich, Button); entzogen werden nur Rollen,
+  die das Mapping vergeben hat
+- Herkunft und Mapping im Backup je Mandant, Uninstall entfernt sie
+- Test `tests/test_quellen.php`
 
 ### 2.4.1
 - Eigene Block-Kategorie „Reisekosten“: alle sechs Blöcke stehen im Block-Inserter gemeinsam in dieser Gruppe
