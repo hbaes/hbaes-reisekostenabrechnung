@@ -13,7 +13,7 @@ Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Re
 | E-Mail | funktionierender Mailversand von WordPress (z. B. SMTP-Plugin) für die Benachrichtigungen |
 | Sprache | Deutsch, Übersetzungsvorlage `languages/hbaes-reisekostenabrechnung.pot` |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md), Ablauf einer Reise mit Screenshots ([Word](docs/Reisekostenabrechnung-Ablauf.docx), [PDF](docs/Reisekostenabrechnung-Ablauf.pdf)) |
-| Quellcode | [github.com/hbaes/hbaes_reisekostenabrechnung](https://github.com/hbaes/hbaes_reisekostenabrechnung) |
+| Quellcode | [github.com/hbaes/hbaes-reisekostenabrechnung](https://github.com/hbaes/hbaes-reisekostenabrechnung) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
 ## Funktionen

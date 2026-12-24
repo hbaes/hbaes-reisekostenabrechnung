@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       hbaes Reisekostenabrechnung
- * Plugin URI:        https://github.com/hbaes/hbaes_reisekostenabrechnung
+ * Plugin URI:        https://github.com/hbaes/hbaes-reisekostenabrechnung
  * Description:       Erfassung und Abrechnung von Reisekosten im WordPress-Backend.
  * Version:           3.0.2
  * Requires at least: 6.7

@@ -35,7 +35,7 @@ final class UeberSeite {
 	/**
 	 * Quellcode und Dokumentation.
 	 */
-	public const QUELLCODE = 'https://github.com/hbaes/hbaes_reisekostenabrechnung';
+	public const QUELLCODE = 'https://github.com/hbaes/hbaes-reisekostenabrechnung';
 
 	/**
 	 * Abhängigkeiten kommen über den Container.
