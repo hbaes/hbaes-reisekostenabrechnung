@@ -76,7 +76,7 @@ final class PdfErzeuger {
 		$pdf->AliasNbPages();
 		$pdf->SetTitle( sprintf( 'Reisekostenabrechnung #%d – %s', $id, $reise->zweck ), true );
 		$pdf->SetAuthor( $this->benutzername( (int) $reise->benutzer_id ), true );
-		$pdf->SetCreator( 'Reisekostenabrechnung (WordPress)', true );
+		$pdf->SetCreator( 'hbaes Reisekostenabrechnung (WordPress)', true );
 
 		$pdf->kopf_links    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) . ' – ' . $this->mandanten->name( Berechtigungen::mandant_von( $reise ) );
 		$pdf->kopf_rechts   = sprintf( 'Reisekostenabrechnung #%d', $id );

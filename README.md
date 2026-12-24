@@ -1,4 +1,4 @@
-# Reisekostenabrechnung
+# hbaes Reisekostenabrechnung
 
 Erfassung und Abrechnung von Reisekosten im WordPress-Backend, nach deutschem Reisekostenrecht.
 
@@ -219,6 +219,13 @@ Konflikt mit anderen Plugins gibt, die eigene Versionen laden:
 Strauss wird dafür nicht verwendet, weil es unter Windows an den Pfaden scheitert.
 
 ## Changelog
+
+### 3.0.2
+- Review von wordpress.org: Anzeigename **hbaes Reisekostenabrechnung** (Slug und Text-Domain unverändert)
+- Backup-Ordner heißen `JJJJMMTT-HHMMSS-<24 Zufallszeichen>` und sind damit nicht erratbar (ältere Backups bleiben gültig)
+- Übersetzungen lädt WordPress selbst, `load_plugin_textdomain()` entfällt
+- Hinweis auf Warnungen der Wiederherstellung nur noch auf den Reisekosten-Seiten
+- Papierkorb, Jahresabschluss, Wieder öffnen und Ansicht-Umschalter prüfen das Recht zusätzlich direkt nach der Nonce
 
 ### 3.0.1
 - Vorbereitung für wordpress.org: englische `readme.txt` (Pflichtfelder, Stable tag = Version), Belege werden über

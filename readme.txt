@@ -1,11 +1,11 @@
-=== Reisekostenabrechnung ===
+=== hbaes Reisekostenabrechnung ===
 Contributors: hbaes
 Tags: travel expenses, expense report, reimbursement, approval workflow, clubs
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,13 @@ Not yet. All texts are translatable (text domain `hbaes-reisekostenabrechnung`),
 
 == Changelog ==
 
+= 3.0.2 =
+* Display name changed to "hbaes Reisekostenabrechnung" (slug unchanged)
+* Backup folders get an unguessable random part in their name
+* Translations are loaded by WordPress itself (no `load_plugin_textdomain()`)
+* Admin notice about restore warnings only on the plugin's own pages
+* Additional capability checks directly after the nonce in the trash, archive and view switch handlers
+
 = 3.0.1 =
 * Receipts are uploaded through `wp_handle_upload()` instead of `move_uploaded_file()`
 * `readme.txt` for WordPress.org, `composer.json` included in the package
@@ -100,6 +107,9 @@ Not yet. All texts are translatable (text domain `hbaes-reisekostenabrechnung`),
 * Classic pages remain as a fallback (without JavaScript, per user or per client)
 
 == Upgrade Notice ==
+
+= 3.0.2 =
+Review feedback from WordPress.org: new display name, unguessable backup folders, notices limited to the plugin's pages.
 
 = 3.0.1 =
 Maintenance release for WordPress.org: upload handling via WordPress functions, readme.txt.

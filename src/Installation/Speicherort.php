@@ -110,7 +110,7 @@ final class Speicherort {
 		if ( ! $this->pfade->beschreibbar( $belege ) ) {
 			printf(
 				'<div class="notice notice-error"><p>%s <code>%s</code></p></div>',
-				esc_html__( 'Reisekostenabrechnung: Der Belegordner ist nicht beschreibbar, Belege können nicht hochgeladen werden.', 'hbaes-reisekostenabrechnung' ),
+				esc_html__( 'hbaes Reisekostenabrechnung: Der Belegordner ist nicht beschreibbar, Belege können nicht hochgeladen werden.', 'hbaes-reisekostenabrechnung' ),
 				esc_html( $belege )
 			);
 		}
@@ -118,7 +118,7 @@ final class Speicherort {
 		if ( $this->pfade->im_webroot( $belege ) ) {
 			printf(
 				'<div class="notice notice-warning"><p>%s</p><p><code>%s</code></p></div>',
-				esc_html__( 'Reisekostenabrechnung: Die Belege liegen innerhalb des Webroots. Je nach Server sind sie über ihre URL erreichbar. Bitte in wp-config.php einen Ordner außerhalb des Webroots festlegen:', 'hbaes-reisekostenabrechnung' ),
+				esc_html__( 'hbaes Reisekostenabrechnung: Die Belege liegen innerhalb des Webroots. Je nach Server sind sie über ihre URL erreichbar. Bitte in wp-config.php einen Ordner außerhalb des Webroots festlegen:', 'hbaes-reisekostenabrechnung' ),
 				esc_html( "define( 'HBAES_REISEKOSTEN_BELEGE_DIR', '/pfad/ausserhalb/des/webroots/reisekosten-belege' );" )
 			);
 		}

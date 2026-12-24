@@ -240,6 +240,7 @@ final class Bloecke {
 			if ( has_block( $name, $post ) ) {
 				nocache_headers();
 				if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Gemeinsame Konstante der Cache-Plugins (WP Super Cache, W3TC u. a.), Name ist vorgegeben.
 					define( 'DONOTCACHEPAGE', true );
 				}
 				return;

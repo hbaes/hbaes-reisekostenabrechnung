@@ -285,8 +285,11 @@ final class Uebersicht {
 	public function archivieren(): void {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archivieren_' . $jahr );
+		$mandant = $this->post_mandant();
+		// Grundrecht im Mandanten des Formulars; ob Jahresabschluss erlaubt ist, prüft und protokolliert Archiv.
+		$this->darf_oder_sterben_wenn( $this->rechte->darf_uebersicht( get_current_user_id(), $mandant ) );
 
-		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id(), $this->post_mandant() );
+		$ergebnis = $this->archiv->archivieren( $jahr, get_current_user_id(), $mandant );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Anzahl, 2: Jahr. */
@@ -301,8 +304,11 @@ final class Uebersicht {
 	public function archiv_oeffnen(): void {
 		$jahr = isset( $_POST['jahr'] ) ? absint( $_POST['jahr'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_archiv_oeffnen_' . $jahr );
+		$mandant = $this->post_mandant();
+		// Grundrecht im Mandanten des Formulars; ob Wieder öffnen erlaubt ist, prüft und protokolliert Archiv.
+		$this->darf_oder_sterben_wenn( $this->rechte->darf_uebersicht( get_current_user_id(), $mandant ) );
 
-		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id(), $this->post_mandant() );
+		$ergebnis = $this->archiv->archiv_oeffnen( $jahr, get_current_user_id(), $mandant );
 		$this->merken(
 			is_wp_error( $ergebnis ) ? 'error' : 'success',
 			/* translators: 1: Jahr, 2: Anzahl. */
@@ -609,6 +615,18 @@ final class Uebersicht {
 	 */
 	private function darf_uebersicht_oder_sterben(): void {
 		if ( ! $this->rechte->darf_uebersicht( get_current_user_id() ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
+	 * Bricht mit 403 ab, wenn eine Rechteprüfung fehlgeschlagen ist (Handler prüfen das Recht direkt nach der Nonce,
+	 * der Dienst prüft es zusätzlich).
+	 *
+	 * @param bool $erlaubt Ergebnis der Rechteprüfung.
+	 */
+	private function darf_oder_sterben_wenn( bool $erlaubt ): void {
+		if ( ! $erlaubt ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-reisekostenabrechnung' ), '', array( 'response' => 403 ) );
 		}
 	}

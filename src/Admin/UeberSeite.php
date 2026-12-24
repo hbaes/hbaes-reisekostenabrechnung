@@ -58,7 +58,7 @@ final class UeberSeite {
 
 		$mandant      = $this->anzeige->aktiv();
 		$mandant_name = $this->mandanten->name( $mandant );
-		$titel        = __( 'Über die Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' );
+		$titel        = __( 'Über hbaes Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' );
 		$eckdaten     = array(
 			__( 'Version', 'hbaes-reisekostenabrechnung' )        => HBAES_REISEKOSTEN_VERSION,
 			__( 'Schema-Version', 'hbaes-reisekostenabrechnung' ) => Schema::SCHEMA_VERSION,

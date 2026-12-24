@@ -143,7 +143,7 @@ final class Admin {
 	 */
 	public function menue_anlegen(): void {
 		add_menu_page(
-			__( 'Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' ),
+			__( 'hbaes Reisekostenabrechnung', 'hbaes-reisekostenabrechnung' ),
 			__( 'Reisekosten', 'hbaes-reisekostenabrechnung' ),
 			self::CAPABILITY,
 			self::MENU_SLUG,

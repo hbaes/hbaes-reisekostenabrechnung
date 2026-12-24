@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-16T22:26:20+00:00\n"
-"Project-Id-Version: Reisekostenabrechnung 3.0.1\n"
+"POT-Creation-Date: 2026-12-24T22:07:16+00:00\n"
+"Project-Id-Version: hbaes Reisekostenabrechnung 3.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-reisekostenabrechnung\n"
 "X-Domain: hbaes-reisekostenabrechnung\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -17,8 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: hbaes-reisekostenabrechnung.php:3
 #: src/Admin/Admin.php:146
-#: templates/mail/status.php:34
-msgid "Reisekostenabrechnung"
+msgid "hbaes Reisekostenabrechnung"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -171,24 +170,24 @@ msgid_plural "%d offen"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/App.php:73
+#: src/Admin/App.php:74
 msgid "Du nutzt die klassische Ansicht."
 msgstr ""
 
-#: src/Admin/App.php:75
+#: src/Admin/App.php:76
 msgid "Zur neuen Oberfläche"
 msgstr ""
 
-#: src/Admin/App.php:172
+#: src/Admin/App.php:177
 msgid "Die Oberfläche wird geladen …"
 msgstr ""
 
-#: src/Admin/App.php:174
-#: src/Admin/App.php:180
+#: src/Admin/App.php:179
+#: src/Admin/App.php:185
 msgid "Klassische Ansicht öffnen"
 msgstr ""
 
-#: src/Admin/App.php:178
+#: src/Admin/App.php:183
 msgid "Die neue Oberfläche braucht JavaScript."
 msgstr ""
 
@@ -467,10 +466,11 @@ msgid "Ungültige Werte wurden nicht übernommen: %s"
 msgstr ""
 
 #: src/Admin/Einstellungen.php:646
-#: src/Admin/Protokoll.php:87
+#: src/Admin/Protokoll.php:88
 #: src/Admin/ReisenAktionen.php:439
 #: src/Admin/SeitenHilfen.php:46
-#: src/Admin/Uebersicht.php:612
+#: src/Admin/Uebersicht.php:618
+#: src/Admin/Uebersicht.php:630
 #: src/Belege/BelegDownload.php:60
 #: src/Pdf/PdfExport.php:56
 #: src/Rest/AppApi.php:181
@@ -588,32 +588,32 @@ msgid "Wiederherstellen"
 msgstr ""
 
 #. translators: %d: Reise-Nr.
-#: src/Admin/PapierkorbSeite.php:74
+#: src/Admin/PapierkorbSeite.php:76
 #, php-format
 msgid "Reise #%d wurde wiederhergestellt. Sie ist wieder ein Entwurf des Antragstellers."
 msgstr ""
 
 #. translators: %d: Anzahl Warnungen.
-#: src/Admin/Protokoll.php:68
+#: src/Admin/Protokoll.php:69
 #, php-format
-msgid "Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnung zu Benutzerzuordnungen."
-msgid_plural "Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnungen zu Benutzerzuordnungen."
+msgid "hbaes Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnung zu Benutzerzuordnungen."
+msgid_plural "hbaes Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnungen zu Benutzerzuordnungen."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Protokoll.php:78
+#: src/Admin/Protokoll.php:79
 msgid "Protokoll ansehen"
 msgstr ""
 
-#: src/Admin/Protokoll.php:99
+#: src/Admin/Protokoll.php:100
 msgid "Info"
 msgstr ""
 
-#: src/Admin/Protokoll.php:100
+#: src/Admin/Protokoll.php:101
 msgid "Warnung"
 msgstr ""
 
-#: src/Admin/Protokoll.php:101
+#: src/Admin/Protokoll.php:102
 msgid "Fehler"
 msgstr ""
 
@@ -677,7 +677,7 @@ msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes genehmige
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:446
-#: src/Admin/Uebersicht.php:401
+#: src/Admin/Uebersicht.php:407
 #: admin/js/app/app.js:693
 msgid "Entschieden am"
 msgstr ""
@@ -687,7 +687,7 @@ msgid "Noch keine entschiedenen Reisen."
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:453
-#: src/Admin/Uebersicht.php:400
+#: src/Admin/Uebersicht.php:406
 #: templates/admin/reisen-seite/detail.php:45
 #: admin/js/app/app.js:694
 #: admin/js/app/app.js:1709
@@ -714,7 +714,7 @@ msgid "Eigene Reisen erscheinen hier nicht – sie muss jemand anderes erstatten
 msgstr ""
 
 #: src/Admin/ReisenSeite.php:506
-#: src/Admin/Uebersicht.php:403
+#: src/Admin/Uebersicht.php:409
 #: admin/js/app/app.js:696
 msgid "Erstattet am"
 msgstr ""
@@ -883,7 +883,7 @@ msgid "Status: alle"
 msgstr ""
 
 #: src/Admin/UeberSeite.php:61
-msgid "Über die Reisekostenabrechnung"
+msgid "Über hbaes Reisekostenabrechnung"
 msgstr ""
 
 #: src/Admin/UeberSeite.php:63
@@ -1194,7 +1194,7 @@ msgid "CSV exportieren"
 msgstr ""
 
 #. translators: 1: Anzahl, 2: Jahr.
-#: src/Admin/Uebersicht.php:293
+#: src/Admin/Uebersicht.php:296
 #, php-format
 msgid "%1$d Reise des Jahres %2$d archiviert."
 msgid_plural "%1$d Reisen des Jahres %2$d archiviert."
@@ -1202,12 +1202,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: Jahr, 2: Anzahl.
-#: src/Admin/Uebersicht.php:309
+#: src/Admin/Uebersicht.php:315
 #, php-format
 msgid "Archivjahr %1$d wieder geöffnet (%2$d Reisen)."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:390
+#: src/Admin/Uebersicht.php:396
 #: templates/admin/mandanten-seite/liste.php:41
 #: templates/admin/mandanten-seite/liste.php:53
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:42
@@ -1216,7 +1216,7 @@ msgstr ""
 msgid "Nr."
 msgstr ""
 
-#: src/Admin/Uebersicht.php:391
+#: src/Admin/Uebersicht.php:397
 #: src/Reisen/Benachrichtigungen.php:380
 #: templates/admin/reisen-seite/detail.php:34
 #: admin/js/app/app.js:1703
@@ -1224,7 +1224,7 @@ msgstr ""
 msgid "Mandant"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:392
+#: src/Admin/Uebersicht.php:398
 #: src/Reisen/Benachrichtigungen.php:382
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:43
 #: templates/admin/reisen-seite/pruef-tabelle.php:28
@@ -1237,7 +1237,7 @@ msgstr ""
 msgid "Antragsteller"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:393
+#: src/Admin/Uebersicht.php:399
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:44
 #: templates/admin/reisen-seite/formular.php:31
 #: templates/admin/reisen-seite/liste.php:32
@@ -1251,7 +1251,7 @@ msgstr ""
 msgid "Reisezweck"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:394
+#: src/Admin/Uebersicht.php:400
 #: templates/admin/papierkorb-seite/seite-ausgeben.php:45
 #: templates/admin/reisen-seite/detail.php:35
 #: templates/admin/reisen-seite/formular.php:35
@@ -1267,7 +1267,7 @@ msgstr ""
 msgid "Reiseziel"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:395
+#: src/Admin/Uebersicht.php:401
 #: templates/admin/reisen-seite/detail.php:37
 #: templates/admin/reisen-seite/formular.php:39
 #: admin/js/app/app.js:1058
@@ -1275,21 +1275,21 @@ msgstr ""
 msgid "Mitreisende"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:396
+#: src/Admin/Uebersicht.php:402
 #: templates/admin/reisen-seite/formular.php:44
 msgid "Beginn"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:397
+#: src/Admin/Uebersicht.php:403
 #: templates/admin/reisen-seite/formular.php:49
 msgid "Ende"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:398
+#: src/Admin/Uebersicht.php:404
 msgid "Dauer (Std.)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:399
+#: src/Admin/Uebersicht.php:405
 #: templates/admin/reisen-seite/liste.php:35
 #: templates/admin/reisen-seite/liste.php:48
 #: templates/admin/reisen-seite/pruef-tabelle.php:34
@@ -1303,15 +1303,15 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:402
+#: src/Admin/Uebersicht.php:408
 msgid "Entschieden von"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:404
+#: src/Admin/Uebersicht.php:410
 msgid "Erstattet von"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:405
+#: src/Admin/Uebersicht.php:411
 #: templates/admin/reisen-seite/detail.php:55
 #: templates/admin/reisen-seite/detail.php:124
 #: templates/admin/reisen-seite/pruef-tabelle.php:37
@@ -1322,36 +1322,36 @@ msgstr ""
 msgid "Erstattet auf"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:406
+#: src/Admin/Uebersicht.php:412
 msgid "Erstattung Bemerkung"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:407
+#: src/Admin/Uebersicht.php:413
 msgid "Archiviert am"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:408
+#: src/Admin/Uebersicht.php:414
 msgid "Fahrtkosten (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:409
+#: src/Admin/Uebersicht.php:415
 msgid "Verpflegung (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:410
+#: src/Admin/Uebersicht.php:416
 msgid "Übernachtung (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:411
+#: src/Admin/Uebersicht.php:417
 msgid "Spesen (EUR)"
 msgstr ""
 
-#: src/Admin/Uebersicht.php:412
+#: src/Admin/Uebersicht.php:418
 msgid "Summe (EUR)"
 msgstr ""
 
 #: src/Belege/BelegDownload.php:55
-#: src/Belege/BelegService.php:271
+#: src/Belege/BelegService.php:273
 msgid "Beleg nicht gefunden."
 msgstr ""
 
@@ -1383,19 +1383,19 @@ msgstr ""
 msgid "Der Beleg konnte nicht gespeichert werden."
 msgstr ""
 
-#: src/Belege/BelegService.php:344
+#: src/Belege/BelegService.php:346
 msgid "Die Datei ist zu groß."
 msgstr ""
 
-#: src/Belege/BelegService.php:345
+#: src/Belege/BelegService.php:347
 msgid "Die Datei wurde nur teilweise hochgeladen."
 msgstr ""
 
-#: src/Belege/BelegService.php:346
+#: src/Belege/BelegService.php:348
 msgid "Bitte eine Datei auswählen."
 msgstr ""
 
-#: src/Belege/BelegService.php:347
+#: src/Belege/BelegService.php:349
 msgid "Der Upload ist fehlgeschlagen."
 msgstr ""
 
@@ -1448,48 +1448,48 @@ msgstr ""
 msgid "Anmelden"
 msgstr ""
 
-#: src/Installation/Backup.php:126
-#: src/Installation/Backup.php:138
+#: src/Installation/Backup.php:132
+#: src/Installation/Backup.php:146
 msgid "Der Backup-Ordner konnte nicht angelegt werden."
 msgstr ""
 
-#: src/Installation/Backup.php:153
+#: src/Installation/Backup.php:161
 msgid "Eine Belegdatei konnte nicht gesichert werden."
 msgstr ""
 
-#: src/Installation/Backup.php:161
+#: src/Installation/Backup.php:169
 msgid "Die Sicherungsdatei konnte nicht geschrieben werden."
 msgstr ""
 
-#: src/Installation/Backup.php:307
+#: src/Installation/Backup.php:315
 #: src/Mandanten/MandantService.php:467
 msgid "Dieses Backup gibt es nicht."
 msgstr ""
 
-#: src/Installation/Backup.php:314
+#: src/Installation/Backup.php:322
 msgid "Das Backup ist unlesbar."
 msgstr ""
 
-#: src/Installation/Backup.php:422
+#: src/Installation/Backup.php:430
 msgid "Die Wiederherstellung ist fehlgeschlagen, es wurden keine Daten übernommen."
 msgstr ""
 
-#: src/Installation/Backup.php:506
-#: src/Installation/Backup.php:531
+#: src/Installation/Backup.php:514
+#: src/Installation/Backup.php:539
 msgid "Der Mandant hat bereits Reisen. Ein Backup lässt sich nur in einen leeren Mandanten einspielen."
 msgstr ""
 
-#: src/Installation/Backup.php:541
+#: src/Installation/Backup.php:549
 #: src/Mandanten/MandantService.php:77
 msgid "Der Mandant konnte nicht angelegt werden."
 msgstr ""
 
 #: src/Installation/Speicherort.php:113
-msgid "Reisekostenabrechnung: Der Belegordner ist nicht beschreibbar, Belege können nicht hochgeladen werden."
+msgid "hbaes Reisekostenabrechnung: Der Belegordner ist nicht beschreibbar, Belege können nicht hochgeladen werden."
 msgstr ""
 
 #: src/Installation/Speicherort.php:121
-msgid "Reisekostenabrechnung: Die Belege liegen innerhalb des Webroots. Je nach Server sind sie über ihre URL erreichbar. Bitte in wp-config.php einen Ordner außerhalb des Webroots festlegen:"
+msgid "hbaes Reisekostenabrechnung: Die Belege liegen innerhalb des Webroots. Je nach Server sind sie über ihre URL erreichbar. Bitte in wp-config.php einen Ordner außerhalb des Webroots festlegen:"
 msgstr ""
 
 #: src/Integration/Members.php:68
@@ -3444,6 +3444,10 @@ msgstr ""
 #: templates/admin/uebersicht/jahresabschluss.php:55
 #, php-format
 msgid "Jahr %d archivieren"
+msgstr ""
+
+#: templates/mail/status.php:34
+msgid "Reisekostenabrechnung"
 msgstr ""
 
 #. translators: %s: Anzeigename des Empfängers.

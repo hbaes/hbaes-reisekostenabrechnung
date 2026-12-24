@@ -8,6 +8,7 @@
 namespace Hbaes\Reisekosten\Admin;
 
 use Hbaes\Reisekosten\Mandanten\Kontext;
+use Hbaes\Reisekosten\Rechte\Rollen;
 use Hbaes\Reisekosten\Reisen\Saetze;
 use Hbaes\Reisekosten\Rest\RestApi;
 
@@ -138,6 +139,10 @@ final class App {
 			return;
 		}
 		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ), 'hbaes_rk_ansicht' ) ) {
+			return;
+		}
+		// Nur Benutzer des Arbeitsbereichs (gespeichert wird nur eine eigene Einstellung im User-Meta).
+		if ( ! current_user_can( Rollen::CAP_ERFASSEN ) ) {
 			return;
 		}
 

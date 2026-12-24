@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Backups je Mandant: vor dem Uninstall und auf Wunsch, Wiederherstellung bei der Aktivierung oder einzeln je Mandant.
  *
- * Aufbau: <Backup-Ordner>/m<Mandant>/<JJJJMMTT-HHMMSS>/
+ * Aufbau: <Backup-Ordner>/m<Mandant>/<JJJJMMTT-HHMMSS>-<24 Zufallszeichen>/
  *   daten.json – Mandant, Sätze, Spesenarten, Reisen samt Positionen und Belegen, Protokoll des Mandanten,
  *                Benutzerzuordnung (ID => Login) und Rollen der Benutzer im Mandanten
  *   belege/    – die Belegdateien des Mandanten (Pfade wie in hbaes_rk_belege.dateipfad)
@@ -49,8 +49,14 @@ final class Backup {
 	/** Format des Zeitstempels im Ordnernamen (UTC). */
 	private const ZEITFORMAT = 'Ymd-His';
 
-	/** Gültige Backup-Ordnernamen. Andere Ordner werden nie angefasst. */
-	private const MUSTER_ORDNER = '/^(\d{8}-\d{6})(' . self::SUFFIX_WIEDERHERGESTELLT . ')?$/';
+	/** Länge des zufälligen Namensteils (Ordnername nicht erratbar, zusätzlich zu .htaccess/index.php). */
+	private const ZUFALL_LAENGE = 24;
+
+	/**
+	 * Gültige Backup-Ordnernamen: Zeitstempel, zufälliger Teil (ab 3.0.2, ältere Backups haben keinen) und ggf. das
+	 * Suffix für wiederhergestellte Backups. Andere Ordner werden nie angefasst.
+	 */
+	private const MUSTER_ORDNER = '/^(\d{8}-\d{6})(?:-[a-z0-9]{24})?(' . self::SUFFIX_WIEDERHERGESTELLT . ')?$/';
 
 	/** Ordner eines Mandanten im Backup-Ordner. */
 	private const MUSTER_MANDANT = '/^m(\d+)$/';
@@ -127,10 +133,12 @@ final class Backup {
 		}
 		$this->pfade->verzeichnis_schuetzen( $basis );
 
-		// Zwei Backups desselben Mandanten in derselben Sekunde: eine Sekunde weiterzählen.
+		// Zeitstempel plus zufälliger Teil, damit der Ordner (und damit daten.json) nicht erratbar ist.
+		// Zwei Backups desselben Mandanten in derselben Sekunde: eine Sekunde weiterzählen (Sortierung bleibt eindeutig).
 		$zeit = time();
 		do {
-			$ziel = $basis . Pfade::mandanten_ordner( $mandant ) . gmdate( self::ZEITFORMAT, $zeit ) . '/';
+			$ziel = $basis . Pfade::mandanten_ordner( $mandant ) . gmdate( self::ZEITFORMAT, $zeit ) . '-'
+				. strtolower( wp_generate_password( self::ZUFALL_LAENGE, false, false ) ) . '/';
 			++$zeit;
 		} while ( file_exists( $ziel ) );
 

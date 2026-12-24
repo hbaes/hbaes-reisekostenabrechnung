@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Reisekostenabrechnung“: erledigte nach Version, danach die offenen.
-Stand: Version 3.0.1.
+Stand: Version 3.0.2.
 
 ## Erledigt
 
@@ -204,6 +204,13 @@ Stand: Version 3.0.1.
 - [x] Filter in „Benutzer und Rollen“, absoluter Backup-Pfad je Mandant
 - [x] Filter über Meine Reisen, Zu genehmigen, Zu erstatten, Papierkorb und Protokoll; „Zurück“ als Button
 - [x] E-Mail mit dem PDF der Abrechnung nach der Erstattung an Antragsteller und/oder Abrechner (Schalter)
+
+### 3.0.2 – Review von wordpress.org
+
+- [x] Anzeigename „hbaes Reisekostenabrechnung“ (Slug bleibt)
+- [x] Backup-Ordner mit zufälligem Namensteil
+- [x] `load_plugin_textdomain()` entfernt, Restore-Hinweis nur auf den Reisekosten-Seiten
+- [x] Zusätzliche Rechteprüfung direkt nach der Nonce (Papierkorb, Archiv, Ansicht-Umschalter)
 
 ### 3.0.1 – Plugin Check und wordpress.org
 

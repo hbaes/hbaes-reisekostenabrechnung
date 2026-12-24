@@ -153,7 +153,7 @@ für `wpdb`) erzeugt sie. Zugriff von außen nur über `Plugin::instanz()->holen
   **nicht** umgeschrieben. Protokolleinträge werden beim Restore neu nummeriert
 - `Installation\Wartung`: WP-Cron `hbaes_reisekosten_wartung` (täglich, wird bei `init` eingeplant und beim Deaktivieren
   entfernt). Ruft `Backup::aufraeumen()` auf (älter als 30 Tage, das neueste bleibt, nur Ordner
-  `JJJJMMTT-HHMMSS[-wiederhergestellt]`), `Log::aufraeumen()` (älter als 90 Tage) und `Papierkorb::papierkorb_leeren()`. Alle
+  `JJJJMMTT-HHMMSS[-<Zufall>][-wiederhergestellt]`, ab 3.0.2 mit 24 Zufallszeichen, damit der Ordner nicht erratbar ist), `Log::aufraeumen()` (älter als 90 Tage) und `Papierkorb::papierkorb_leeren()`. Alle
   nehmen zum Testen ein `$jetzt` entgegen
 - **Schreibstellen** für Reisen und Positionen (`Reisen\…`): `ReiseService` (`anlegen`, `aktualisieren`, `loeschen`,
   `status_wechseln`), `PositionService` (`position_speichern`, `position_loeschen`, `mahlzeiten_speichern`), `Papierkorb`

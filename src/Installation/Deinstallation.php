@@ -71,7 +71,7 @@ final class Deinstallation {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			if ( $this->db->existiert( $alt ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $alt ) ) > 0 ) {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( sprintf( 'Reisekostenabrechnung: Tabelle %s enthält noch nicht migrierte Daten – Daten wurden NICHT gelöscht.', $alt ) );
+				error_log( sprintf( 'hbaes Reisekostenabrechnung: Tabelle %s enthält noch nicht migrierte Daten – Daten wurden NICHT gelöscht.', $alt ) );
 				return false;
 			}
 		}
@@ -79,7 +79,7 @@ final class Deinstallation {
 		// Ohne erfolgreiches Backup keine Daten löschen.
 		if ( ! $this->backup->erstellen() ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( 'Reisekostenabrechnung: Backup fehlgeschlagen – Daten wurden NICHT gelöscht.' );
+			error_log( 'hbaes Reisekostenabrechnung: Backup fehlgeschlagen – Daten wurden NICHT gelöscht.' );
 			return false;
 		}
 

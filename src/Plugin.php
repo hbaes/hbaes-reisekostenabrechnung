@@ -101,8 +101,6 @@ final class Plugin {
 	 * Hängt das Plugin in WordPress ein.
 	 */
 	public function starten(): void {
-		add_action( 'init', array( $this, 'textdomain_laden' ) );
-
 		// Schema nach Plugin-Updates nachziehen (Aktivierungs-Hook läuft bei Updates nicht).
 		add_action( 'plugins_loaded', fn() => $this->holen( Schema::class )->schema_pruefen() );
 
@@ -182,17 +180,5 @@ final class Plugin {
 	 */
 	public function deinstallieren(): void {
 		$this->holen( Deinstallation::class )->ausfuehren();
-	}
-
-	/**
-	 * Lädt die Übersetzungen aus /languages.
-	 */
-	public function textdomain_laden(): void {
-		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Das Plugin läuft auch außerhalb von wordpress.org mit Übersetzungen im eigenen Ordner languages/.
-		load_plugin_textdomain(
-			'hbaes-reisekostenabrechnung',
-			false,
-			dirname( plugin_basename( HBAES_REISEKOSTEN_FILE ) ) . '/languages'
-		);
 	}
 }

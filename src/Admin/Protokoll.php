@@ -48,7 +48,8 @@ final class Protokoll {
 	}
 
 	/**
-	 * Admin-Hinweis, wenn die letzte Wiederherstellung Warnungen erzeugt hat.
+	 * Admin-Hinweis, wenn die letzte Wiederherstellung Warnungen erzeugt hat. Nur auf den Reisekosten-Seiten (nicht im
+	 * übrigen Backend) und nicht auf dem Protokoll selbst.
 	 */
 	public function hinweis_warnungen(): void {
 		$anzahl = (int) get_option( Backup::OPTION_WARNUNGEN, 0 );
@@ -56,7 +57,7 @@ final class Protokoll {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Seitenerkennung.
 		$seite = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 
-		if ( $anzahl < 1 || self::SEITEN_SLUG === $seite || ! current_user_can( Rollen::CAP_VERWALTEN ) ) {
+		if ( $anzahl < 1 || ! str_starts_with( $seite, 'hbaes-reisekosten' ) || self::SEITEN_SLUG === $seite || ! current_user_can( Rollen::CAP_VERWALTEN ) ) {
 			return;
 		}
 
@@ -66,8 +67,8 @@ final class Protokoll {
 				sprintf(
 					/* translators: %d: Anzahl Warnungen. */
 					_n(
-						'Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnung zu Benutzerzuordnungen.',
-						'Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnungen zu Benutzerzuordnungen.',
+						'hbaes Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnung zu Benutzerzuordnungen.',
+						'hbaes Reisekostenabrechnung: Bei der Wiederherstellung des Backups gab es %d Warnungen zu Benutzerzuordnungen.',
 						$anzahl,
 						'hbaes-reisekostenabrechnung'
 					),

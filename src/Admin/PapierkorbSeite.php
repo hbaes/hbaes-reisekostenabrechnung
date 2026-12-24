@@ -66,6 +66,8 @@ final class PapierkorbSeite {
 	public function wiederherstellen(): void {
 		$id = isset( $_POST['reise_id'] ) ? absint( $_POST['reise_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce folgt.
 		check_admin_referer( 'hbaes_rk_wiederherstellen_' . $id );
+		// Recht im aktiven Mandanten (die Seite zeigt nur dessen Papierkorb); den Mandanten der Reise prüft der Dienst.
+		$this->darf_oder_sterben( Rollen::CAP_VERWALTEN );
 
 		$ergebnis = $this->papierkorb->wiederherstellen( $id, get_current_user_id() );
 		$this->merken(
